@@ -31,7 +31,7 @@ export default defineContentScript({
     let pendingNodes = new Set<Node>();
     let mutationTimer: number | null = null;
 
-    let shadowHost: HTMLDivElement | null = null;
+    let shadowHost: HTMLElement | null = null;
     let shadowRootRef: ShadowRoot | null = null;
     let reactRoot: Root | null = null;
     let currentThemeVars: Record<string, string> = {};
@@ -41,8 +41,10 @@ export default defineContentScript({
     let cardAnchor: AnchorRect | null = null;
     let cardResult: LookupResult | null = null;
     let activeSpan: HTMLElement | null = null;
+    let pointerOnCard = false;
     let showTimer: number | null = null;
     let hideTimer: number | null = null;
+    let moveRaf: number | null = null;
     let lookupSeq = 0;
 
     function getActiveSeedColor(s: UserSettings): string {
@@ -54,9 +56,11 @@ export default defineContentScript({
 
     function ensureOverlay(): void {
       if (!shadowHost) {
-        shadowHost = document.createElement('div');
+        shadowHost = document.createElement('pt-hover-root');
         shadowHost.id = 'pt-material-you-host';
         shadowHost.setAttribute('data-pt-ignore', 'true');
+        shadowHost.style.cssText =
+          'position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;pointer-events:none!important;z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:1!important;transform:none!important;contain:none!important;';
         shadowRootRef = shadowHost.attachShadow({ mode: 'open' });
 
         const style = document.createElement('style');
@@ -65,8 +69,10 @@ export default defineContentScript({
 
         const mount = document.createElement('div');
         shadowRootRef.appendChild(mount);
-        (document.body ?? document.documentElement).appendChild(shadowHost);
+        document.documentElement.appendChild(shadowHost);
         reactRoot = createRoot(mount);
+      } else if (!shadowHost.isConnected) {
+        document.documentElement.appendChild(shadowHost);
       }
 
       if (shadowHost && settings) {
@@ -88,15 +94,18 @@ export default defineContentScript({
           result={cardResult}
           themeVars={currentThemeVars}
           onMouseEnter={() => {
+            pointerOnCard = true;
             if (hideTimer !== null) {
               window.clearTimeout(hideTimer);
               hideTimer = null;
             }
           }}
           onMouseLeave={() => {
+            pointerOnCard = false;
             scheduleHide();
           }}
           onMarkKnown={(lemma) => {
+            pointerOnCard = false;
             cardVisible = false;
             renderCard();
             highlighter.unmarkLemma(lemma);
@@ -115,6 +124,7 @@ export default defineContentScript({
         window.clearTimeout(hideTimer);
       }
       hideTimer = window.setTimeout(() => {
+        if (pointerOnCard) return;
         cardVisible = false;
         activeSpan = null;
         renderCard();
@@ -122,6 +132,8 @@ export default defineContentScript({
     }
 
     async function openCardForSpan(span: HTMLElement): Promise<void> {
+      if (!span.isConnected) return;
+      ensureOverlay();
       const word = span.dataset.ptWord ?? span.textContent ?? '';
       const lemma = span.dataset.ptLemma ?? word.toLowerCase();
       if (!word || !lemma) return;
@@ -157,11 +169,28 @@ export default defineContentScript({
       renderCard();
     }
 
-    function handleMouseOver(event: MouseEvent): void {
+    function findMarkedSpanAtEvent(event: MouseEvent): HTMLElement | null {
       const target = event.target as HTMLElement | null;
-      const span = target?.closest?.('span.pt-word-mark') as HTMLElement | null;
-      if (!span) return;
+      const direct = target?.closest?.('span.pt-word-mark') as HTMLElement | null;
+      if (direct) return direct;
 
+      if (typeof document.elementsFromPoint === 'function') {
+        const stack = document.elementsFromPoint(event.clientX, event.clientY);
+        for (const el of stack) {
+          if (el === shadowHost) return null;
+          if (el instanceof HTMLElement) {
+            if (el.classList.contains('pt-word-mark')) {
+              return el;
+            }
+            const nested = el.closest('span.pt-word-mark') as HTMLElement | null;
+            if (nested) return nested;
+          }
+        }
+      }
+      return null;
+    }
+
+    function activateSpan(span: HTMLElement): void {
       if (hideTimer !== null) {
         window.clearTimeout(hideTimer);
         hideTimer = null;
@@ -177,6 +206,42 @@ export default defineContentScript({
       showTimer = window.setTimeout(() => {
         void openCardForSpan(span);
       }, 120);
+    }
+
+    function handleMouseMove(event: MouseEvent): void {
+      if (pointerOnCard) return;
+      if (moveRaf !== null) return;
+      const clientX = event.clientX;
+      const clientY = event.clientY;
+      const target = event.target;
+
+      moveRaf = window.requestAnimationFrame(() => {
+        moveRaf = null;
+        if (pointerOnCard) return;
+
+        const span = findMarkedSpanAtEvent({
+          clientX,
+          clientY,
+          target,
+        } as MouseEvent);
+
+        if (span) {
+          activateSpan(span);
+          return;
+        }
+
+        if (activeSpan && !pointerOnCard) {
+          if (hideTimer === null) {
+            scheduleHide();
+          }
+        }
+      });
+    }
+
+    function handleMouseOver(event: MouseEvent): void {
+      const span = findMarkedSpanAtEvent(event);
+      if (!span) return;
+      activateSpan(span);
     }
 
     function handleMouseOut(event: MouseEvent): void {
@@ -283,6 +348,7 @@ export default defineContentScript({
 
     document.addEventListener('mouseover', handleMouseOver, true);
     document.addEventListener('mouseout', handleMouseOut, true);
+    document.addEventListener('mousemove', handleMouseMove, { passive: true, capture: true });
     window.addEventListener('scroll', handleScroll, { passive: true });
 
     browser.runtime.onMessage.addListener((raw: unknown) => {
