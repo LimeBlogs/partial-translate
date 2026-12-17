@@ -1,0 +1,19 @@
+import { defineConfig } from 'wxt';
+
+export default defineConfig({
+  modules: ['@wxt-dev/module-react'],
+  manifest: {
+    name: '局部翻译',
+    description: '网页局部高亮目标单词，悬浮显示当前语境最可能的词义，完整 Material You 设计与动效',
+    permissions: ['storage', 'tabs'],
+    browser_specific_settings: {
+      gecko: {
+        id: 'partial-translation@local.addon',
+        strict_min_version: '115.0',
+        data_collection_permissions: {
+          required: ['none'],
+        },
+      },
+    },
+  },
+});
