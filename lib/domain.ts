@@ -98,7 +98,7 @@ export function classifyDomainFromTextAndSignals(
     }
   }
 
-  if (bestScore < 8) {
+  if (bestScore < 14) {
     return 'general';
   }
 

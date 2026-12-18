@@ -100,14 +100,18 @@ export function injectHighlightStyles(primaryHex: string, opacity: number): void
       transform: translateX(-50%);
       pointer-events: none;
       user-select: none;
-      line-height: 1;
+      line-height: 1 !important;
       white-space: nowrap;
       z-index: 1;
     }
     .pt-ruby-line {
-      line-height: 2.05 !important;
+      line-height: 2.25 !important;
       --pt-ruby-opacity: 0.44;
       --pt-ruby-accent: ${primaryHex};
+    }
+    .pt-ruby-line span:not(.pt-ruby-slot),
+    .pt-ruby-line a {
+      line-height: 2.25 !important;
     }
     .pt-ruby-line:hover {
       --pt-ruby-opacity: 0.88;

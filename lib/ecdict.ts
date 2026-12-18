@@ -217,11 +217,12 @@ export function rankSenses(
     }
 
     if (hasDomainMatch) {
-      if (posCompatible) {
+      if (posMatches) {
         score += 45;
-        if (detectedPos !== 'other' && item.pos === 'other') {
-          score += 22;
-        }
+      } else if (item.pos === 'other' && detectedPos === 'other') {
+        score += 45;
+      } else if (item.pos === 'other') {
+        score += 28;
       } else {
         score += 12;
       }
