@@ -164,9 +164,17 @@ const INLINE_RUBY_CSS = `
   }
 `;
 
-function hasTopRoomForRuby(span: HTMLElement): boolean {
-  const rect = span.getBoundingClientRect();
-  if (rect.height === 0) return false;
+const RUBY_SKIP_CHROME_SELECTOR =
+  'nav, aside, header, footer, button, [role="navigation"], [role="menu"], [role="menubar"], [role="toolbar"], [role="button"], .Layout-sidebar, .BorderGrid-cell';
+
+export function canAttachInlineRuby(span: HTMLElement): boolean {
+  if (!span.isConnected) return false;
+  if (span.closest(RUBY_SKIP_CHROME_SELECTOR)) return false;
+
+  const rects = span.getClientRects();
+  const rect = rects[0] ?? span.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return false;
+
   let cur: HTMLElement | null = span.parentElement;
   let depth = 0;
   while (cur && cur !== document.body && depth < 8) {
@@ -180,6 +188,32 @@ function hasTopRoomForRuby(span: HTMLElement): boolean {
     cur = cur.parentElement;
     depth += 1;
   }
+
+  const inRubyLine = Boolean(span.closest('.pt-ruby-line'));
+  const parentStyle = window.getComputedStyle(span.parentElement ?? span);
+  const fontSize = Number.parseFloat(parentStyle.fontSize) || 14;
+  const lineHeight = Number.parseFloat(parentStyle.lineHeight);
+
+  if (!inRubyLine) {
+    if (!Number.isFinite(lineHeight) || lineHeight - fontSize < 12) {
+      return false;
+    }
+  }
+
+  const probeX = rect.left + rect.width / 2;
+  const probeY = rect.top - 7;
+  if (probeY < 0 || probeX < 0 || probeX > window.innerWidth) {
+    return false;
+  }
+
+  const aboveEl = document.elementFromPoint(probeX, probeY);
+  if (aboveEl && aboveEl !== span && !aboveEl.contains(span) && !span.contains(aboveEl)) {
+    const aboveText = (aboveEl.textContent ?? '').trim();
+    if (aboveText.length > 0) {
+      return false;
+    }
+  }
+
   return true;
 }
 
@@ -187,8 +221,7 @@ export function attachInlineRuby(
   span: HTMLElement,
   gloss: { pos: string; gloss: string },
 ): void {
-  if (!span.isConnected) return;
-  if (!hasTopRoomForRuby(span)) return;
+  if (!canAttachInlineRuby(span)) return;
   let slot = span.querySelector<HTMLSpanElement>(':scope > span.pt-ruby-slot');
   if (!slot) {
     span.classList.add('pt-has-ruby');

@@ -4,6 +4,7 @@ import { HOVER_CARD_CSS, HoverCard, type AnchorRect } from '../components/HoverC
 import { detectPageDomain } from '../lib/domain';
 import {
   attachInlineRuby,
+  canAttachInlineRuby,
   extractSentenceForElement,
   injectHighlightStyles,
   PageHighlighter,
@@ -239,6 +240,7 @@ export default defineContentScript({
     }
 
     function queueSpanForRuby(span: HTMLElement): void {
+      if (!canAttachInlineRuby(span)) return;
       const cached = rubyGlossMap.get(span);
       if (cached) {
         attachInlineRuby(span, cached);
