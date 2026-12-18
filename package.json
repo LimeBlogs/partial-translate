@@ -1,8 +1,13 @@
 {
   "name": "partial-translate",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "manifest.json description",
+  "homepage": "https://github.com/LimeBlogs/partial-translate",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LimeBlogs/partial-translate.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "wxt",

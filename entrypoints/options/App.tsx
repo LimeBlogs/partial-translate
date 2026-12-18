@@ -86,6 +86,61 @@ const STACK_CREDITS: Array<{ name: string; url: string }> = [
   { name: 'Vite', url: 'https://github.com/vitejs/vite' },
 ];
 
+const REPO_URL = 'https://github.com/LimeBlogs/partial-translate';
+const PRIVACY_URL = 'https://github.com/LimeBlogs/partial-translate/blob/main/PRIVACY.md';
+
+const PRIVACY_SECTIONS: Record<
+  'zh' | 'en',
+  {
+    intro: string;
+    items: Array<{ title: string; body: string }>;
+  }
+> = {
+  zh: {
+    intro: '本扩展「局部翻译」非常重视您的隐私，所有核心功能均在本地浏览器中离线运行。',
+    items: [
+      {
+        title: '1. 不收集任何个人数据',
+        body: '不包含任何统计分析、广告追踪或遥测代码，不会收集、存储、上传或出售您的个人身份信息、浏览历史或网页内容。',
+      },
+      {
+        title: '2. 网页内容本地处理',
+        body: '仅在浏览器本地内存中读取页面文本，用于识别单词短语、词性标注与领域判断，网页正文不会发送到任何外部服务器。',
+      },
+      {
+        title: '3. 本地数据存储',
+        body: '设置项、网站黑名单与已认识词库仅保存在浏览器本地存储中，不会上传至远程服务器。',
+      },
+      {
+        title: '4. 可选的联网查词',
+        body: '仅在开启「必应网络释义」且在大爆炸卡片中下滑加载或查询离线未收录词时，才会将当前单个英文词发送至 cn.bing.com，不包含浏览记录或网页全文，可随时关闭。',
+      },
+    ],
+  },
+  en: {
+    intro:
+      'Partial Translation values your privacy. All core features run entirely offline inside your browser.',
+    items: [
+      {
+        title: '1. No Personal Data Collection',
+        body: 'Contains no analytics, ads, tracking, or telemetry. We never collect, store, transmit, or sell your personal info, browsing history, or webpage content.',
+      },
+      {
+        title: '2. Local Webpage Processing',
+        body: 'Reads webpage text locally in memory solely for word and phrase matching, local POS tagging, and topic detection. Page content is never sent to external servers.',
+      },
+      {
+        title: '3. Local Storage',
+        body: 'Preferences, site blacklist, and known words or phrases are saved only in your browser local storage and never uploaded remotely.',
+      },
+      {
+        title: '4. Optional Online Lookup',
+        body: 'Only when Bing Web Definitions is enabled and you scroll or query an unlisted word in the Big Bang card is that single word sent to cn.bing.com, with no browsing history or full page content.',
+      },
+    ],
+  },
+};
+
 function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '');
   if (clean.length !== 6) return `rgba(103, 80, 164, ${alpha})`;
@@ -103,6 +158,7 @@ export default function App() {
   const [domainInput, setDomainInput] = useState('');
   const [knownSearch, setKnownSearch] = useState('');
   const [primaryHex, setPrimaryHex] = useState('#6750A4');
+  const [privacyLang, setPrivacyLang] = useState<'zh' | 'en'>('zh');
 
   useEffect(() => {
     void getSettings().then(setSettings);
@@ -896,7 +952,72 @@ export default function App() {
                       <p className="about-hero-text">
                         阅读英文网页时标出目标单词与固定短语，悬浮即可查看当前语境最可能的释义。
                       </p>
+                      <div className="about-links-row">
+                        <a
+                          href={REPO_URL}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="about-link-chip"
+                        >
+                          <span>GitHub · LimeBlogs/partial-translate</span>
+                          <OpenExternalIcon size={12} />
+                        </a>
+                      </div>
                     </div>
+                  </div>
+                </div>
+
+                <div className="m3-card">
+                  <div className="privacy-head">
+                    <div>
+                      <div className="options-card-title" style={{ marginBottom: 2 }}>
+                        隐私政策 / Privacy Policy
+                      </div>
+                      <a
+                        href={PRIVACY_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="privacy-ext-link"
+                      >
+                        <span>在 GitHub 查看完整文档</span>
+                        <OpenExternalIcon size={12} />
+                      </a>
+                    </div>
+                    <div className="m3-segmented privacy-lang-switch" role="tablist">
+                      {(
+                        [
+                          { id: 'zh', label: '中文' },
+                          { id: 'en', label: 'English' },
+                        ] as Array<{ id: 'zh' | 'en'; label: string }>
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          className="m3-segmented-btn"
+                          data-active={privacyLang === opt.id}
+                          onClick={() => setPrivacyLang(opt.id)}
+                        >
+                          {privacyLang === opt.id && (
+                            <motion.span
+                              layoutId="options-privacy-lang-pill"
+                              className="m3-segmented-pill"
+                              transition={M3_SPRING_EXPRESSIVE}
+                            />
+                          )}
+                          <span>{opt.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <p className="privacy-intro">{PRIVACY_SECTIONS[privacyLang].intro}</p>
+                  <div className="privacy-list">
+                    {PRIVACY_SECTIONS[privacyLang].items.map((item) => (
+                      <div key={item.title} className="privacy-item">
+                        <div className="privacy-item-title">{item.title}</div>
+                        <div className="privacy-item-body">{item.body}</div>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
