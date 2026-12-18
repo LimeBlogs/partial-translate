@@ -96,7 +96,7 @@ export function injectHighlightStyles(primaryHex: string, opacity: number): void
     .pt-ruby-slot {
       position: absolute;
       left: 50%;
-      bottom: calc(100% + 1px);
+      bottom: calc(100% - 1px);
       transform: translateX(-50%);
       pointer-events: none;
       user-select: none;
@@ -191,6 +191,32 @@ const INLINE_RUBY_CSS = `
 const RUBY_SKIP_CHROME_SELECTOR =
   'nav, aside, header, footer, button, [role="navigation"], [role="menu"], [role="menubar"], [role="toolbar"], [role="button"], .Layout-sidebar, .BorderGrid-cell';
 
+function getRubyTopHeadroom(span: HTMLElement, rect: DOMRect): number {
+  let minHeadroom = Number.POSITIVE_INFINITY;
+  let cur: HTMLElement | null = span.parentElement;
+  let depth = 0;
+  while (cur && cur !== document.body && depth < 6) {
+    const style = window.getComputedStyle(cur);
+    if (
+      style.overflowY === 'hidden' ||
+      style.overflowY === 'clip' ||
+      style.overflowY === 'auto' ||
+      style.overflowY === 'scroll'
+    ) {
+      const box = cur.getBoundingClientRect();
+      if (box.height > 0) {
+        const headroom = rect.top - box.top;
+        if (headroom < minHeadroom) {
+          minHeadroom = headroom;
+        }
+      }
+    }
+    cur = cur.parentElement;
+    depth += 1;
+  }
+  return minHeadroom;
+}
+
 export function canAttachInlineRuby(span: HTMLElement): boolean {
   if (!span.isConnected) return false;
   if (span.closest(RUBY_SKIP_CHROME_SELECTOR)) return false;
@@ -203,18 +229,8 @@ export function canAttachInlineRuby(span: HTMLElement): boolean {
   const fontSize = Number.parseFloat(parentStyle.fontSize) || 14;
   const lineHeight = Number.parseFloat(parentStyle.lineHeight);
 
-  let cur: HTMLElement | null = span.parentElement;
-  let depth = 0;
-  while (cur && cur !== document.body && depth < 5) {
-    const style = window.getComputedStyle(cur);
-    if (style.overflowY === 'hidden' || style.overflowY === 'clip') {
-      const box = cur.getBoundingClientRect();
-      if (box.height > 0 && box.height < fontSize * 2.1 && rect.top - box.top < 8) {
-        return false;
-      }
-    }
-    cur = cur.parentElement;
-    depth += 1;
+  if (getRubyTopHeadroom(span, rect) < 7) {
+    return false;
   }
 
   const inRubyLine = Boolean(span.closest('.pt-ruby-line'));
@@ -232,11 +248,17 @@ export function attachInlineRuby(
   gloss: { pos: string; gloss: string },
 ): void {
   if (!canAttachInlineRuby(span)) return;
+  const rects = span.getClientRects();
+  const rect = rects[0] ?? span.getBoundingClientRect();
+  const headroom = getRubyTopHeadroom(span, rect);
   let slot = span.querySelector<HTMLSpanElement>(':scope > span.pt-ruby-slot');
   if (!slot) {
     span.classList.add('pt-has-ruby');
     slot = document.createElement('span');
     slot.className = 'pt-ruby-slot';
+    if (headroom < 11) {
+      slot.style.bottom = 'calc(100% - 3px)';
+    }
     slot.setAttribute('data-pt-ignore', 'true');
     slot.setAttribute('aria-hidden', 'true');
     const shadow = slot.attachShadow({ mode: 'open' });
