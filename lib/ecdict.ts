@@ -47,6 +47,140 @@ export function resolveLemma(dict: DictData, rawWord: string): string | null {
   return null;
 }
 
+const INFLECTED_STUB_REGEX = /的(复数|过去式|过去分词|现在分词|第三人称单数)/;
+
+export function isInflectedStubTranslation(translation: string): boolean {
+  return INFLECTED_STUB_REGEX.test(translation);
+}
+
+export function findMorphologicalBase(dict: DictData, rawWord: string): string | null {
+  const lower = rawWord.toLowerCase();
+  const inflected = dict.inflections[lower];
+  if (inflected && dict.entries[inflected]) return inflected;
+
+  const candidates: string[] = [];
+
+  if (lower.endsWith('ies') && lower.length > 4) {
+    candidates.push(`${lower.slice(0, -3)}y`);
+  }
+  if (lower.endsWith('es') && lower.length > 3) {
+    candidates.push(lower.slice(0, -2));
+    candidates.push(lower.slice(0, -1));
+  } else if (
+    lower.endsWith('s') &&
+    lower.length > 3 &&
+    !lower.endsWith('ss') &&
+    !lower.endsWith('us') &&
+    !lower.endsWith('is')
+  ) {
+    candidates.push(lower.slice(0, -1));
+  }
+
+  if (lower.endsWith('ied') && lower.length > 4) {
+    candidates.push(`${lower.slice(0, -3)}y`);
+  } else if (lower.endsWith('ed') && lower.length > 3) {
+    candidates.push(lower.slice(0, -2));
+    candidates.push(lower.slice(0, -1));
+    if (lower.length > 4 && lower[lower.length - 3] === lower[lower.length - 4]) {
+      candidates.push(lower.slice(0, -3));
+    }
+  }
+
+  if (lower.endsWith('ing') && lower.length > 5) {
+    candidates.push(lower.slice(0, -3));
+    candidates.push(`${lower.slice(0, -3)}e`);
+    if (lower.length > 6 && lower[lower.length - 4] === lower[lower.length - 5]) {
+      candidates.push(lower.slice(0, -4));
+    }
+  }
+
+  if (lower.endsWith('ier') && lower.length > 4) {
+    candidates.push(`${lower.slice(0, -3)}y`);
+  } else if (lower.endsWith('er') && lower.length > 4) {
+    candidates.push(lower.slice(0, -2));
+    candidates.push(lower.slice(0, -1));
+  }
+
+  if (lower.endsWith('iest') && lower.length > 5) {
+    candidates.push(`${lower.slice(0, -4)}y`);
+  } else if (lower.endsWith('est') && lower.length > 5) {
+    candidates.push(lower.slice(0, -3));
+    candidates.push(lower.slice(0, -2));
+  }
+
+  for (const cand of candidates) {
+    if (cand !== lower && dict.entries[cand]) {
+      return cand;
+    }
+  }
+  return null;
+}
+
+const DERIV_PREFIXES = [
+  'counter', 'inter', 'super', 'hyper', 'under', 'multi', 'micro', 'macro',
+  'trans', 'extra', 'ultra', 'pseudo', 'over', 'anti', 'auto', 'semi', 'post',
+  'self', 'non', 'pre', 'sub', 'dis', 'mis', 'out', 'un', 're', 'co', 'de',
+];
+
+const DERIV_SUFFIXES: Array<[string, string[]]> = [
+  ['ically', ['ic', 'ical', 'y']],
+  ['ingly', ['', 'e']],
+  ['edly', ['', 'e']],
+  ['ally', ['al', '']],
+  ['ation', ['e', '']],
+  ['ness', ['', 'y']],
+  ['ment', ['', 'e']],
+  ['tion', ['te', 't', '']],
+  ['sion', ['de', 'd', 'se', '']],
+  ['ity', ['', 'e', 'le']],
+  ['able', ['', 'e']],
+  ['ible', ['', 'e']],
+  ['ical', ['ic', 'y', '']],
+  ['less', ['']],
+  ['ful', ['', 'y']],
+  ['ize', ['', 'e']],
+  ['ise', ['', 'e']],
+  ['ous', ['', 'e', 'y']],
+  ['ive', ['', 'e']],
+  ['al', ['', 'e']],
+  ['ly', ['', 'e', 'y']],
+  ['er', ['', 'e']],
+  ['or', ['', 'e']],
+  ['ist', ['', 'e', 'y']],
+  ['ism', ['', 'e', 'y']],
+];
+
+export function findDerivationalRoot(dict: DictData, rawWord: string): string | null {
+  const lower = rawWord.toLowerCase();
+  if (lower.length < 5) return null;
+
+  for (const [suffix, replacements] of DERIV_SUFFIXES) {
+    if (!lower.endsWith(suffix) || lower.length - suffix.length < 3) continue;
+    const stem = lower.slice(0, -suffix.length);
+    for (const rep of replacements) {
+      const cand = `${stem}${rep}`;
+      if (cand !== lower && dict.entries[cand]) return cand;
+      const inf = dict.inflections[cand];
+      if (inf && dict.entries[inf]) return inf;
+    }
+  }
+
+  for (const prefix of DERIV_PREFIXES) {
+    if (!lower.startsWith(prefix) || lower.length - prefix.length < 4) continue;
+    const rest = lower.slice(prefix.length).replace(/^-/, '');
+    if (dict.entries[rest]) return rest;
+    const inf = dict.inflections[rest];
+    if (inf && dict.entries[inf]) return inf;
+  }
+
+  if (lower.startsWith('im') && lower.length >= 8) {
+    const rest = lower.slice(2);
+    if (dict.entries[rest]) return rest;
+  }
+
+  return null;
+}
+
 export function matchesSelectedTags(
   dict: DictData,
   lemma: string,
@@ -187,4 +321,32 @@ export function rankSenses(
 
   const others = scored.filter((_, idx) => idx !== bestIndex);
   return [bestItem, ...others];
+}
+
+export function extractShortGloss(rawMeaning: string, maxLen = 8): string {
+  const withoutParens = rawMeaning
+    .replace(/\([^)]*\)/g, '')
+    .replace(/（[^）]*）/g, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .trim();
+
+  const segments = withoutParens
+    .split(/[,，;；、]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (segments.length === 0) {
+    return rawMeaning.trim().slice(0, maxLen);
+  }
+
+  const cleanPreferred = segments.find(
+    (s) => !s.includes('...') && !s.includes('…') && s.length <= maxLen,
+  );
+  if (cleanPreferred) {
+    return cleanPreferred;
+  }
+
+  const first = segments[0] ?? rawMeaning.trim();
+  if (first.length <= maxLen) return first;
+  return `${first.slice(0, maxLen - 1)}…`;
 }

@@ -25,7 +25,7 @@ interface HoverCardProps {
   themeVars: Record<string, string>;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
-  onMarkKnown: (lemma: string) => void;
+  onMarkKnown: (id: string, kind: 'word' | 'phrase') => void;
 }
 
 export const HOVER_CARD_CSS = `
@@ -225,6 +225,117 @@ export const HOVER_CARD_CSS = `
     color: var(--md-sys-color-on-secondary-container);
   }
 
+  .pt-example {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pt-example-en {
+    font-size: 11px;
+    line-height: 1.4;
+    opacity: 0.92;
+  }
+
+  .pt-example-cn {
+    font-size: 11px;
+    line-height: 1.4;
+    opacity: 0.78;
+  }
+
+  .pt-inner-section {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .pt-inner-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface-variant);
+    padding-left: 2px;
+  }
+
+  .pt-inner-row {
+    padding: 5px 8px;
+    border-radius: 10px;
+    background: var(--md-sys-color-surface-container);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pt-inner-head {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .pt-inner-word {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .pt-inner-phonetic {
+    font-size: 10.5px;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .pt-inner-meaning {
+    font-size: 11.5px;
+    color: var(--md-sys-color-on-surface-variant);
+    line-height: 1.4;
+  }
+
+  .pt-root-box {
+    margin-top: 8px;
+    padding: 6px 9px;
+    border-radius: 11px;
+    background: var(--md-sys-color-surface-container);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .pt-root-head {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .pt-root-label {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .pt-root-word {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .pt-root-phonetic {
+    font-size: 10.5px;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .pt-root-meaning {
+    font-size: 11.5px;
+    color: var(--md-sys-color-on-surface-variant);
+    line-height: 1.4;
+  }
+
   .pt-footer {
     margin-top: 9px;
     padding-top: 8px;
@@ -373,9 +484,110 @@ export function HoverCard({
               <div className="pt-skeleton pt-skeleton-lg" />
               <div className="pt-skeleton" style={{ width: '78%' }} />
             </div>
+          ) : result.kind === 'phrase' ? (
+            <motion.div
+              key={`phrase-${result.key}`}
+              initial={{ opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18, ease: M3_EASE_DECELERATE }}
+            >
+              <div className="pt-header">
+                <div className="pt-word-block">
+                  <div className="pt-word-row">
+                    <span className="pt-word">{result.matchedText}</span>
+                    {result.display.toLowerCase() !== result.matchedText.toLowerCase() && (
+                      <span className="pt-lemma">{result.display}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-chips">
+                <span className="pt-chip">固定短语</span>
+              </div>
+
+              <div className="pt-senses">
+                {result.translations.map((tr, idx) =>
+                  idx === 0 ? (
+                    <motion.div
+                      key={`${tr.meaning}-${idx}`}
+                      className="pt-sense-best"
+                      initial={{ opacity: 0, scale: 0.97 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={M3_SPRING_EXPRESSIVE}
+                    >
+                      <div className="pt-best-badge">
+                        <SparklesIcon size={11} />
+                        <span>短语解析</span>
+                      </div>
+                      <div className="pt-sense-line">
+                        <span>{tr.meaning}</span>
+                      </div>
+                      {(tr.exampleEn || tr.exampleCn) && (
+                        <div className="pt-example">
+                          {tr.exampleEn && <div className="pt-example-en">{tr.exampleEn}</div>}
+                          {tr.exampleCn && <div className="pt-example-cn">{tr.exampleCn}</div>}
+                        </div>
+                      )}
+                    </motion.div>
+                  ) : (
+                    <div key={`${tr.meaning}-${idx}`} className="pt-sense-other">
+                      <div className="pt-sense-line">
+                        <span>{tr.meaning}</span>
+                      </div>
+                      {(tr.exampleEn || tr.exampleCn) && (
+                        <div className="pt-example">
+                          {tr.exampleEn && <div className="pt-example-en">{tr.exampleEn}</div>}
+                          {tr.exampleCn && <div className="pt-example-cn">{tr.exampleCn}</div>}
+                        </div>
+                      )}
+                    </div>
+                  ),
+                )}
+
+                {result.innerWords.length > 0 && (
+                  <div className="pt-inner-section">
+                    <div className="pt-inner-title">短语内目标词</div>
+                    {result.innerWords.map((iw) => (
+                      <div key={iw.lemma} className="pt-inner-row">
+                        <div className="pt-inner-head">
+                          <span className="pt-inner-word">{iw.word}</span>
+                          {iw.phonetic && (
+                            <span className="pt-inner-phonetic">/{iw.phonetic}/</span>
+                          )}
+                          {iw.posLabel && <span className="pt-pos-tag">{iw.posLabel}</span>}
+                        </div>
+                        <div className="pt-inner-meaning">{iw.meaning}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-footer">
+                <div className="pt-exam-tags">
+                  {result.tags.slice(0, 4).map((tag) => (
+                    <span key={tag} className="pt-exam-tag">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+                <motion.button
+                  type="button"
+                  className="pt-known-btn"
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={M3_SPRING_EXPRESSIVE}
+                  onClick={() => onMarkKnown(result.key, 'phrase')}
+                >
+                  <CheckCircleIcon size={13} />
+                  <span>已认识</span>
+                </motion.button>
+              </div>
+            </motion.div>
           ) : (
             <motion.div
-              key={result.lemma}
+              key={`word-${result.lemma}`}
               initial={{ opacity: 0, y: 3 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.18, ease: M3_EASE_DECELERATE }}
@@ -441,6 +653,22 @@ export function HoverCard({
                 )}
               </div>
 
+              {result.rootWord && (
+                <div className="pt-root-box">
+                  <div className="pt-root-head">
+                    <span className="pt-root-label">派生自</span>
+                    <span className="pt-root-word">{result.rootWord.word}</span>
+                    {result.rootWord.phonetic && (
+                      <span className="pt-root-phonetic">/{result.rootWord.phonetic}/</span>
+                    )}
+                    {result.rootWord.posLabel && (
+                      <span className="pt-pos-tag">{result.rootWord.posLabel}</span>
+                    )}
+                  </div>
+                  <div className="pt-root-meaning">{result.rootWord.meaning}</div>
+                </div>
+              )}
+
               <div className="pt-footer">
                 <div className="pt-exam-tags">
                   {result.tags.slice(0, 4).map((tag) => (
@@ -455,7 +683,7 @@ export function HoverCard({
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.95 }}
                   transition={M3_SPRING_EXPRESSIVE}
-                  onClick={() => onMarkKnown(result.lemma)}
+                  onClick={() => onMarkKnown(result.lemma, 'word')}
                 >
                   <CheckCircleIcon size={13} />
                   <span>已认识</span>

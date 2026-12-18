@@ -7,12 +7,15 @@ import {
   BookIcon,
   CheckCircleIcon,
   DeleteIcon,
+  InfoIcon,
   MoonIcon,
+  OpenExternalIcon,
   PaletteIcon,
   SearchIcon,
   SunIcon,
   TranslateIcon,
 } from '../../components/Icons';
+import { M3Switch } from '../../components/M3Switch';
 import { applyM3TokensToElement } from '../../lib/material-you';
 import type { DictCountsResponse } from '../../lib/messages';
 import { M3_EASE_DECELERATE, M3_SPRING_EXPRESSIVE } from '../../lib/motion';
@@ -32,7 +35,49 @@ import {
   type UserSettings,
 } from '../../lib/types';
 
-type TabId = 'vocab' | 'appearance' | 'blacklist' | 'known';
+type TabId = 'vocab' | 'appearance' | 'blacklist' | 'known' | 'about';
+
+interface CreditEntry {
+  name: string;
+  license: string;
+  desc: string;
+  url: string;
+}
+
+const CORE_CREDITS: CreditEntry[] = [
+  {
+    name: 'ECDICT',
+    license: 'MIT',
+    desc: '离线英汉词典与考级释义',
+    url: 'https://github.com/skywind3000/ECDICT',
+  },
+  {
+    name: 'english-phrases',
+    license: 'CC BY-SA 4.0',
+    desc: '固定短语与中英文例句',
+    url: 'https://github.com/Akiyama-sama/english-phrases',
+  },
+  {
+    name: 'wink-nlp',
+    license: 'MIT',
+    desc: '本地句子词性分析',
+    url: 'https://github.com/winkjs/wink-nlp',
+  },
+  {
+    name: 'Material Color Utilities',
+    license: 'Apache 2.0',
+    desc: 'Material You 动态配色算法',
+    url: 'https://github.com/material-foundation/material-color-utilities',
+  },
+];
+
+const STACK_CREDITS: Array<{ name: string; url: string }> = [
+  { name: 'WXT', url: 'https://github.com/wxt-dev/wxt' },
+  { name: 'React', url: 'https://github.com/facebook/react' },
+  { name: 'Motion', url: 'https://github.com/motiondivision/motion' },
+  { name: 'TypeScript', url: 'https://github.com/microsoft/TypeScript' },
+  { name: 'Vite', url: 'https://github.com/vitejs/vite' },
+];
 
 function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '');
@@ -46,6 +91,7 @@ function hexToRgba(hex: string, alpha: number): string {
 export default function App() {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const [activeTab, setActiveTab] = useState<TabId>('vocab');
+  const [tabDirection, setTabDirection] = useState<number>(1);
   const [counts, setCounts] = useState<DictCountsResponse | null>(null);
   const [domainInput, setDomainInput] = useState('');
   const [knownSearch, setKnownSearch] = useState('');
@@ -60,7 +106,7 @@ export default function App() {
       .then((res) => {
         if (res) setCounts(res as DictCountsResponse);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return unsub;
   }, []);
@@ -76,10 +122,12 @@ export default function App() {
 
   const filteredKnown = useMemo(() => {
     const q = knownSearch.trim().toLowerCase();
-    const sorted = [...settings.knownWords].sort();
-    if (!q) return sorted;
-    return sorted.filter((w) => w.includes(q));
-  }, [settings.knownWords, knownSearch]);
+    const wordItems = settings.knownWords.map((text) => ({ text, kind: 'word' as const }));
+    const phraseItems = settings.knownPhrases.map((text) => ({ text, kind: 'phrase' as const }));
+    const combined = [...phraseItems, ...wordItems].sort((a, b) => a.text.localeCompare(b.text));
+    if (!q) return combined;
+    return combined.filter((item) => item.text.includes(q));
+  }, [settings.knownWords, settings.knownPhrases, knownSearch]);
 
   async function toggleTag(tag: ExamTag) {
     const exists = settings.selectedTags.includes(tag);
@@ -114,133 +162,209 @@ export default function App() {
     setSettings(next);
   }
 
-  async function removeKnownWord(word: string) {
+  async function removeKnownItem(text: string, kind: 'word' | 'phrase') {
+    if (kind === 'phrase') {
+      const next = await updateSettings({
+        knownPhrases: settings.knownPhrases.filter((p) => p !== text),
+      });
+      setSettings(next);
+      return;
+    }
     const next = await updateSettings({
-      knownWords: settings.knownWords.filter((w) => w !== word),
+      knownWords: settings.knownWords.filter((w) => w !== text),
     });
     setSettings(next);
   }
 
   async function clearKnownWords() {
-    const next = await updateSettings({ knownWords: [] });
+    const next = await updateSettings({ knownWords: [], knownPhrases: [] });
     setSettings(next);
   }
 
+  const totalKnownCount = settings.knownWords.length + settings.knownPhrases.length;
+  const appVersion = browser.runtime.getManifest().version || '0.0.0';
+
   const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode; badge?: number }> = [
-    { id: 'vocab', label: '词库等级', icon: <BookIcon size={18} />, badge: settings.selectedTags.length },
-    { id: 'appearance', label: '外观与主题', icon: <PaletteIcon size={18} /> },
-    { id: 'blacklist', label: '网站黑名单', icon: <BlockIcon size={18} />, badge: settings.blacklist.length },
-    { id: 'known', label: '已认识词库', icon: <CheckCircleIcon size={18} />, badge: settings.knownWords.length },
+    { id: 'vocab', label: '词库等级', icon: <BookIcon size={20} />, badge: settings.selectedTags.length },
+    { id: 'appearance', label: '外观与主题', icon: <PaletteIcon size={20} /> },
+    { id: 'blacklist', label: '网站黑名单', icon: <BlockIcon size={20} />, badge: settings.blacklist.length },
+    { id: 'known', label: '已认识词库', icon: <CheckCircleIcon size={20} />, badge: totalKnownCount },
+    { id: 'about', label: '关于与致谢', icon: <InfoIcon size={20} /> },
   ];
+
+  function selectTab(nextTab: TabId) {
+    if (nextTab === activeTab) return;
+    const prevIdx = navItems.findIndex((item) => item.id === activeTab);
+    const nextIdx = navItems.findIndex((item) => item.id === nextTab);
+    setTabDirection(nextIdx >= prevIdx ? 1 : -1);
+    setActiveTab(nextTab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  const pageTransition = {
+    initial: (dir: number) => ({ opacity: 0, x: dir * 24, scale: 0.988 }),
+    animate: { opacity: 1, x: 0, scale: 1 },
+    exit: (dir: number) => ({ opacity: 0, x: dir * -18, scale: 0.988 }),
+    transition: { duration: 0.26, ease: M3_EASE_DECELERATE },
+  };
 
   return (
     <div className="options-layout">
-      <aside className="options-rail">
+      <header className="options-topbar">
         <div className="options-brand">
           <div className="options-brand-icon">
-            <TranslateIcon size={24} />
+            <TranslateIcon size={22} />
           </div>
-          <div>
-            <div className="options-brand-title">局部翻译</div>
-            <div className="options-brand-sub">ECDICT 离线语境词典</div>
-          </div>
+          <div className="options-brand-title">局部翻译</div>
         </div>
-
-        <nav className="options-nav">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="options-nav-item"
-              data-active={activeTab === item.id}
-              onClick={() => setActiveTab(item.id)}
-            >
-              {activeTab === item.id && (
-                <motion.span
-                  layoutId="options-nav-pill"
-                  className="options-nav-pill"
-                  transition={M3_SPRING_EXPRESSIVE}
-                />
-              )}
-              {item.icon}
-              <span>{item.label}</span>
-              {typeof item.badge === 'number' && item.badge > 0 && (
-                <span className="options-nav-badge">{item.badge}</span>
-              )}
-            </button>
-          ))}
-        </nav>
-      </aside>
+        <span className="about-version">v{appVersion}</span>
+      </header>
 
       <main className="options-main">
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" custom={tabDirection}>
           {activeTab === 'vocab' && (
             <motion.div
               key="vocab"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.24, ease: M3_EASE_DECELERATE }}
+              custom={tabDirection}
+              variants={pageTransition}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={pageTransition.transition}
             >
               <h1 className="options-heading">词库等级</h1>
               <p className="options-desc">
-                勾选你想在网页上自动高亮的词库范围，系统会自动匹配这些词的过去式、复数等常见变形。
+                勾选你想在网页上自动高亮的词库范围，系统会自动匹配。
               </p>
 
-              <div className="m3-card">
-                <div className="options-card-title">快速方案</div>
-                <div className="options-card-sub">一键切换常用学习阶段</div>
-                <div className="preset-row">
-                  <motion.button
-                    type="button"
-                    className="m3-btn-tonal"
-                    whileTap={{ scale: 0.96 }}
-                    onClick={() => applyTagPreset(['cet4', 'cet6'])}
-                  >
-                    四六级备考
-                  </motion.button>
-                  <motion.button
-                    type="button"
-                    className="m3-btn-tonal"
-                    whileTap={{ scale: 0.96 }}
-                    onClick={() => applyTagPreset(['cet6', 'ky', 'toefl', 'ielts'])}
-                  >
-                    考研与留学
-                  </motion.button>
-                  <motion.button
-                    type="button"
-                    className="m3-btn-tonal"
-                    whileTap={{ scale: 0.96 }}
-                    onClick={() => applyTagPreset(['toefl', 'ielts', 'gre'])}
-                  >
-                    高阶原版阅读
-                  </motion.button>
+              <div className="options-stack">
+                <div
+                  className="m3-card"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 16,
+                  }}
+                >
+                  <div>
+                    <div className="options-card-title">短语匹配</div>
+                    <div className="options-card-sub" style={{ marginBottom: 0 }}>
+                      以虚线标出并展示例句和短语内目标词。
+                    </div>
+                  </div>
+                  <M3Switch
+                    checked={settings.phraseEnabled}
+                    onChange={(phraseEnabled) => {
+                      void updateSettings({ phraseEnabled }).then(setSettings);
+                    }}
+                    ariaLabel="短语匹配开关"
+                  />
                 </div>
 
-                <div className="tag-grid">
-                  {EXAM_TAG_META.map((item) => {
-                    const selected = settings.selectedTags.includes(item.id);
-                    return (
-                      <motion.button
-                        key={item.id}
-                        type="button"
-                        className="tag-card"
-                        data-selected={selected}
-                        whileHover={{ scale: 1.015 }}
-                        whileTap={{ scale: 0.97 }}
-                        transition={M3_SPRING_EXPRESSIVE}
-                        onClick={() => toggleTag(item.id)}
-                      >
-                        <div className="tag-card-top">
-                          <span>{item.label}</span>
-                          {selected && <CheckCircleIcon size={18} />}
-                        </div>
-                        <div className="tag-card-count">
-                          {counts ? `约 ${counts[item.id].toLocaleString()} 词` : item.short}
-                        </div>
-                      </motion.button>
-                    );
-                  })}
+                <div
+                  className="m3-card"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 16,
+                  }}
+                >
+                  <div>
+                    <div className="options-card-title">划词翻译与大爆炸</div>
+                    <div className="options-card-sub" style={{ marginBottom: 0 }}>
+                      选中英文后在右下角显示图标，鼠标悬浮自动大爆炸，过滤无关数字与符号并逐个查义。
+                    </div>
+                  </div>
+                  <M3Switch
+                    checked={settings.selectionEnabled}
+                    onChange={(selectionEnabled) => {
+                      void updateSettings({ selectionEnabled }).then(setSettings);
+                    }}
+                    ariaLabel="划词大爆炸开关"
+                  />
+                </div>
+
+                <div
+                  className="m3-card"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 16,
+                  }}
+                >
+                  <div>
+                    <div className="options-card-title">悬浮标注模式</div>
+                    <div className="options-card-sub" style={{ marginBottom: 0 }}>
+                      开启后在可视区域内的目标词和短语正上方直接悬浮显示词性与简短中文，独立隔离不破坏原网页布局。
+                    </div>
+                  </div>
+                  <M3Switch
+                    checked={settings.rubyMode}
+                    onChange={(rubyMode) => {
+                      void updateSettings({ rubyMode }).then(setSettings);
+                    }}
+                    ariaLabel="悬浮标注模式开关"
+                  />
+                </div>
+
+                <div className="m3-card">
+                  <div className="options-card-title">快速方案</div>
+                  <div className="options-card-sub">一键切换常用学习阶段</div>
+                  <div className="preset-row">
+                    <motion.button
+                      type="button"
+                      className="m3-btn-tonal"
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => applyTagPreset(['cet4', 'cet6'])}
+                    >
+                      四六级备考
+                    </motion.button>
+                    <motion.button
+                      type="button"
+                      className="m3-btn-tonal"
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => applyTagPreset(['cet6', 'ky', 'toefl', 'ielts'])}
+                    >
+                      考研与留学
+                    </motion.button>
+                    <motion.button
+                      type="button"
+                      className="m3-btn-tonal"
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => applyTagPreset(['toefl', 'ielts', 'gre', 'adv'])}
+                    >
+                      高阶原版阅读
+                    </motion.button>
+                  </div>
+
+                  <div className="tag-grid">
+                    {EXAM_TAG_META.map((item) => {
+                      const selected = settings.selectedTags.includes(item.id);
+                      return (
+                        <motion.button
+                          key={item.id}
+                          type="button"
+                          className="tag-card"
+                          data-selected={selected}
+                          whileHover={{ scale: 1.015 }}
+                          whileTap={{ scale: 0.97 }}
+                          transition={M3_SPRING_EXPRESSIVE}
+                          onClick={() => toggleTag(item.id)}
+                        >
+                          <div className="tag-card-top">
+                            <span>{item.label}</span>
+                            {selected && <CheckCircleIcon size={18} />}
+                          </div>
+                          <div className="tag-card-count">
+                            {counts ? `约 ${counts[item.id].toLocaleString()} 词` : item.short}
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </motion.div>
@@ -249,14 +373,16 @@ export default function App() {
           {activeTab === 'appearance' && (
             <motion.div
               key="appearance"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.24, ease: M3_EASE_DECELERATE }}
+              custom={tabDirection}
+              variants={pageTransition}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={pageTransition.transition}
             >
               <h1 className="options-heading">外观与主题</h1>
               <p className="options-desc">
-                完整 Material You 动态配色系统，支持自定义种子色或自动跟随当前网页的主色调。
+                支持自定义种子色或自动跟随当前网页的主色调。
               </p>
 
               <div className="options-stack">
@@ -373,7 +499,9 @@ export default function App() {
 
                 <div className="m3-card">
                   <div className="options-card-title">下划线淡雅程度</div>
-                  <div className="options-card-sub">调节网页中目标单词下划线的透明度，避免干扰阅读</div>
+                  <div className="options-card-sub">
+                    实线为目标单词，虚线为固定短语，调节透明度避免干扰阅读
+                  </div>
                   <div className="slider-row">
                     <input
                       type="range"
@@ -396,6 +524,7 @@ export default function App() {
                     <span
                       style={{
                         textDecorationLine: 'underline',
+                        textDecorationStyle: 'solid',
                         textDecorationThickness: '1.5px',
                         textUnderlineOffset: '3px',
                         textDecorationColor: hexToRgba(primaryHex, settings.underlineOpacity),
@@ -403,21 +532,23 @@ export default function App() {
                     >
                       kernel
                     </span>{' '}
-                    manages memory{' '}
+                    should not{' '}
                     <span
                       style={{
                         textDecorationLine: 'underline',
+                        textDecorationStyle: 'dashed',
                         textDecorationThickness: '1.5px',
                         textUnderlineOffset: '3px',
                         textDecorationColor: hexToRgba(primaryHex, settings.underlineOpacity),
                       }}
                     >
-                      allocation
+                      take memory allocation for granted
                     </span>{' '}
-                    and network{' '}
+                    when handling network{' '}
                     <span
                       style={{
                         textDecorationLine: 'underline',
+                        textDecorationStyle: 'solid',
                         textDecorationThickness: '1.5px',
                         textUnderlineOffset: '3px',
                         textDecorationColor: hexToRgba(primaryHex, settings.underlineOpacity),
@@ -425,7 +556,55 @@ export default function App() {
                     >
                       protocol
                     </span>{' '}
-                    stacks efficiently.
+                    stacks.
+                  </div>
+                </div>
+
+                <div className="m3-card">
+                  <div className="options-card-title">词卡悬浮延迟</div>
+                  <div className="options-card-sub">
+                    设置光标停留在目标单词或短语上多久后弹出词卡，调高可减少划过时误触
+                  </div>
+                  <div className="slider-row">
+                    <input
+                      type="range"
+                      className="m3-slider"
+                      min={0}
+                      max={1000}
+                      step={20}
+                      value={settings.hoverDelayMs}
+                      onChange={(e) => {
+                        void updateSettings({
+                          hoverDelayMs: Number(e.target.value),
+                        }).then(setSettings);
+                      }}
+                    />
+                    <span style={{ minWidth: 58, textAlign: 'right' }}>
+                      {settings.hoverDelayMs === 0 ? '立即' : `${settings.hoverDelayMs} ms`}
+                    </span>
+                  </div>
+                  <div className="preset-row" style={{ marginTop: 12, marginBottom: 0 }}>
+                    {[
+                      { label: '立即', ms: 0 },
+                      { label: '灵敏', ms: 120 },
+                      { label: '适中', ms: 300 },
+                      { label: '防误触', ms: 500 },
+                    ].map((preset) => (
+                      <motion.button
+                        key={preset.ms}
+                        type="button"
+                        className={
+                          settings.hoverDelayMs === preset.ms ? 'm3-btn-filled' : 'm3-btn-tonal'
+                        }
+                        whileTap={{ scale: 0.96 }}
+                        transition={M3_SPRING_EXPRESSIVE}
+                        onClick={() => {
+                          void updateSettings({ hoverDelayMs: preset.ms }).then(setSettings);
+                        }}
+                      >
+                        {preset.label} · {preset.ms}ms
+                      </motion.button>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -435,10 +614,12 @@ export default function App() {
           {activeTab === 'blacklist' && (
             <motion.div
               key="blacklist"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.24, ease: M3_EASE_DECELERATE }}
+              custom={tabDirection}
+              variants={pageTransition}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={pageTransition.transition}
             >
               <h1 className="options-heading">网站黑名单</h1>
               <p className="options-desc">
@@ -507,14 +688,16 @@ export default function App() {
           {activeTab === 'known' && (
             <motion.div
               key="known"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.24, ease: M3_EASE_DECELERATE }}
+              custom={tabDirection}
+              variants={pageTransition}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={pageTransition.transition}
             >
               <h1 className="options-heading">已认识词库</h1>
               <p className="options-desc">
-                你在悬浮卡片上点过“已认识”的单词会收在这里，不再于网页中标出。随时可以点叉恢复。
+                你在悬浮卡片上点过“已认识”的单词和短语会收在这里，不再于网页中标出。
               </p>
 
               <div className="m3-card">
@@ -524,12 +707,12 @@ export default function App() {
                     <input
                       type="text"
                       className="m3-input"
-                      placeholder="搜索已认识的单词"
+                      placeholder="搜索已认识的单词或短语"
                       value={knownSearch}
                       onChange={(e) => setKnownSearch(e.target.value)}
                     />
                   </div>
-                  {settings.knownWords.length > 0 && (
+                  {totalKnownCount > 0 && (
                     <motion.button
                       type="button"
                       className="m3-btn-danger"
@@ -543,16 +726,16 @@ export default function App() {
 
                 {filteredKnown.length === 0 ? (
                   <div className="empty-state">
-                    {settings.knownWords.length === 0
-                      ? '还没有标记过已认识的单词。'
-                      : '没有找到匹配的单词。'}
+                    {totalKnownCount === 0
+                      ? '还没有标记过已认识的单词或短语。'
+                      : '没有找到匹配的结果。'}
                   </div>
                 ) : (
                   <div className="known-grid">
                     <AnimatePresence>
-                      {filteredKnown.map((word) => (
+                      {filteredKnown.map((item) => (
                         <motion.span
-                          key={word}
+                          key={`${item.kind}-${item.text}`}
                           layout
                           className="known-chip"
                           initial={{ opacity: 0, scale: 0.9 }}
@@ -560,12 +743,12 @@ export default function App() {
                           exit={{ opacity: 0, scale: 0.85 }}
                           transition={M3_SPRING_EXPRESSIVE}
                         >
-                          <span>{word}</span>
+                          <span>{item.kind === 'phrase' ? `短语 · ${item.text}` : item.text}</span>
                           <button
                             type="button"
                             className="known-chip-remove"
                             title="恢复高亮"
-                            onClick={() => removeKnownWord(word)}
+                            onClick={() => removeKnownItem(item.text, item.kind)}
                           >
                             <DeleteIcon size={14} />
                           </button>
@@ -577,9 +760,124 @@ export default function App() {
               </div>
             </motion.div>
           )}
+          {activeTab === 'about' && (
+            <motion.div
+              key="about"
+              custom={tabDirection}
+              variants={pageTransition}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={pageTransition.transition}
+            >
+              <h1 className="options-heading">关于</h1>
+              <p className="options-desc">本地离线运行，不上传任何网页内容。</p>
+
+              <div className="options-stack">
+                <div className="m3-card">
+                  <div className="about-hero">
+                    <div className="about-hero-icon">
+                      <TranslateIcon size={26} />
+                    </div>
+                    <div>
+                      <div className="about-hero-head">
+                        <span className="options-card-title" style={{ marginBottom: 0 }}>
+                          局部翻译
+                        </span>
+                        <span className="about-version">v{appVersion}</span>
+                      </div>
+                      <p className="about-hero-text">
+                        阅读英文网页时标出目标单词与固定短语，悬浮即可查看当前语境最可能的释义。
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="m3-card">
+                  <div className="options-card-title">开源致谢</div>
+                  <div className="credit-list">
+                    {CORE_CREDITS.map((item) => (
+                      <motion.a
+                        key={item.name}
+                        href={item.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="credit-row"
+                        whileTap={{ scale: 0.99 }}
+                        transition={M3_SPRING_EXPRESSIVE}
+                      >
+                        <div className="credit-row-main">
+                          <span className="credit-name">
+                            <span>{item.name}</span>
+                            <OpenExternalIcon size={12} />
+                          </span>
+                          <span className="credit-desc">{item.desc}</span>
+                        </div>
+                        <span className="credit-license">{item.license}</span>
+                      </motion.a>
+                    ))}
+                  </div>
+
+                  <div className="credit-stack-bar">
+                    <span className="credit-stack-label">基于</span>
+                    <div className="credit-stack-chips">
+                      {STACK_CREDITS.map((item) => (
+                        <a
+                          key={item.name}
+                          href={item.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="credit-stack-chip"
+                        >
+                          {item.name}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
         </AnimatePresence>
       </main>
+
+      <div className="options-dock-wrap">
+        <motion.nav
+          className="options-dock"
+          initial={{ opacity: 0, y: 24, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={M3_SPRING_EXPRESSIVE}
+        >
+          {navItems.map((item) => (
+            <motion.button
+              key={item.id}
+              type="button"
+              title={item.label}
+              aria-label={item.label}
+              className="options-dock-item"
+              data-active={activeTab === item.id}
+              whileHover={{ y: -2, scale: 1.06 }}
+              whileTap={{ scale: 0.92 }}
+              transition={M3_SPRING_EXPRESSIVE}
+              onClick={() => selectTab(item.id)}
+            >
+              {activeTab === item.id && (
+                <motion.span
+                  layoutId="options-dock-pill"
+                  className="options-dock-pill"
+                  transition={M3_SPRING_EXPRESSIVE}
+                />
+              )}
+              {item.icon}
+              {typeof item.badge === 'number' && item.badge > 0 && (
+                <span className="options-dock-badge">
+                  {item.badge > 99 ? '99+' : item.badge}
+                </span>
+              )}
+            </motion.button>
+          ))}
+        </motion.nav>
+      </div>
     </div>
   );
 }
-

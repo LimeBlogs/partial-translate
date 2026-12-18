@@ -84,6 +84,21 @@ export default function App() {
     setSettings(next);
   }
 
+  async function togglePhraseEnabled(phraseEnabled: boolean) {
+    const next = await updateSettings({ phraseEnabled });
+    setSettings(next);
+  }
+
+  async function toggleSelectionEnabled(selectionEnabled: boolean) {
+    const next = await updateSettings({ selectionEnabled });
+    setSettings(next);
+  }
+
+  async function toggleRubyMode(rubyMode: boolean) {
+    const next = await updateSettings({ rubyMode });
+    setSettings(next);
+  }
+
   async function toggleCurrentBlacklist() {
     if (!activeHost) return;
     const nextList = blacklisted
@@ -150,7 +165,10 @@ export default function App() {
             领域 · {pageStatus?.domainLabel ?? '未检测'}
           </span>
           <span className="popup-pill">
-            已标记 {pageStatus?.highlightedCount ?? 0} 处
+            单词 {pageStatus?.highlightedCount ?? 0} 处
+          </span>
+          <span className="popup-pill">
+            短语 {pageStatus?.phraseCount ?? 0} 处
           </span>
           {pageStatus?.pageColor && (
             <span className="popup-pill">
@@ -161,6 +179,42 @@ export default function App() {
               页面主色
             </span>
           )}
+        </div>
+
+        <div className="popup-switch-row">
+          <div>
+            <div className="popup-switch-title">短语匹配</div>
+            <div className="popup-switch-sub">虚线标注固定搭配与跨词短语</div>
+          </div>
+          <M3Switch
+            checked={settings.phraseEnabled}
+            onChange={togglePhraseEnabled}
+            ariaLabel="短语匹配开关"
+          />
+        </div>
+
+        <div className="popup-switch-row">
+          <div>
+            <div className="popup-switch-title">划词大爆炸</div>
+            <div className="popup-switch-sub">选中英文后悬浮右下角图标拆解查义</div>
+          </div>
+          <M3Switch
+            checked={settings.selectionEnabled}
+            onChange={toggleSelectionEnabled}
+            ariaLabel="划词大爆炸开关"
+          />
+        </div>
+
+        <div className="popup-switch-row">
+          <div>
+            <div className="popup-switch-title">悬浮标注</div>
+            <div className="popup-switch-sub">词上方直接显示词性与简短中文</div>
+          </div>
+          <M3Switch
+            checked={settings.rubyMode}
+            onChange={toggleRubyMode}
+            ariaLabel="悬浮标注开关"
+          />
         </div>
 
         {activeHost && (

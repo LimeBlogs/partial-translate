@@ -113,6 +113,29 @@ body {
   gap: 10px;
 }
 
+.popup-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--md-sys-color-surface-container);
+  margin-bottom: 12px;
+}
+
+.popup-switch-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface);
+}
+
+.popup-switch-sub {
+  font-size: 11px;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-top: 2px;
+}
+
 .popup-full-btn {
   width: 100%;
 }

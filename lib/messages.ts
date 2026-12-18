@@ -1,7 +1,27 @@
-import type { DomainId, ExamTag, LookupResult, PageStatus } from './types';
+import type {
+  DomainId,
+  ExamTag,
+  ExplodeResult,
+  LookupResult,
+  PageStatus,
+  PhraseLookupResult,
+  RubyGloss,
+  TextMarkSpan,
+  WordLookupResult,
+} from './types';
+
+export interface RubyBatchItem {
+  id: string;
+  kind: 'word' | 'phrase';
+  text: string;
+  key: string;
+  sentence: string;
+}
 
 export type RuntimeRequest =
-  | { type: 'MATCH_WORDS'; words: string[] }
+  | { type: 'ANALYZE_TEXTS'; texts: string[] }
+  | { type: 'EXPLODE_SELECTION'; text: string }
+  | { type: 'LOOKUP_RUBY_BATCH'; domain: DomainId; items: RubyBatchItem[] }
   | {
       type: 'LOOKUP_CONTEXT';
       word: string;
@@ -9,19 +29,38 @@ export type RuntimeRequest =
       sentence: string;
       domain: DomainId;
     }
+  | {
+      type: 'LOOKUP_PHRASE';
+      key: string;
+      matchedText: string;
+      sentence: string;
+      domain: DomainId;
+    }
   | { type: 'MARK_KNOWN'; lemma: string }
+  | { type: 'MARK_PHRASE_KNOWN'; key: string }
   | { type: 'GET_DICT_COUNTS' };
 
 export type TabRequest =
   | { type: 'GET_PAGE_STATUS' }
   | { type: 'WORD_MARKED_KNOWN'; lemma: string }
+  | { type: 'PHRASE_MARKED_KNOWN'; key: string }
   | { type: 'SETTINGS_UPDATED' };
 
-export interface MatchWordsResponse {
-  matches: Record<string, string>;
+export interface AnalyzeTextsResponse {
+  spans: TextMarkSpan[][];
 }
 
-export type LookupContextResponse = LookupResult | null;
+export type ExplodeSelectionResponse = ExplodeResult;
+
+export interface LookupRubyBatchResponse {
+  results: Record<string, RubyGloss>;
+}
+
+export type LookupContextResponse = WordLookupResult | null;
+
+export type LookupPhraseResponse = PhraseLookupResult | null;
+
+export type AnyLookupResponse = LookupResult | null;
 
 export interface MarkKnownResponse {
   ok: boolean;
@@ -30,4 +69,3 @@ export interface MarkKnownResponse {
 export type DictCountsResponse = Record<ExamTag, number>;
 
 export type PageStatusResponse = PageStatus;
-

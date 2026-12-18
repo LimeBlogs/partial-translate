@@ -21,18 +21,41 @@ export function isHostBlacklisted(hostname: string, blacklist: string[]): boolea
   });
 }
 
-export async function getSettings(): Promise<UserSettings> {
-  const result = await browser.storage.local.get(STORAGE_KEY);
-  const raw = result[STORAGE_KEY] as Partial<UserSettings> | undefined;
+function hydrateSettings(raw: Partial<UserSettings> | undefined): UserSettings {
   return {
     ...DEFAULT_SETTINGS,
     ...raw,
+    phraseEnabled:
+      typeof raw?.phraseEnabled === 'boolean'
+        ? raw.phraseEnabled
+        : DEFAULT_SETTINGS.phraseEnabled,
+    selectionEnabled:
+      typeof raw?.selectionEnabled === 'boolean'
+        ? raw.selectionEnabled
+        : DEFAULT_SETTINGS.selectionEnabled,
+    rubyMode:
+      typeof raw?.rubyMode === 'boolean'
+        ? raw.rubyMode
+        : DEFAULT_SETTINGS.rubyMode,
+    hoverDelayMs:
+      typeof raw?.hoverDelayMs === 'number' && Number.isFinite(raw.hoverDelayMs)
+        ? Math.max(0, Math.min(1500, Math.round(raw.hoverDelayMs)))
+        : DEFAULT_SETTINGS.hoverDelayMs,
     selectedTags: Array.isArray(raw?.selectedTags)
       ? raw.selectedTags
       : DEFAULT_SETTINGS.selectedTags,
     blacklist: Array.isArray(raw?.blacklist) ? raw.blacklist : DEFAULT_SETTINGS.blacklist,
     knownWords: Array.isArray(raw?.knownWords) ? raw.knownWords : DEFAULT_SETTINGS.knownWords,
+    knownPhrases: Array.isArray(raw?.knownPhrases)
+      ? raw.knownPhrases
+      : DEFAULT_SETTINGS.knownPhrases,
   };
+}
+
+export async function getSettings(): Promise<UserSettings> {
+  const result = await browser.storage.local.get(STORAGE_KEY);
+  const raw = result[STORAGE_KEY] as Partial<UserSettings> | undefined;
+  return hydrateSettings(raw);
 }
 
 export async function updateSettings(patch: Partial<UserSettings>): Promise<UserSettings> {
@@ -53,17 +76,8 @@ export function onSettingsChanged(callback: (settings: UserSettings) => void): (
     if (areaName !== 'local') return;
     if (!changes[STORAGE_KEY]) return;
     const raw = changes[STORAGE_KEY].newValue as Partial<UserSettings> | undefined;
-    callback({
-      ...DEFAULT_SETTINGS,
-      ...raw,
-      selectedTags: Array.isArray(raw?.selectedTags)
-        ? raw.selectedTags
-        : DEFAULT_SETTINGS.selectedTags,
-      blacklist: Array.isArray(raw?.blacklist) ? raw.blacklist : DEFAULT_SETTINGS.blacklist,
-      knownWords: Array.isArray(raw?.knownWords) ? raw.knownWords : DEFAULT_SETTINGS.knownWords,
-    });
+    callback(hydrateSettings(raw));
   };
   browser.storage.onChanged.addListener(listener);
   return () => browser.storage.onChanged.removeListener(listener);
 }
-

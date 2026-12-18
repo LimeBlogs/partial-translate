@@ -7,7 +7,8 @@ export type ExamTag =
   | 'toefl'
   | 'ielts'
   | 'gre'
-  | 'collins';
+  | 'collins'
+  | 'adv';
 
 export type DomainId =
   | 'tech'
@@ -23,13 +24,18 @@ export type ColorSource = 'seed' | 'page';
 
 export interface UserSettings {
   enabled: boolean;
+  phraseEnabled: boolean;
+  selectionEnabled: boolean;
+  rubyMode: boolean;
   selectedTags: ExamTag[];
   blacklist: string[];
   knownWords: string[];
+  knownPhrases: string[];
   themeMode: ThemeMode;
   colorSource: ColorSource;
   seedColor: string;
   underlineOpacity: number;
+  hoverDelayMs: number;
 }
 
 export type DictTuple = [string, string, string, number];
@@ -38,6 +44,27 @@ export interface DictData {
   entries: Record<string, DictTuple>;
   inflections: Record<string, string>;
   counts: Record<ExamTag, number>;
+}
+
+export type PhraseTranslationTuple = [string, string, string];
+
+export type PhraseEntryTuple = [
+  string,
+  string,
+  string,
+  string,
+  PhraseTranslationTuple[],
+];
+
+export interface PhraseData {
+  entries: PhraseEntryTuple[];
+}
+
+export interface TextMarkSpan {
+  kind: 'word' | 'phrase';
+  start: number;
+  end: number;
+  id: string;
 }
 
 export interface SenseItem {
@@ -49,7 +76,15 @@ export interface SenseItem {
   isBest: boolean;
 }
 
-export interface LookupResult {
+export interface RootWordInfo {
+  word: string;
+  phonetic: string;
+  posLabel: string;
+  meaning: string;
+}
+
+export interface WordLookupResult {
+  kind: 'word';
   word: string;
   lemma: string;
   phonetic: string;
@@ -59,13 +94,41 @@ export interface LookupResult {
   domainLabel: string;
   tags: string[];
   senses: SenseItem[];
+  rootWord?: RootWordInfo;
 }
+
+export interface PhraseTranslationItem {
+  meaning: string;
+  exampleEn: string;
+  exampleCn: string;
+}
+
+export interface InnerWordItem {
+  word: string;
+  lemma: string;
+  phonetic: string;
+  posLabel: string;
+  meaning: string;
+}
+
+export interface PhraseLookupResult {
+  kind: 'phrase';
+  key: string;
+  display: string;
+  matchedText: string;
+  tags: string[];
+  translations: PhraseTranslationItem[];
+  innerWords: InnerWordItem[];
+}
+
+export type LookupResult = WordLookupResult | PhraseLookupResult;
 
 export interface PageStatus {
   hostname: string;
   domain: DomainId;
   domainLabel: string;
   highlightedCount: number;
+  phraseCount: number;
   pageColor: string | null;
   isBlacklisted: boolean;
   enabled: boolean;
@@ -81,6 +144,7 @@ export const EXAM_TAG_META: Array<{ id: ExamTag; label: string; short: string }>
   { id: 'ielts', label: '雅思', short: 'IELTS' },
   { id: 'gre', label: 'GRE', short: 'GRE' },
   { id: 'collins', label: '柯林斯高频', short: '柯林斯' },
+  { id: 'adv', label: '进阶与派生词', short: '进阶派生' },
 ];
 
 export const DOMAIN_LABELS: Record<DomainId, string> = {
@@ -102,14 +166,38 @@ export const SEED_PRESETS: Array<{ name: string; hex: string }> = [
   { name: '蔷薇粉', hex: '#984061' },
 ];
 
+export interface ExplodeChip {
+  id: string;
+  kind: 'word' | 'phrase';
+  text: string;
+  lookupKey: string;
+  isTarget: boolean;
+  isCommon: boolean;
+  hasDict: boolean;
+}
+
+export interface ExplodeResult {
+  cleanedText: string;
+  chips: ExplodeChip[];
+}
+
+export interface RubyGloss {
+  pos: string;
+  gloss: string;
+}
+
 export const DEFAULT_SETTINGS: UserSettings = {
   enabled: true,
-  selectedTags: ['cet6', 'ky', 'toefl', 'ielts', 'gre'],
+  phraseEnabled: true,
+  selectionEnabled: true,
+  rubyMode: false,
+  selectedTags: ['cet6', 'ky', 'toefl', 'ielts', 'gre', 'adv'],
   blacklist: [],
   knownWords: [],
+  knownPhrases: [],
   themeMode: 'auto',
   colorSource: 'seed',
   seedColor: '#6750A4',
   underlineOpacity: 0.42,
+  hoverDelayMs: 120,
 };
-
