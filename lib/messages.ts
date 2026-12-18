@@ -17,6 +17,7 @@ export interface RubyBatchItem {
   text: string;
   key: string;
   sentence: string;
+  charOffset?: number;
 }
 
 export type RuntimeRequest =
@@ -29,6 +30,7 @@ export type RuntimeRequest =
       word: string;
       lemma: string;
       sentence: string;
+      charOffset?: number;
       domain: DomainId;
     }
   | {

@@ -209,18 +209,24 @@ export function rankSenses(
       item.domainTag !== null &&
       targetDomainTags.some((tag) => item.domainTag?.includes(tag));
 
-    if (hasDomainMatch) {
-      score += 55;
-    } else if (item.domainTag !== null && domain !== 'general') {
-      score -= 8;
+    const posMatches = detectedPos !== 'other' && item.pos === detectedPos;
+    const posCompatible = detectedPos === 'other' || item.pos === 'other' || posMatches;
+
+    if (posMatches) {
+      score += 60;
     }
 
-    if (detectedPos !== 'other') {
-      if (item.pos === detectedPos) {
-        score += 36;
-      } else if (item.pos === 'other' && hasDomainMatch) {
-        score += 22;
+    if (hasDomainMatch) {
+      if (posCompatible) {
+        score += 45;
+        if (detectedPos !== 'other' && item.pos === 'other') {
+          score += 22;
+        }
+      } else {
+        score += 12;
       }
+    } else if (item.domainTag !== null && domain !== 'general') {
+      score -= 8;
     }
 
     return {

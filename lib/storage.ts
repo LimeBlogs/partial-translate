@@ -45,6 +45,10 @@ function hydrateSettings(raw: Partial<UserSettings> | undefined): UserSettings {
       typeof raw?.bigBangBroadMode === 'boolean'
         ? raw.bigBangBroadMode
         : DEFAULT_SETTINGS.bigBangBroadMode,
+    posEngine:
+      raw?.posEngine === 'wink' || raw?.posEngine === 'perceptron'
+        ? raw.posEngine
+        : DEFAULT_SETTINGS.posEngine,
     hoverDelayMs:
       typeof raw?.hoverDelayMs === 'number' && Number.isFinite(raw.hoverDelayMs)
         ? Math.max(0, Math.min(1500, Math.round(raw.hoverDelayMs)))

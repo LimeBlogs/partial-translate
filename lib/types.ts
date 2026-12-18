@@ -22,6 +22,8 @@ export type ThemeMode = 'auto' | 'light' | 'dark';
 
 export type ColorSource = 'seed' | 'page';
 
+export type PosEngine = 'perceptron' | 'wink';
+
 export interface UserSettings {
   enabled: boolean;
   phraseEnabled: boolean;
@@ -29,6 +31,7 @@ export interface UserSettings {
   rubyMode: boolean;
   bingWebEnabled: boolean;
   bigBangBroadMode: boolean;
+  posEngine: PosEngine;
   selectedTags: ExamTag[];
   blacklist: string[];
   knownWords: string[];
@@ -206,6 +209,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   rubyMode: false,
   bingWebEnabled: true,
   bigBangBroadMode: true,
+  posEngine: 'perceptron',
   selectedTags: ['cet6', 'ky', 'toefl', 'ielts', 'gre', 'adv'],
   blacklist: [],
   knownWords: [],

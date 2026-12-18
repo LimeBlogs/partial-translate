@@ -50,6 +50,8 @@ const BLOCK_TAGS = new Set([
 ]);
 
 const STYLE_ID = 'pt-highlight-style';
+let highlightSheet: CSSStyleSheet | null = null;
+let inlineRubySheet: CSSStyleSheet | null = null;
 
 function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '');
@@ -61,17 +63,11 @@ function hexToRgba(hex: string, alpha: number): string {
 }
 
 export function injectHighlightStyles(primaryHex: string, opacity: number): void {
-  let styleEl = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
-  if (!styleEl) {
-    styleEl = document.createElement('style');
-    styleEl.id = STYLE_ID;
-    (document.head ?? document.documentElement).appendChild(styleEl);
-  }
   const clamped = Math.max(0.15, Math.min(0.85, opacity));
   const hoverAlpha = Math.min(0.95, clamped + 0.35);
   const bgAlpha = Math.min(0.16, clamped * 0.28);
 
-  styleEl.textContent = `
+  const cssText = `
     .pt-word-mark,
     .pt-phrase-mark {
       text-decoration-line: underline;
@@ -117,9 +113,33 @@ export function injectHighlightStyles(primaryHex: string, opacity: number): void
       --pt-ruby-opacity: 0.88;
     }
   `;
+
+  try {
+    if ('adoptedStyleSheets' in document && typeof CSSStyleSheet === 'function') {
+      if (!highlightSheet) {
+        highlightSheet = new CSSStyleSheet();
+      }
+      highlightSheet.replaceSync(cssText);
+      if (!document.adoptedStyleSheets.includes(highlightSheet)) {
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, highlightSheet];
+      }
+      document.getElementById(STYLE_ID)?.remove();
+      return;
+    }
+  } catch {
+    highlightSheet = null;
+  }
+
+  let styleEl = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = STYLE_ID;
+    (document.head ?? document.documentElement).appendChild(styleEl);
+  }
+  styleEl.textContent = cssText;
 }
 
-const RUBY_CONTAINER_TAGS = new Set(['P', 'LI', 'BLOCKQUOTE', 'DD', 'FIGCAPTION']);
+const RUBY_CONTAINER_TAGS = new Set(['P', 'LI', 'BLOCKQUOTE', 'DD', 'FIGCAPTION', 'TD']);
 
 const INLINE_RUBY_CSS = `
   :host {
@@ -175,13 +195,17 @@ export function canAttachInlineRuby(span: HTMLElement): boolean {
   const rect = rects[0] ?? span.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return false;
 
+  const parentStyle = window.getComputedStyle(span.parentElement ?? span);
+  const fontSize = Number.parseFloat(parentStyle.fontSize) || 14;
+  const lineHeight = Number.parseFloat(parentStyle.lineHeight);
+
   let cur: HTMLElement | null = span.parentElement;
   let depth = 0;
-  while (cur && cur !== document.body && depth < 8) {
+  while (cur && cur !== document.body && depth < 5) {
     const style = window.getComputedStyle(cur);
     if (style.overflowY === 'hidden' || style.overflowY === 'clip') {
       const box = cur.getBoundingClientRect();
-      if (rect.top - box.top < 13) {
+      if (box.height > 0 && box.height < fontSize * 2.1 && rect.top - box.top < 8) {
         return false;
       }
     }
@@ -190,26 +214,8 @@ export function canAttachInlineRuby(span: HTMLElement): boolean {
   }
 
   const inRubyLine = Boolean(span.closest('.pt-ruby-line'));
-  const parentStyle = window.getComputedStyle(span.parentElement ?? span);
-  const fontSize = Number.parseFloat(parentStyle.fontSize) || 14;
-  const lineHeight = Number.parseFloat(parentStyle.lineHeight);
-
   if (!inRubyLine) {
-    if (!Number.isFinite(lineHeight) || lineHeight - fontSize < 12) {
-      return false;
-    }
-  }
-
-  const probeX = rect.left + rect.width / 2;
-  const probeY = rect.top - 7;
-  if (probeY < 0 || probeX < 0 || probeX > window.innerWidth) {
-    return false;
-  }
-
-  const aboveEl = document.elementFromPoint(probeX, probeY);
-  if (aboveEl && aboveEl !== span && !aboveEl.contains(span) && !span.contains(aboveEl)) {
-    const aboveText = (aboveEl.textContent ?? '').trim();
-    if (aboveText.length > 0) {
+    if (Number.isFinite(lineHeight) && lineHeight - fontSize < 8) {
       return false;
     }
   }
@@ -230,9 +236,24 @@ export function attachInlineRuby(
     slot.setAttribute('data-pt-ignore', 'true');
     slot.setAttribute('aria-hidden', 'true');
     const shadow = slot.attachShadow({ mode: 'open' });
-    const style = document.createElement('style');
-    style.textContent = INLINE_RUBY_CSS;
-    shadow.appendChild(style);
+    let appliedAdopted = false;
+    try {
+      if ('adoptedStyleSheets' in shadow && typeof CSSStyleSheet === 'function') {
+        if (!inlineRubySheet) {
+          inlineRubySheet = new CSSStyleSheet();
+          inlineRubySheet.replaceSync(INLINE_RUBY_CSS);
+        }
+        shadow.adoptedStyleSheets = [inlineRubySheet];
+        appliedAdopted = true;
+      }
+    } catch {
+      appliedAdopted = false;
+    }
+    if (!appliedAdopted) {
+      const style = document.createElement('style');
+      style.textContent = INLINE_RUBY_CSS;
+      shadow.appendChild(style);
+    }
     const wrap = document.createElement('span');
     wrap.className = 'r';
     if (gloss.pos) {
@@ -272,18 +293,33 @@ export function syncRubyLineSpacing(enabled: boolean): void {
 
   const marks = document.querySelectorAll<HTMLElement>('span.pt-word-mark, span.pt-phrase-mark');
   for (const mark of marks) {
+    if (mark.closest(RUBY_SKIP_CHROME_SELECTOR)) continue;
     let cur: HTMLElement | null = mark.parentElement;
+    let fallbackDiv: HTMLElement | null = null;
     while (cur && cur !== document.body) {
       if (RUBY_CONTAINER_TAGS.has(cur.tagName)) {
         cur.classList.add('pt-ruby-line');
+        fallbackDiv = null;
         break;
       }
+      if (!fallbackDiv && cur.tagName === 'DIV') {
+        const style = window.getComputedStyle(cur);
+        if (style.overflowY !== 'hidden' && style.overflowY !== 'clip') {
+          fallbackDiv = cur;
+        }
+      }
       cur = cur.parentElement;
+    }
+    if (fallbackDiv) {
+      fallbackDiv.classList.add('pt-ruby-line');
     }
   }
 }
 
 export function removeHighlightStyles(): void {
+  if (highlightSheet && 'adoptedStyleSheets' in document) {
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== highlightSheet);
+  }
   document.getElementById(STYLE_ID)?.remove();
 }
 
@@ -468,31 +504,94 @@ export class PageHighlighter {
   }
 }
 
-export function extractSentenceForElement(target: HTMLElement): string {
+const ABBREV_REGEX =
+  /\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|e\.g|i\.e|Fig|No|Inc|Ltd|Co|U\.S|U\.K|[A-Z])$/;
+
+function isSentenceBoundary(text: string, dotIdx: number): boolean {
+  const ch = text[dotIdx];
+  if (!ch) return false;
+  if (ch === '!' || ch === '?' || ch === '。' || ch === '！' || ch === '？' || ch === '\n') {
+    return true;
+  }
+  if (ch !== '.') return false;
+  const prev = text[dotIdx - 1] ?? '';
+  const next = text[dotIdx + 1] ?? '';
+  if (/\d/.test(prev) && /\d/.test(next)) return false;
+  if (next && !/[\s"'”’)\]]/.test(next)) return false;
+  const prefix = text.slice(Math.max(0, dotIdx - 12), dotIdx);
+  if (ABBREV_REGEX.test(prefix)) return false;
+  return true;
+}
+
+export interface SentenceContext {
+  sentence: string;
+  charOffset: number;
+}
+
+export function extractSentenceContextForElement(target: HTMLElement): SentenceContext {
   let block: HTMLElement | null = target.parentElement;
   while (block && !BLOCK_TAGS.has(block.tagName) && block !== document.body) {
     block = block.parentElement;
   }
   const container = block ?? target.parentElement ?? target;
-  const fullText = (container.textContent ?? '').replace(/\s+/g, ' ').trim();
-  if (fullText.length <= 260) return fullText;
 
-  const targetText = target.dataset.ptWord ?? target.textContent ?? '';
-  const sentences = fullText.split(/(?<=[.!?。！？])\s+/);
-  const lowerTarget = targetText.toLowerCase();
+  let beforeRaw = '';
+  try {
+    const range = document.createRange();
+    range.selectNodeContents(container);
+    range.setEndBefore(target);
+    beforeRaw = range.toString();
+  } catch {
+    beforeRaw = '';
+  }
 
-  for (const s of sentences) {
-    if (s.toLowerCase().includes(lowerTarget)) {
-      return s.slice(0, 400);
+  const targetText = (target.dataset.ptWord ?? target.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const fullRaw = container.textContent ?? '';
+  const beforeNorm = beforeRaw.replace(/\s+/g, ' ');
+  const fullNorm = fullRaw.replace(/\s+/g, ' ').trim();
+
+  if (!fullNorm) {
+    return { sentence: targetText, charOffset: 0 };
+  }
+
+  const approxOffset = Math.max(0, Math.min(fullNorm.length, beforeNorm.trimStart().length));
+  let targetStart = fullNorm.toLowerCase().indexOf(targetText.toLowerCase(), Math.max(0, approxOffset - 4));
+  if (targetStart < 0 || Math.abs(targetStart - approxOffset) > 40) {
+    targetStart = approxOffset;
+  }
+
+  let sentStart = 0;
+  for (let i = targetStart - 1; i >= 0; i -= 1) {
+    if (isSentenceBoundary(fullNorm, i)) {
+      sentStart = i + 1;
+      break;
+    }
+  }
+  while (sentStart < targetStart && /\s/.test(fullNorm[sentStart] ?? '')) {
+    sentStart += 1;
+  }
+
+  let sentEnd = fullNorm.length;
+  for (let i = targetStart + targetText.length; i < fullNorm.length; i += 1) {
+    if (isSentenceBoundary(fullNorm, i)) {
+      sentEnd = i + 1;
+      break;
     }
   }
 
-  const idx = fullText.toLowerCase().indexOf(lowerTarget);
-  if (idx >= 0) {
-    const start = Math.max(0, idx - 140);
-    const end = Math.min(fullText.length, idx + 180);
-    return fullText.slice(start, end);
+  let sentence = fullNorm.slice(sentStart, sentEnd).trim();
+  let charOffset = Math.max(0, targetStart - sentStart);
+
+  if (sentence.length > 480) {
+    const sliceStart = Math.max(0, charOffset - 200);
+    const sliceEnd = Math.min(sentence.length, charOffset + 240);
+    sentence = sentence.slice(sliceStart, sliceEnd);
+    charOffset = charOffset - sliceStart;
   }
 
-  return fullText.slice(0, 320);
+  return { sentence, charOffset };
+}
+
+export function extractSentenceForElement(target: HTMLElement): string {
+  return extractSentenceContextForElement(target).sentence;
 }

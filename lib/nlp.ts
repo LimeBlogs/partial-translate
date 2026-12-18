@@ -1,16 +1,48 @@
 import winkNLP from 'wink-nlp';
 import model from 'wink-eng-lite-web-model';
 import nlpRules from '../data/nlp-rules.json';
+import {
+  tagTokensWithPerceptron,
+  tokenizeSentence,
+  type PerceptronModelData,
+} from './perceptron';
 
-const nlp = winkNLP(model);
-const its = nlp.its;
+let winkInstance: ReturnType<typeof winkNLP> | null = null;
+
+function getWinkNlp() {
+  if (!winkInstance) {
+    winkInstance = winkNLP(model);
+  }
+  return winkInstance;
+}
+
+export function releaseWinkNlp(): void {
+  winkInstance = null;
+}
 
 const UNIVERSAL_POS_MAP: Record<string, string> = nlpRules.universalPosMap;
 const MODAL_OR_AUX = new Set(nlpRules.modalOrAux);
+const LINKING_VERBS = new Set(nlpRules.linkingVerbs);
+const DEGREE_ADVERBS = new Set(nlpRules.degreeAdverbs);
 const OBJECT_STARTERS = new Set(nlpRules.objectStarters);
 const DETERMINER_OR_POSSESSIVE = new Set(nlpRules.determinerOrPossessive);
 const SUBJECT_PRONOUNS = new Set(nlpRules.subjectPronouns);
 const CLAUSE_BOUNDARY_PUNCT = new Set(nlpRules.clauseBoundaryPunct);
+
+function computeTokenOffsets(sentence: string, texts: string[]): Array<[number, number]> {
+  const offsets: Array<[number, number]> = [];
+  let cursor = 0;
+  for (const token of texts) {
+    const idx = sentence.indexOf(token, cursor);
+    if (idx >= 0) {
+      offsets.push([idx, idx + token.length]);
+      cursor = idx + token.length;
+    } else {
+      offsets.push([cursor, cursor]);
+    }
+  }
+  return offsets;
+}
 
 function findPrevSyntacticIndex(texts: string[], poses: string[], fromIdx: number): number {
   let depth = 0;
@@ -29,7 +61,9 @@ function findPrevSyntacticIndex(texts: string[], poses: string[], fromIdx: numbe
       return -1;
     }
     if (depth > 0) continue;
-    if (p === 'ADV' && t.toLowerCase() !== 'not') continue;
+    if (p === 'ADV' && t.toLowerCase() !== 'not' && !DEGREE_ADVERBS.has(t.toLowerCase())) {
+      continue;
+    }
     if (CLAUSE_BOUNDARY_PUNCT.has(t)) return -1;
     return i;
   }
@@ -77,6 +111,18 @@ function clauseHasFiniteVerb(texts: string[], poses: string[], targetIdx: number
   return false;
 }
 
+function constrainToAllowedPos(predicted: string, allowedPos?: Set<string>): string {
+  if (!allowedPos || allowedPos.size === 0) return predicted;
+  const concrete = Array.from(allowedPos).filter((p) => p !== 'other');
+  if (concrete.length === 0) return predicted;
+  if (predicted !== 'other' && allowedPos.has(predicted)) return predicted;
+  if (predicted === 'v' && allowedPos.has('adj')) return 'adj';
+  if (predicted === 'adj' && allowedPos.has('n')) return 'n';
+  if (predicted === 'n' && allowedPos.has('v')) return 'v';
+  if (concrete.length === 1 && concrete[0]) return concrete[0];
+  return predicted;
+}
+
 function refinePosWithSyntax(
   texts: string[],
   poses: string[],
@@ -86,6 +132,8 @@ function refinePosWithSyntax(
 ): string {
   const canBeVerb = !allowedPos || allowedPos.has('v');
   const canBeNoun = !allowedPos || allowedPos.has('n');
+  const canBeAdj = !allowedPos || allowedPos.has('adj');
+  const canBeAdv = !allowedPos || allowedPos.has('adv');
   const targetLower = (texts[targetIdx] ?? '').toLowerCase();
 
   const prevIdx = findPrevSyntacticIndex(texts, poses, targetIdx);
@@ -93,6 +141,41 @@ function refinePosWithSyntax(
   const prevText = prevIdx >= 0 ? (texts[prevIdx] ?? '').toLowerCase() : '';
   const prevPos = prevIdx >= 0 ? (poses[prevIdx] ?? '') : '';
   const nextText = nextIdx >= 0 ? (texts[nextIdx] ?? '').toLowerCase() : '';
+  const nextPos = nextIdx >= 0 ? (poses[nextIdx] ?? '') : '';
+
+  const prevIsDetOrPoss =
+    prevPos === 'DET' ||
+    DETERMINER_OR_POSSESSIVE.has(prevText) ||
+    prevText.endsWith("'s") ||
+    prevText === "'s";
+
+  if (DEGREE_ADVERBS.has(prevText)) {
+    if (canBeAdv && targetLower.endsWith('ly')) {
+      return 'adv';
+    }
+    if (canBeAdj) {
+      return 'adj';
+    }
+  }
+
+  if (canBeAdj && (prevIsDetOrPoss || prevPos === 'ADJ' || prevPos === 'ADP')) {
+    if (nextPos === 'NOUN' || nextPos === 'PROPN') {
+      if (rawPos === 'v' || targetLower.endsWith('ed') || targetLower.endsWith('ing')) {
+        return 'adj';
+      }
+    }
+  }
+
+  if (canBeAdj && LINKING_VERBS.has(prevText)) {
+    const nextBlocksAdj =
+      nextText === 'by' ||
+      OBJECT_STARTERS.has(nextText) ||
+      nextPos === 'NOUN' ||
+      nextPos === 'PROPN';
+    if (!nextBlocksAdj) {
+      return 'adj';
+    }
+  }
 
   if (canBeVerb) {
     if (MODAL_OR_AUX.has(prevText)) {
@@ -103,19 +186,13 @@ function refinePosWithSyntax(
       prevText === 'to' &&
       (nextIdx === -1 ||
         OBJECT_STARTERS.has(nextText) ||
-        poses[nextIdx] === 'NOUN' ||
-        poses[nextIdx] === 'PROPN')
+        nextPos === 'NOUN' ||
+        nextPos === 'PROPN')
     ) {
       return 'v';
     }
 
-    const prevBlocksVerb =
-      prevPos === 'DET' ||
-      prevPos === 'ADJ' ||
-      prevPos === 'ADP' ||
-      DETERMINER_OR_POSSESSIVE.has(prevText) ||
-      prevText.endsWith("'s") ||
-      prevText === "'s";
+    const prevBlocksVerb = prevIsDetOrPoss || prevPos === 'ADJ' || prevPos === 'ADP';
 
     const prevIsSubject =
       prevPos === 'NOUN' ||
@@ -142,12 +219,71 @@ function refinePosWithSyntax(
   }
 
   if (canBeNoun && rawPos === 'v') {
-    if (DETERMINER_OR_POSSESSIVE.has(prevText) && !MODAL_OR_AUX.has(prevText)) {
+    if (prevIsDetOrPoss && !MODAL_OR_AUX.has(prevText) && nextPos !== 'NOUN' && nextPos !== 'PROPN') {
+      return 'n';
+    }
+    if (
+      prevPos === 'ADP' &&
+      prevText !== 'to' &&
+      targetLower.endsWith('ing') &&
+      !OBJECT_STARTERS.has(nextText) &&
+      nextPos !== 'NOUN' &&
+      nextPos !== 'PROPN'
+    ) {
       return 'n';
     }
   }
 
-  return rawPos;
+  return constrainToAllowedPos(rawPos, allowedPos);
+}
+
+function findTargetTokenIndex(
+  sentence: string,
+  texts: string[],
+  lowerTarget: string,
+  lowerLemma: string,
+  charOffset?: number,
+): number {
+  if (typeof charOffset === 'number' && charOffset >= 0) {
+    const offsets = computeTokenOffsets(sentence, texts);
+    let bestIdx = -1;
+    let bestDist = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < texts.length; i += 1) {
+      const tokenText = texts[i];
+      const span = offsets[i];
+      if (!tokenText || !span) continue;
+      const lower = tokenText.toLowerCase();
+      if (lower !== lowerTarget && lower !== lowerLemma && !lower.startsWith(lowerLemma)) {
+        continue;
+      }
+      const dist = Math.abs(span[0] - charOffset);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx !== -1 && bestDist <= 24) {
+      return bestIdx;
+    }
+  }
+
+  for (let i = 0; i < texts.length; i += 1) {
+    const tokenText = texts[i];
+    if (tokenText && tokenText.toLowerCase() === lowerTarget) {
+      return i;
+    }
+  }
+
+  for (let i = 0; i < texts.length; i += 1) {
+    const tokenText = texts[i];
+    if (!tokenText) continue;
+    const t = tokenText.toLowerCase();
+    if (t === lowerLemma || t.startsWith(lowerLemma)) {
+      return i;
+    }
+  }
+
+  return -1;
 }
 
 export function detectPosInSentence(
@@ -155,42 +291,64 @@ export function detectPosInSentence(
   targetWord: string,
   lemma: string,
   allowedPos?: Set<string>,
+  charOffset?: number,
 ): string {
   const cleanSentence = sentence.trim().slice(0, 600);
   if (!cleanSentence) return 'other';
 
+  const nlp = getWinkNlp();
   const doc = nlp.readDoc(cleanSentence);
   const tokens = doc.tokens();
-  const texts = tokens.out(its.value) as string[];
-  const poses = tokens.out(its.pos) as string[];
+  const texts = tokens.out(nlp.its.value) as string[];
+  const poses = tokens.out(nlp.its.pos) as string[];
 
   const lowerTarget = targetWord.toLowerCase();
   const lowerLemma = lemma.toLowerCase();
 
-  let targetIdx = -1;
-  for (let i = 0; i < texts.length; i += 1) {
-    const tokenText = texts[i];
-    if (tokenText && tokenText.toLowerCase() === lowerTarget) {
-      targetIdx = i;
-      break;
-    }
-  }
+  const targetIdx = findTargetTokenIndex(
+    cleanSentence,
+    texts,
+    lowerTarget,
+    lowerLemma,
+    charOffset,
+  );
 
-  if (targetIdx === -1) {
-    for (let i = 0; i < texts.length; i += 1) {
-      const tokenText = texts[i];
-      if (!tokenText) continue;
-      const t = tokenText.toLowerCase();
-      if (t === lowerLemma || t.startsWith(lowerLemma)) {
-        targetIdx = i;
-        break;
-      }
-    }
-  }
-
-  if (targetIdx === -1) return 'other';
+  if (targetIdx === -1) return constrainToAllowedPos('other', allowedPos);
 
   const tokenPos = poses[targetIdx];
   const mapped = (tokenPos ? UNIVERSAL_POS_MAP[tokenPos] : undefined) ?? 'other';
   return refinePosWithSyntax(texts, poses, targetIdx, mapped, allowedPos);
+}
+
+export function detectPosWithPerceptron(
+  perceptronModel: PerceptronModelData,
+  sentence: string,
+  targetWord: string,
+  lemma: string,
+  allowedPos?: Set<string>,
+  charOffset?: number,
+): string {
+  const cleanSentence = sentence.trim().slice(0, 600);
+  if (!cleanSentence) return 'other';
+
+  const tokenItems = tokenizeSentence(cleanSentence);
+  if (tokenItems.length === 0) return constrainToAllowedPos('other', allowedPos);
+
+  const texts = tokenItems.map((item) => item.text);
+  const lowerTarget = targetWord.toLowerCase();
+  const lowerLemma = lemma.toLowerCase();
+
+  const targetIdx = findTargetTokenIndex(
+    cleanSentence,
+    texts,
+    lowerTarget,
+    lowerLemma,
+    charOffset,
+  );
+
+  if (targetIdx === -1) return constrainToAllowedPos('other', allowedPos);
+
+  const predictedTags = tagTokensWithPerceptron(perceptronModel, texts);
+  const rawPos = predictedTags[targetIdx] ?? 'other';
+  return constrainToAllowedPos(rawPos, allowedPos);
 }

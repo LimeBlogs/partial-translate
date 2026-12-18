@@ -31,6 +31,7 @@ import {
   SEED_PRESETS,
   type ColorSource,
   type ExamTag,
+  type PosEngine,
   type ThemeMode,
   type UserSettings,
 } from '../../lib/types';
@@ -56,6 +57,12 @@ const CORE_CREDITS: CreditEntry[] = [
     license: 'CC BY-SA 4.0',
     desc: '固定短语与中英文例句',
     url: 'https://github.com/Akiyama-sama/english-phrases',
+  },
+  {
+    name: 'UD_English-EWT',
+    license: 'CC BY-SA 4.0',
+    desc: '英文网页语料库，用于训练平均感知器词性模型',
+    url: 'https://github.com/UniversalDependencies/UD_English-EWT',
   },
   {
     name: 'wink-nlp',
@@ -374,6 +381,40 @@ export default function App() {
                       </motion.div>
                     )}
                   </AnimatePresence>
+                </div>
+
+                <div className="m3-card">
+                  <div className="options-card-title">语境词性引擎</div>
+                  <div className="options-card-sub">
+                    按需加载当前所选引擎，在后台单实例离线运行，切换后立即生效
+                  </div>
+                  <div className="m3-segmented" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+                    {(
+                      [
+                        { id: 'perceptron', label: 'Averaged Perceptron · 精准' },
+                        { id: 'wink', label: 'wink-nlp · 轻量' },
+                      ] as Array<{ id: PosEngine; label: string }>
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className="m3-segmented-btn"
+                        data-active={settings.posEngine === opt.id}
+                        onClick={() => {
+                          void updateSettings({ posEngine: opt.id }).then(setSettings);
+                        }}
+                      >
+                        {settings.posEngine === opt.id && (
+                          <motion.span
+                            layoutId="options-pos-engine-pill"
+                            className="m3-segmented-pill"
+                            transition={M3_SPRING_EXPRESSIVE}
+                          />
+                        )}
+                        <span>{opt.label}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="m3-card">

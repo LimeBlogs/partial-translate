@@ -21,7 +21,8 @@ import type {
   MarkKnownResponse,
   RuntimeRequest,
 } from '../lib/messages';
-import { detectPosInSentence } from '../lib/nlp';
+import { detectPosInSentence, detectPosWithPerceptron, releaseWinkNlp } from '../lib/nlp';
+import type { PerceptronModelData } from '../lib/perceptron';
 import {
   analyzeTextSpans,
   buildPhraseIndex,
@@ -41,8 +42,32 @@ import {
 
 let dictPromise: Promise<DictData> | null = null;
 let phraseIndexPromise: Promise<PhraseIndex> | null = null;
+let perceptronModelPromise: Promise<PerceptronModelData> | null = null;
 let cachedSettings: UserSettings | null = null;
 const bingWebCache = new Map<string, BingWebResult>();
+
+function loadPerceptronModel(): Promise<PerceptronModelData> {
+  if (!perceptronModelPromise) {
+    perceptronModelPromise = fetch(browser.runtime.getURL('/perceptron-pos.json'))
+      .then((res) => res.json() as Promise<PerceptronModelData>);
+  }
+  return perceptronModelPromise;
+}
+
+async function detectContextPos(
+  sentence: string,
+  word: string,
+  lemma: string,
+  allowedPos?: Set<string>,
+  charOffset?: number,
+): Promise<string> {
+  const settings = await ensureSettings();
+  if (settings.posEngine === 'perceptron') {
+    const modelData = await loadPerceptronModel();
+    return detectPosWithPerceptron(modelData, sentence, word, lemma, allowedPos, charOffset);
+  }
+  return detectPosInSentence(sentence, word, lemma, allowedPos, charOffset);
+}
 
 function loadDict(): Promise<DictData> {
   if (!dictPromise) {
@@ -80,7 +105,15 @@ async function broadcastToTabs(message: unknown): Promise<void> {
 
 export default defineBackground(() => {
   onSettingsChanged((next) => {
+    const prevEngine = cachedSettings?.posEngine;
     cachedSettings = next;
+    if (prevEngine && prevEngine !== next.posEngine) {
+      if (next.posEngine === 'wink') {
+        perceptronModelPromise = null;
+      } else {
+        releaseWinkNlp();
+      }
+    }
   });
 
   browser.runtime.onMessage.addListener((rawMessage: unknown) => {
@@ -161,11 +194,12 @@ export default defineBackground(() => {
             for (const p of basePosSet) combinedPosSet.add(p);
           }
 
-          const detectedPos = detectPosInSentence(
+          const detectedPos = await detectContextPos(
             item.sentence,
             item.text,
             baseLemma ?? directLemma,
             combinedPosSet,
+            item.charOffset,
           );
 
           const preferBase =
@@ -242,11 +276,12 @@ export default defineBackground(() => {
           for (const p of basePosSet) combinedPosSet.add(p);
         }
 
-        const detectedPos = detectPosInSentence(
+        const detectedPos = await detectContextPos(
           msg.sentence,
           msg.word,
           baseLemma ?? directLemma,
           combinedPosSet,
+          msg.charOffset,
         );
 
         const preferBase =
@@ -333,7 +368,7 @@ export default defineBackground(() => {
             for (const p of basePosSet) combinedPosSet.add(p);
           }
 
-          const detectedPos = detectPosInSentence(
+          const detectedPos = await detectContextPos(
             msg.sentence,
             rawWord,
             baseLemma ?? lemma,

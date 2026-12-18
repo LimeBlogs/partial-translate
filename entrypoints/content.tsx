@@ -5,7 +5,7 @@ import { detectPageDomain } from '../lib/domain';
 import {
   attachInlineRuby,
   canAttachInlineRuby,
-  extractSentenceForElement,
+  extractSentenceContextForElement,
   injectHighlightStyles,
   PageHighlighter,
   removeHighlightStyles,
@@ -94,6 +94,8 @@ export default defineContentScript({
 
     let shadowHost: HTMLDivElement | null = null;
     let shadowRootRef: ShadowRoot | null = null;
+    let overlayBaseSheet: CSSStyleSheet | null = null;
+    let overlayThemeSheet: CSSStyleSheet | null = null;
     let reactRoot: Root | null = null;
     let currentThemeVars: Record<string, string> = {};
 
@@ -142,25 +144,62 @@ export default defineContentScript({
 
     function ensureOverlay(): void {
       if (!shadowHost) {
-        shadowHost = document.createElement('div');
+        shadowHost = document.createElement('pt-overlay-root') as HTMLDivElement;
         shadowHost.id = 'pt-material-you-host';
         shadowHost.setAttribute('data-pt-ignore', 'true');
+        shadowHost.style.setProperty('position', 'fixed', 'important');
+        shadowHost.style.setProperty('inset', '0', 'important');
+        shadowHost.style.setProperty('width', '100vw', 'important');
+        shadowHost.style.setProperty('height', '100vh', 'important');
+        shadowHost.style.setProperty('pointer-events', 'none', 'important');
+        shadowHost.style.setProperty('z-index', '2147483647', 'important');
+        shadowHost.style.setProperty('overflow', 'visible', 'important');
+        shadowHost.style.setProperty('display', 'block', 'important');
+        shadowHost.style.setProperty('margin', '0', 'important');
+        shadowHost.style.setProperty('padding', '0', 'important');
+        shadowHost.style.setProperty('border', '0', 'important');
+        shadowHost.style.setProperty('transform', 'none', 'important');
+        shadowHost.style.setProperty('visibility', 'visible', 'important');
+        shadowHost.style.setProperty('opacity', '1', 'important');
         shadowRootRef = shadowHost.attachShadow({ mode: 'open' });
 
-        const style = document.createElement('style');
-        style.textContent = `${HOVER_CARD_CSS}\n${BIG_BANG_CSS}`;
-        shadowRootRef.appendChild(style);
+        let appliedAdopted = false;
+        try {
+          if ('adoptedStyleSheets' in shadowRootRef && typeof CSSStyleSheet === 'function') {
+            overlayBaseSheet = new CSSStyleSheet();
+            overlayBaseSheet.replaceSync(`${HOVER_CARD_CSS}\n${BIG_BANG_CSS}`);
+            overlayThemeSheet = new CSSStyleSheet();
+            shadowRootRef.adoptedStyleSheets = [overlayBaseSheet, overlayThemeSheet];
+            appliedAdopted = true;
+          }
+        } catch {
+          appliedAdopted = false;
+        }
+
+        if (!appliedAdopted) {
+          const style = document.createElement('style');
+          style.textContent = `${HOVER_CARD_CSS}\n${BIG_BANG_CSS}`;
+          shadowRootRef.appendChild(style);
+        }
 
         const mount = document.createElement('div');
         shadowRootRef.appendChild(mount);
-        (document.body ?? document.documentElement).appendChild(shadowHost);
+        (document.documentElement ?? document.body).appendChild(shadowHost);
         reactRoot = createRoot(mount);
+      } else if (!shadowHost.isConnected) {
+        (document.documentElement ?? document.body).appendChild(shadowHost);
       }
 
       if (shadowHost && settings) {
         const seed = getActiveSeedColor(settings);
         const tokens = generateM3Tokens(seed, resolveIsDark(settings.themeMode));
         currentThemeVars = tokensToCssVars(tokens);
+        if (overlayThemeSheet) {
+          const decls = Object.entries(currentThemeVars)
+            .map(([k, v]) => `${k}: ${v};`)
+            .join('\n');
+          overlayThemeSheet.replaceSync(`:host { ${decls} }`);
+        }
         injectHighlightStyles(tokens.primary, settings.underlineOpacity);
         renderOverlay();
       }
@@ -201,12 +240,14 @@ export default defineContentScript({
         const phraseKey = span.dataset.ptPhrase;
         const kind = phraseKey ? 'phrase' : 'word';
         const key = phraseKey ?? span.dataset.ptLemma ?? (span.textContent ?? '').toLowerCase();
+        const ctx = extractSentenceContextForElement(span);
         items.push({
           id,
           kind,
           text: span.dataset.ptWord ?? span.textContent ?? '',
           key,
-          sentence: extractSentenceForElement(span),
+          sentence: ctx.sentence,
+          charOffset: ctx.charOffset,
         });
       }
 
@@ -574,6 +615,7 @@ export default defineContentScript({
 
     async function openCardForSpan(span: HTMLElement): Promise<void> {
       if (isPointerDown || bigBang.mode !== 'idle' || hasActiveSelection()) return;
+      ensureOverlay();
       const phraseKey = span.dataset.ptPhrase;
       const word = span.dataset.ptWord ?? span.textContent ?? '';
       const lemma = span.dataset.ptLemma ?? word.toLowerCase();
@@ -591,7 +633,7 @@ export default defineContentScript({
       renderOverlay();
 
       const seq = ++lookupSeq;
-      const sentence = extractSentenceForElement(span);
+      const ctx = extractSentenceContextForElement(span);
 
       let res: LookupResult | null = null;
       if (phraseKey) {
@@ -599,7 +641,7 @@ export default defineContentScript({
           type: 'LOOKUP_PHRASE',
           key: phraseKey,
           matchedText: span.textContent ?? phraseKey,
-          sentence,
+          sentence: ctx.sentence,
           domain: currentDomain,
         })) as LookupPhraseResponse;
       } else if (word && lemma) {
@@ -607,7 +649,8 @@ export default defineContentScript({
           type: 'LOOKUP_CONTEXT',
           word,
           lemma,
-          sentence,
+          sentence: ctx.sentence,
+          charOffset: ctx.charOffset,
           domain: currentDomain,
         })) as LookupContextResponse;
       }
@@ -621,14 +664,19 @@ export default defineContentScript({
       renderOverlay();
     }
 
+    function getClosestMarkSpan(target: EventTarget | null): HTMLElement | null {
+      const node = target as Node | null;
+      if (!node) return null;
+      const el =
+        node.nodeType === Node.ELEMENT_NODE ? (node as HTMLElement) : node.parentElement;
+      return (el?.closest?.('span.pt-word-mark, span.pt-phrase-mark') as HTMLElement | null) ?? null;
+    }
+
     function handleMouseOver(event: MouseEvent): void {
       if (isPointerDown || event.buttons !== 0 || bigBang.mode !== 'idle' || hasActiveSelection()) {
         return;
       }
-      const target = event.target as HTMLElement | null;
-      const span = target?.closest?.(
-        'span.pt-word-mark, span.pt-phrase-mark',
-      ) as HTMLElement | null;
+      const span = getClosestMarkSpan(event.target);
       if (!span) return;
 
       if (hideTimer !== null) {
@@ -655,10 +703,7 @@ export default defineContentScript({
     }
 
     function handleMouseOut(event: MouseEvent): void {
-      const target = event.target as HTMLElement | null;
-      const span = target?.closest?.(
-        'span.pt-word-mark, span.pt-phrase-mark',
-      ) as HTMLElement | null;
+      const span = getClosestMarkSpan(event.target);
       if (!span) return;
       const related = event.relatedTarget as Node | null;
       if (related && (span.contains(related) || shadowHost?.contains(related))) {
