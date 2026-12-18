@@ -1,4 +1,5 @@
 import type {
+  BingWebResult,
   DomainId,
   ExamTag,
   ExplodeResult,
@@ -22,6 +23,7 @@ export type RuntimeRequest =
   | { type: 'ANALYZE_TEXTS'; texts: string[] }
   | { type: 'EXPLODE_SELECTION'; text: string }
   | { type: 'LOOKUP_RUBY_BATCH'; domain: DomainId; items: RubyBatchItem[] }
+  | { type: 'LOOKUP_BING_WEB'; word: string }
   | {
       type: 'LOOKUP_CONTEXT';
       word: string;
@@ -54,6 +56,11 @@ export type ExplodeSelectionResponse = ExplodeResult;
 
 export interface LookupRubyBatchResponse {
   results: Record<string, RubyGloss>;
+}
+
+export interface LookupBingWebResponse {
+  ok: boolean;
+  data: BingWebResult | null;
 }
 
 export type LookupContextResponse = WordLookupResult | null;

@@ -37,6 +37,14 @@ function hydrateSettings(raw: Partial<UserSettings> | undefined): UserSettings {
       typeof raw?.rubyMode === 'boolean'
         ? raw.rubyMode
         : DEFAULT_SETTINGS.rubyMode,
+    bingWebEnabled:
+      typeof raw?.bingWebEnabled === 'boolean'
+        ? raw.bingWebEnabled
+        : DEFAULT_SETTINGS.bingWebEnabled,
+    bigBangBroadMode:
+      typeof raw?.bigBangBroadMode === 'boolean'
+        ? raw.bigBangBroadMode
+        : DEFAULT_SETTINGS.bigBangBroadMode,
     hoverDelayMs:
       typeof raw?.hoverDelayMs === 'number' && Number.isFinite(raw.hoverDelayMs)
         ? Math.max(0, Math.min(1500, Math.round(raw.hoverDelayMs)))

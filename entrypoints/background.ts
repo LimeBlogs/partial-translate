@@ -1,3 +1,4 @@
+import { fetchBingWebDefinition } from '../lib/bing-dict';
 import {
   extractShortGloss,
   findDerivationalRoot,
@@ -13,6 +14,7 @@ import type {
   AnalyzeTextsResponse,
   DictCountsResponse,
   ExplodeSelectionResponse,
+  LookupBingWebResponse,
   LookupContextResponse,
   LookupPhraseResponse,
   LookupRubyBatchResponse,
@@ -29,6 +31,7 @@ import {
 import { getSettings, onSettingsChanged, updateSettings } from '../lib/storage';
 import {
   DOMAIN_LABELS,
+  type BingWebResult,
   type DictData,
   type InnerWordItem,
   type PhraseData,
@@ -39,6 +42,7 @@ import {
 let dictPromise: Promise<DictData> | null = null;
 let phraseIndexPromise: Promise<PhraseIndex> | null = null;
 let cachedSettings: UserSettings | null = null;
+const bingWebCache = new Map<string, BingWebResult>();
 
 function loadDict(): Promise<DictData> {
   if (!dictPromise) {
@@ -118,6 +122,7 @@ export default defineBackground(() => {
           selectedTags: settings.selectedTags,
           knownWords,
           knownPhrases,
+          broadMode: settings.bingWebEnabled && settings.bigBangBroadMode,
         });
       })();
     }
@@ -182,6 +187,34 @@ export default defineBackground(() => {
         }
 
         return { results };
+      })();
+    }
+
+    if (msg.type === 'LOOKUP_BING_WEB') {
+      return (async (): Promise<LookupBingWebResponse> => {
+        const settings = await ensureSettings();
+        if (!settings.bingWebEnabled) {
+          return { ok: false, data: null };
+        }
+        const key = msg.word.trim().toLowerCase();
+        if (!key) return { ok: false, data: null };
+
+        const cached = bingWebCache.get(key);
+        if (cached) {
+          return { ok: true, data: cached };
+        }
+
+        const data = await fetchBingWebDefinition(msg.word);
+        if (!data) {
+          return { ok: false, data: null };
+        }
+
+        if (bingWebCache.size >= 300) {
+          const oldest = bingWebCache.keys().next().value;
+          if (oldest) bingWebCache.delete(oldest);
+        }
+        bingWebCache.set(key, data);
+        return { ok: true, data };
       })();
     }
 

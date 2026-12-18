@@ -1,4 +1,5 @@
-import { matchesSelectedTags, resolveLemma } from './ecdict';
+import phraseRules from '../data/phrase-rules.json';
+import { findDerivationalRoot, matchesSelectedTags, resolveLemma } from './ecdict';
 import type {
   DictData,
   ExamTag,
@@ -34,193 +35,14 @@ interface TextToken {
   breakBefore: boolean;
 }
 
-const IRREGULAR_VERB_LEMMAS: Record<string, string> = {
-  arose: 'arise',
-  arisen: 'arise',
-  ate: 'eat',
-  eaten: 'eat',
-  became: 'become',
-  began: 'begin',
-  begun: 'begin',
-  bent: 'bend',
-  bit: 'bite',
-  bitten: 'bite',
-  blew: 'blow',
-  blown: 'blow',
-  bore: 'bear',
-  born: 'bear',
-  borne: 'bear',
-  bought: 'buy',
-  bound: 'bind',
-  broke: 'break',
-  broken: 'break',
-  brought: 'bring',
-  built: 'build',
-  burnt: 'burn',
-  came: 'come',
-  caught: 'catch',
-  chose: 'choose',
-  chosen: 'choose',
-  dealt: 'deal',
-  did: 'do',
-  done: 'do',
-  drank: 'drink',
-  drunk: 'drink',
-  drew: 'draw',
-  drawn: 'draw',
-  driven: 'drive',
-  drove: 'drive',
-  dug: 'dig',
-  fallen: 'fall',
-  fed: 'feed',
-  fell: 'fall',
-  felt: 'feel',
-  fled: 'flee',
-  flew: 'fly',
-  flown: 'fly',
-  forbade: 'forbid',
-  forbidden: 'forbid',
-  forgot: 'forget',
-  forgotten: 'forget',
-  forgave: 'forgive',
-  forgiven: 'forgive',
-  fought: 'fight',
-  found: 'find',
-  froze: 'freeze',
-  frozen: 'freeze',
-  gave: 'give',
-  given: 'give',
-  gone: 'go',
-  got: 'get',
-  gotten: 'get',
-  grew: 'grow',
-  ground: 'grind',
-  grown: 'grow',
-  had: 'have',
-  heard: 'hear',
-  held: 'hold',
-  hid: 'hide',
-  hidden: 'hide',
-  hung: 'hang',
-  kept: 'keep',
-  knew: 'know',
-  known: 'know',
-  laid: 'lay',
-  lain: 'lie',
-  lay: 'lie',
-  led: 'lead',
-  left: 'leave',
-  lent: 'lend',
-  lit: 'light',
-  lost: 'lose',
-  made: 'make',
-  meant: 'mean',
-  met: 'meet',
-  paid: 'pay',
-  ran: 'run',
-  rang: 'ring',
-  ridden: 'ride',
-  risen: 'rise',
-  rode: 'ride',
-  rose: 'rise',
-  rung: 'ring',
-  said: 'say',
-  sang: 'sing',
-  sank: 'sink',
-  sat: 'sit',
-  saw: 'see',
-  seen: 'see',
-  sent: 'send',
-  shaken: 'shake',
-  shone: 'shine',
-  shook: 'shake',
-  shot: 'shoot',
-  shown: 'show',
-  shrank: 'shrink',
-  shrunk: 'shrink',
-  slept: 'sleep',
-  slid: 'slide',
-  sold: 'sell',
-  sought: 'seek',
-  spent: 'spend',
-  spoke: 'speak',
-  spoken: 'speak',
-  sprang: 'spring',
-  sprung: 'spring',
-  spun: 'spin',
-  stole: 'steal',
-  stolen: 'steal',
-  stood: 'stand',
-  struck: 'strike',
-  stuck: 'stick',
-  stung: 'sting',
-  sung: 'sing',
-  sunk: 'sink',
-  swam: 'swim',
-  swept: 'sweep',
-  swore: 'swear',
-  sworn: 'swear',
-  swum: 'swim',
-  swung: 'swing',
-  taken: 'take',
-  taught: 'teach',
-  thought: 'think',
-  threw: 'throw',
-  thrown: 'throw',
-  told: 'tell',
-  took: 'take',
-  tore: 'tear',
-  torn: 'tear',
-  understood: 'understand',
-  was: 'be',
-  went: 'go',
-  were: 'be',
-  woke: 'wake',
-  woken: 'wake',
-  won: 'win',
-  wore: 'wear',
-  worn: 'wear',
-  wound: 'wind',
-  written: 'write',
-  wrote: 'write',
-};
+const IRREGULAR_VERB_LEMMAS: Record<string, string> = phraseRules.irregularVerbLemmas;
+const GAP_FORBIDDEN_WORDS = new Set(phraseRules.gapForbiddenWords);
+const POSSESSIVE_OR_REFLEXIVE = new Set(phraseRules.possessiveOrReflexive);
+const COMMON_FUNCTION_WORDS = new Set(phraseRules.commonFunctionWords);
 
 const WORD_REGEX = /\b([A-Za-z0-9][A-Za-z0-9'-]{0,28})\b/g;
 const SENTENCE_BREAK_REGEX = /[.!?;:()[\]{}\n\r"“”]/;
 const MAX_GAP_TOKENS = 2;
-
-const GAP_FORBIDDEN_WORDS = new Set([
-  'not', 'no', 'never', "don't", "doesn't", "didn't", "won't", "wouldn't",
-  "can't", 'cannot', "couldn't", "shouldn't", "isn't", "aren't", "wasn't",
-  "weren't", "hasn't", "haven't", "hadn't", 'will', 'would', 'shall', 'should',
-  'can', 'could', 'may', 'might', 'must', 'do', 'does', 'did', 'is', 'are',
-  'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'that', 'which',
-  'who', 'whom', 'whose', 'where', 'when', 'while', 'if', 'unless', 'because',
-  'although', 'though', 'since', 'until', 'before', 'after', 'and', 'or', 'but',
-  'nor', 'yet', 'so', 'than', 'as', 'to', 'for', 'of', 'with', 'from', 'by',
-  'about', 'into', 'onto', 'upon', 'between', 'through', 'during', 'without',
-  'within', 'whether',
-]);
-
-const POSSESSIVE_OR_REFLEXIVE = new Set([
-  'my',
-  'your',
-  'his',
-  'her',
-  'its',
-  'our',
-  'their',
-  "one's",
-  'myself',
-  'yourself',
-  'himself',
-  'herself',
-  'itself',
-  'ourselves',
-  'yourselves',
-  'themselves',
-  'oneself',
-]);
 
 function normalizeToLemma(dict: DictData, token: string): string {
   if (token === '*' || token === '$') return token;
@@ -500,22 +322,10 @@ export function analyzeTextSpans(
   return spans;
 }
 
-const COMMON_FUNCTION_WORDS = new Set([
-  'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
-  'to', 'of', 'in', 'on', 'at', 'for', 'with', 'by', 'from', 'as',
-  'and', 'or', 'but', 'if', 'it', 'its', 'this', 'that', 'these', 'those',
-  'he', 'she', 'we', 'they', 'you', 'me', 'him', 'her', 'us', 'them',
-  'my', 'your', 'his', 'our', 'their', 'not', 'no', 'so', 'do', 'does',
-  'did', 'have', 'has', 'had', 'will', 'would', 'can', 'could', 'may',
-  'might', 'must', 'shall', 'should', 'up', 'out', 'into', 'about', 'than',
-  'then', 'there', 'here', 'what', 'when', 'where', 'who', 'which', 'how',
-  'all', 'some', 'any', 'more', 'most', 'very', 'just', 'also', 'only',
-]);
-
 export function sanitizeSelectionText(raw: string): string {
   return raw
     .replace(/https?:\/\/\S+/gi, ' ')
-    .replace(/\b\d+(?:[.,:/-]\d+)*\b/g, ' ')
+    .replace(/(?<![A-Za-z0-9-])\b\d+(?:[.,:/-]\d+)*\b(?![A-Za-z])/g, ' ')
     .replace(/[^A-Za-z0-9'\-\s.!?;:,]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -530,6 +340,7 @@ export function explodeTextToChips(
     selectedTags: ExamTag[];
     knownWords: Set<string>;
     knownPhrases: Set<string>;
+    broadMode: boolean;
   },
 ): ExplodeResult {
   const cleanedText = sanitizeSelectionText(rawText);
@@ -612,16 +423,21 @@ export function explodeTextToChips(
     if (usedTokenIndices.has(i)) continue;
     const tk = tokens[i];
     if (!tk) continue;
-    if (!/[A-Za-z]{2,}/.test(tk.raw)) continue;
+    const validBroadToken = tk.raw.length >= 2 && /[A-Za-z]/.test(tk.raw);
+    const validStrictToken = /[A-Za-z]{2,}/.test(tk.raw);
+    if (options.broadMode ? !validBroadToken : !validStrictToken) continue;
 
     const lemma = resolveLemma(dict, tk.lower);
-    if (!lemma) continue;
+    const hasDict = Boolean(lemma || findDerivationalRoot(dict, tk.lower));
+    if (!options.broadMode && !hasDict) continue;
+
     const isCommon = COMMON_FUNCTION_WORDS.has(tk.lower);
     const isTarget =
+      Boolean(lemma) &&
       !isCommon &&
-      !options.knownWords.has(lemma) &&
+      !options.knownWords.has(lemma as string) &&
       !options.knownWords.has(tk.lower) &&
-      matchesSelectedTags(dict, lemma, options.selectedTags);
+      matchesSelectedTags(dict, lemma as string, options.selectedTags);
 
     wordChips.push({
       start: tk.start,
@@ -629,10 +445,10 @@ export function explodeTextToChips(
         id: `w-${tk.start}-${tk.lower}`,
         kind: 'word',
         text: tk.raw,
-        lookupKey: lemma,
+        lookupKey: lemma ?? tk.lower,
         isTarget,
         isCommon,
-        hasDict: true,
+        hasDict,
       },
     });
   }

@@ -1,39 +1,13 @@
+import derivationsData from '../data/derivations.json';
 import { DOMAIN_ECDICT_TAGS } from './domain';
 import type { DictData, DomainId, ExamTag, SenseItem } from './types';
 
-const POS_MAP: Record<string, string> = {
-  'n.': 'n',
-  'v.': 'v',
-  'vt.': 'v',
-  'vi.': 'v',
-  'a.': 'adj',
-  'adj.': 'adj',
-  'ad.': 'adv',
-  'adv.': 'adv',
-  'prep.': 'prep',
-  'conj.': 'conj',
-  'pron.': 'pron',
-  'int.': 'int',
-  'interj.': 'int',
-  'num.': 'num',
-  'art.': 'art',
-  'aux.': 'v',
-  'pl.': 'n',
-};
+const POS_MAP: Record<string, string> = derivationsData.posMap;
+const POS_DISPLAY_LABELS: Record<string, string> = derivationsData.posDisplayLabels;
+const DERIV_PREFIXES: string[] = derivationsData.derivPrefixes;
+const DERIV_SUFFIXES = derivationsData.derivSuffixes as Array<[string, string[]]>;
 
-const POS_DISPLAY_LABELS: Record<string, string> = {
-  n: '名词',
-  v: '动词',
-  adj: '形容词',
-  adv: '副词',
-  prep: '介词',
-  conj: '连词',
-  pron: '代词',
-  int: '感叹词',
-  num: '数词',
-  art: '冠词',
-  other: '其他',
-};
+const INFLECTED_STUB_REGEX = /的(复数|过去式|过去分词|现在分词|第三人称单数)/;
 
 export function getPosDisplayLabel(pos: string): string {
   return POS_DISPLAY_LABELS[pos] ?? '通用';
@@ -46,8 +20,6 @@ export function resolveLemma(dict: DictData, rawWord: string): string | null {
   if (inflected && dict.entries[inflected]) return inflected;
   return null;
 }
-
-const INFLECTED_STUB_REGEX = /的(复数|过去式|过去分词|现在分词|第三人称单数)/;
 
 export function isInflectedStubTranslation(translation: string): boolean {
   return INFLECTED_STUB_REGEX.test(translation);
@@ -94,20 +66,6 @@ export function findMorphologicalBase(dict: DictData, rawWord: string): string |
     }
   }
 
-  if (lower.endsWith('ier') && lower.length > 4) {
-    candidates.push(`${lower.slice(0, -3)}y`);
-  } else if (lower.endsWith('er') && lower.length > 4) {
-    candidates.push(lower.slice(0, -2));
-    candidates.push(lower.slice(0, -1));
-  }
-
-  if (lower.endsWith('iest') && lower.length > 5) {
-    candidates.push(`${lower.slice(0, -4)}y`);
-  } else if (lower.endsWith('est') && lower.length > 5) {
-    candidates.push(lower.slice(0, -3));
-    candidates.push(lower.slice(0, -2));
-  }
-
   for (const cand of candidates) {
     if (cand !== lower && dict.entries[cand]) {
       return cand;
@@ -115,40 +73,6 @@ export function findMorphologicalBase(dict: DictData, rawWord: string): string |
   }
   return null;
 }
-
-const DERIV_PREFIXES = [
-  'counter', 'inter', 'super', 'hyper', 'under', 'multi', 'micro', 'macro',
-  'trans', 'extra', 'ultra', 'pseudo', 'over', 'anti', 'auto', 'semi', 'post',
-  'self', 'non', 'pre', 'sub', 'dis', 'mis', 'out', 'un', 're', 'co', 'de',
-];
-
-const DERIV_SUFFIXES: Array<[string, string[]]> = [
-  ['ically', ['ic', 'ical', 'y']],
-  ['ingly', ['', 'e']],
-  ['edly', ['', 'e']],
-  ['ally', ['al', '']],
-  ['ation', ['e', '']],
-  ['ness', ['', 'y']],
-  ['ment', ['', 'e']],
-  ['tion', ['te', 't', '']],
-  ['sion', ['de', 'd', 'se', '']],
-  ['ity', ['', 'e', 'le']],
-  ['able', ['', 'e']],
-  ['ible', ['', 'e']],
-  ['ical', ['ic', 'y', '']],
-  ['less', ['']],
-  ['ful', ['', 'y']],
-  ['ize', ['', 'e']],
-  ['ise', ['', 'e']],
-  ['ous', ['', 'e', 'y']],
-  ['ive', ['', 'e']],
-  ['al', ['', 'e']],
-  ['ly', ['', 'e', 'y']],
-  ['er', ['', 'e']],
-  ['or', ['', 'e']],
-  ['ist', ['', 'e', 'y']],
-  ['ism', ['', 'e', 'y']],
-];
 
 export function findDerivationalRoot(dict: DictData, rawWord: string): string | null {
   const lower = rawWord.toLowerCase();

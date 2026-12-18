@@ -6,9 +6,12 @@ import {
   M3_SPRING_SPATIAL,
   M3_TRANSITION_EXIT,
 } from '../lib/motion';
-import type { ExplodeChip, LookupResult } from '../lib/types';
+import type { BingWebResult, ExplodeChip, LookupResult } from '../lib/types';
 import type { AnchorRect } from './HoverCard';
 import { CheckCircleIcon, CloseIcon, SparklesIcon, TranslateIcon } from './Icons';
+import { M3LoadingIndicator } from './M3LoadingIndicator';
+
+export type BingLoadStatus = 'idle' | 'loading' | 'done' | 'error';
 
 export interface BigBangState {
   mode: 'idle' | 'trigger' | 'exploded';
@@ -18,15 +21,19 @@ export interface BigBangState {
   subWord: string | null;
   detailLoading: boolean;
   detail: LookupResult | null;
+  bingStatus: BingLoadStatus;
+  bingData: BingWebResult | null;
 }
 
 interface BigBangCardProps {
   state: BigBangState;
+  bingWebEnabled: boolean;
   themeVars: Record<string, string>;
   onTriggerClick: () => void;
   onSelectChip: (chip: ExplodeChip) => void;
   onInspectSubWord: (word: string) => void;
   onBackToPhrase: () => void;
+  onRequestBingWeb: (word: string) => void;
   onMarkKnown: (id: string, kind: 'word' | 'phrase') => void;
   onClose: () => void;
 }
@@ -195,6 +202,135 @@ export const BIG_BANG_CSS = `
     border-top: 1px solid var(--md-sys-color-outline-variant);
     padding-top: 10px;
     min-height: 92px;
+    max-height: 290px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .pt-bb-detail::-webkit-scrollbar {
+    width: 3px;
+  }
+
+  .pt-bb-detail::-webkit-scrollbar-thumb {
+    background: var(--md-sys-color-outline-variant);
+    border-radius: 999px;
+  }
+
+  .pt-m3-loader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 8px;
+  }
+
+  .pt-m3-loader-badge {
+    border-radius: 999px;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pt-m3-loader-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .pt-bb-web-section {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--md-sys-color-outline-variant);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .pt-bb-web-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .pt-bb-web-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .pt-bb-web-badge {
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1.5px 6px;
+    border-radius: 999px;
+    background: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+  }
+
+  .pt-bb-web-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .pt-bb-web-pill {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .pt-bb-web-item {
+    padding: 7px 9px;
+    border-radius: 12px;
+    background: var(--md-sys-color-surface-container);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .pt-bb-web-meaning {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .pt-bb-web-ctx {
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .pt-bb-web-hint {
+    font-size: 11.5px;
+    color: var(--md-sys-color-on-surface-variant);
+    text-align: center;
+    padding: 8px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .pt-bb-retry-btn {
+    border: none;
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
   }
 
   .pt-bb-subwords {
@@ -259,15 +395,19 @@ export const BIG_BANG_CSS = `
 
 export function BigBangCard({
   state,
+  bingWebEnabled,
   themeVars,
   onTriggerClick,
   onSelectChip,
   onInspectSubWord,
   onBackToPhrase,
+  onRequestBingWeb,
   onMarkKnown,
   onClose,
 }: BigBangCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const detailScrollRef = useRef<HTMLDivElement | null>(null);
+  const webSentinelRef = useRef<HTMLDivElement | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
   const dragOriginRef = useRef<{
     startX: number;
@@ -368,8 +508,44 @@ export function BigBangCard({
   }, [state.anchor, state.mode, state.chips.length, state.detail, state.detailLoading]);
 
   const activeChip = state.chips.find((c) => c.id === state.activeChipId) ?? null;
+  const activeQueryWord = state.subWord ?? activeChip?.text ?? '';
   const resolvedLeft = dragPos ? dragPos.left : cardPos.left;
   const resolvedTop = dragPos ? dragPos.top : cardPos.top;
+
+  useEffect(() => {
+    if (
+      state.mode !== 'exploded' ||
+      !bingWebEnabled ||
+      !activeQueryWord ||
+      state.detailLoading ||
+      state.bingStatus !== 'idle'
+    ) {
+      return;
+    }
+
+    const sentinel = webSentinelRef.current;
+    const scrollRoot = detailScrollRef.current;
+    if (!sentinel || !scrollRoot) return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          onRequestBingWeb(activeQueryWord);
+          io.disconnect();
+        }
+      },
+      { root: scrollRoot, threshold: 0.05 },
+    );
+    io.observe(sentinel);
+    return () => io.disconnect();
+  }, [
+    state.mode,
+    bingWebEnabled,
+    activeQueryWord,
+    state.detailLoading,
+    state.bingStatus,
+    onRequestBingWeb,
+  ]);
 
   return (
     <div style={themeVars as CSSProperties}>
@@ -498,7 +674,7 @@ export function BigBangCard({
                   ))}
                 </div>
 
-                <div className="pt-bb-detail">
+                <div ref={detailScrollRef} className="pt-bb-detail">
                   {state.subWord && activeChip?.kind === 'phrase' && (
                     <button
                       type="button"
@@ -515,7 +691,9 @@ export function BigBangCard({
                       <div className="pt-skeleton pt-skeleton-lg" />
                     </div>
                   ) : !state.detail ? (
-                    <div className="pt-bb-empty">离线词典未收录该词</div>
+                    <div className="pt-bb-empty">
+                      离线词典未收录 “{activeQueryWord}”
+                    </div>
                   ) : state.detail.kind === 'phrase' ? (
                     <motion.div
                       key={`bb-phrase-${state.detail.key}`}
@@ -725,6 +903,73 @@ export function BigBangCard({
                         </motion.button>
                       </div>
                     </motion.div>
+                  )}
+
+                  {bingWebEnabled && activeQueryWord && !state.detailLoading && (
+                    <div ref={webSentinelRef} className="pt-bb-web-section">
+                      <div className="pt-bb-web-head">
+                        <span className="pt-bb-web-title">
+                          <SparklesIcon size={12} />
+                          <span>网络释义</span>
+                        </span>
+                        <span className="pt-bb-web-badge">必应词典</span>
+                      </div>
+
+                      {state.bingStatus === 'loading' && (
+                        <M3LoadingIndicator size={36} label="正在获取必应网络释义…" />
+                      )}
+
+                      {state.bingStatus === 'idle' && (
+                        <div className="pt-bb-web-hint">向下滑动加载网络释义</div>
+                      )}
+
+                      {state.bingStatus === 'error' && (
+                        <div className="pt-bb-web-hint">
+                          <span>网络释义暂时不可用</span>
+                          <button
+                            type="button"
+                            className="pt-bb-retry-btn"
+                            onClick={() => onRequestBingWeb(activeQueryWord)}
+                          >
+                            重试
+                          </button>
+                        </div>
+                      )}
+
+                      {state.bingStatus === 'done' &&
+                        (!state.bingData ||
+                          (state.bingData.summary.length === 0 &&
+                            state.bingData.entries.length === 0)) && (
+                          <div className="pt-bb-web-hint">必应词典暂无该词的网络释义</div>
+                        )}
+
+                      {state.bingStatus === 'done' && state.bingData && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.24, ease: M3_EASE_DECELERATE }}
+                          style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+                        >
+                          {state.bingData.summary.length > 0 && (
+                            <div className="pt-bb-web-pills">
+                              {state.bingData.summary.map((item, idx) => (
+                                <span key={`${item}-${idx}`} className="pt-bb-web-pill">
+                                  {item}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {state.bingData.entries.map((entry, idx) => (
+                            <div key={`${entry.meaning}-${idx}`} className="pt-bb-web-item">
+                              <div className="pt-bb-web-meaning">{entry.meaning}</div>
+                              {entry.context && (
+                                <div className="pt-bb-web-ctx">{entry.context}</div>
+                              )}
+                            </div>
+                          ))}
+                        </motion.div>
+                      )}
+                    </div>
                   )}
                 </div>
               </>

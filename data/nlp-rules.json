@@ -1,0 +1,38 @@
+{
+  "universalPosMap": {
+    "NOUN": "n",
+    "PROPN": "n",
+    "VERB": "v",
+    "AUX": "v",
+    "ADJ": "adj",
+    "ADV": "adv",
+    "ADP": "prep",
+    "CCONJ": "conj",
+    "SCONJ": "conj",
+    "PRON": "pron",
+    "INTJ": "int",
+    "NUM": "num",
+    "DET": "art"
+  },
+  "modalOrAux": [
+    "will", "would", "can", "could", "may", "might", "must", "shall", "should",
+    "do", "does", "did", "don't", "doesn't", "didn't", "won't", "can't", "cannot",
+    "couldn't", "shouldn't", "wouldn't"
+  ],
+  "objectStarters": [
+    "a", "an", "the", "this", "that", "these", "those", "my", "your", "his",
+    "her", "its", "our", "their", "some", "any", "every", "each", "no", "another",
+    "both", "all", "many", "several", "various", "multiple", "me", "him", "it",
+    "us", "them", "you", "myself", "yourself", "himself", "herself", "itself",
+    "ourselves", "themselves", "someone", "something", "anyone", "anything",
+    "everyone", "everything", "nothing"
+  ],
+  "determinerOrPossessive": [
+    "a", "an", "the", "this", "that", "these", "those", "my", "your", "his",
+    "her", "its", "our", "their", "some", "any", "every", "each", "no", "many",
+    "several", "few", "various", "multiple", "such", "whose"
+  ],
+  "subjectPronouns": ["i", "you", "he", "she", "it", "we", "they", "who", "that", "which"],
+  "clauseBoundaryPunct": [".", "!", "?", ";", ":", ","]
+}
+

@@ -17,6 +17,7 @@ import {
 } from '../lib/material-you';
 import type {
   ExplodeSelectionResponse,
+  LookupBingWebResponse,
   LookupContextResponse,
   LookupPhraseResponse,
   LookupRubyBatchResponse,
@@ -108,6 +109,7 @@ export default defineContentScript({
     let selectionContextSentence = '';
     let bigBangSentence = '';
     let bigBangSeq = 0;
+    let bingSeq = 0;
     let isPointerDown = false;
     let bigBang: BigBangState = {
       mode: 'idle',
@@ -117,6 +119,8 @@ export default defineContentScript({
       subWord: null,
       detailLoading: false,
       detail: null,
+      bingStatus: 'idle',
+      bingData: null,
     };
 
     let rubyObserver: IntersectionObserver | null = null;
@@ -297,6 +301,7 @@ export default defineContentScript({
 
     function closeBigBang(): void {
       if (bigBang.mode === 'idle') return;
+      bingSeq += 1;
       bigBang = {
         mode: 'idle',
         anchor: null,
@@ -305,17 +310,50 @@ export default defineContentScript({
         subWord: null,
         detailLoading: false,
         detail: null,
+        bingStatus: 'idle',
+        bingData: null,
       };
+      renderOverlay();
+    }
+
+    async function loadBingWeb(word: string): Promise<void> {
+      if (!settings?.bingWebEnabled || bigBang.mode !== 'exploded') return;
+      const seq = ++bingSeq;
+      bigBang = {
+        ...bigBang,
+        bingStatus: 'loading',
+        bingData: null,
+      };
+      renderOverlay();
+
+      try {
+        const res = (await browser.runtime.sendMessage({
+          type: 'LOOKUP_BING_WEB',
+          word,
+        })) as LookupBingWebResponse | undefined;
+        if (seq !== bingSeq || bigBang.mode !== 'exploded') return;
+        if (!res || !res.ok) {
+          bigBang = { ...bigBang, bingStatus: 'error', bingData: null };
+        } else {
+          bigBang = { ...bigBang, bingStatus: 'done', bingData: res.data };
+        }
+      } catch {
+        if (seq !== bingSeq || bigBang.mode !== 'exploded') return;
+        bigBang = { ...bigBang, bingStatus: 'error', bingData: null };
+      }
       renderOverlay();
     }
 
     async function loadChipDetail(chip: ExplodeChip): Promise<void> {
       const seq = ++bigBangSeq;
+      bingSeq += 1;
       bigBang = {
         ...bigBang,
         activeChipId: chip.id,
         subWord: null,
         detailLoading: true,
+        bingStatus: 'idle',
+        bingData: null,
       };
       renderOverlay();
 
@@ -349,10 +387,13 @@ export default defineContentScript({
 
     async function loadSubWordDetail(word: string): Promise<void> {
       const seq = ++bigBangSeq;
+      bingSeq += 1;
       bigBang = {
         ...bigBang,
         subWord: word,
         detailLoading: true,
+        bingStatus: 'idle',
+        bingData: null,
       };
       renderOverlay();
 
@@ -408,6 +449,8 @@ export default defineContentScript({
         subWord: null,
         detailLoading: Boolean(initialChip),
         detail: null,
+        bingStatus: 'idle',
+        bingData: null,
       };
       renderOverlay();
 
@@ -449,6 +492,7 @@ export default defineContentScript({
           />
           <BigBangCard
             state={bigBang}
+            bingWebEnabled={Boolean(settings?.bingWebEnabled)}
             themeVars={currentThemeVars}
             onTriggerClick={() => {
               void handleTriggerExplode();
@@ -464,6 +508,9 @@ export default defineContentScript({
               if (currentChip) {
                 void loadChipDetail(currentChip);
               }
+            }}
+            onRequestBingWeb={(word) => {
+              void loadBingWeb(word);
             }}
             onMarkKnown={(id, kind) => {
               if (kind === 'phrase') {
@@ -679,6 +726,8 @@ export default defineContentScript({
           subWord: null,
           detailLoading: false,
           detail: null,
+          bingStatus: 'idle',
+          bingData: null,
         };
         renderOverlay();
       }, 24);

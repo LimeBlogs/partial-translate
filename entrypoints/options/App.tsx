@@ -311,6 +311,72 @@ export default function App() {
                 </div>
 
                 <div className="m3-card">
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 16,
+                    }}
+                  >
+                    <div>
+                      <div className="options-card-title">必应网络释义</div>
+                      <div className="options-card-sub" style={{ marginBottom: 0 }}>
+                        仅在大爆炸卡片下滑或查到离线冷门词时，按需联网获取必应词典的网络释义与语境说明。
+                      </div>
+                    </div>
+                    <M3Switch
+                      checked={settings.bingWebEnabled}
+                      onChange={(bingWebEnabled) => {
+                        void updateSettings({ bingWebEnabled }).then(setSettings);
+                      }}
+                      ariaLabel="必应网络释义开关"
+                    />
+                  </div>
+
+                  <AnimatePresence initial={false}>
+                    {settings.bingWebEnabled && (
+                      <motion.div
+                        key="broad-mode-sub"
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.24, ease: M3_EASE_DECELERATE }}
+                        style={{ overflow: 'hidden' }}
+                      >
+                        <div
+                          style={{
+                            marginTop: 14,
+                            paddingTop: 14,
+                            borderTop: '1px solid var(--md-sys-color-outline-variant)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 16,
+                          }}
+                        >
+                          <div>
+                            <div className="options-card-title" style={{ fontSize: 14 }}>
+                              大爆炸宽泛模式
+                            </div>
+                            <div className="options-card-sub" style={{ marginBottom: 0 }}>
+                              开启后不再限制离线词典必须收录，冷门词、专有名词及 GPT-4、Web3 等也能一起炸开查义；关闭则只保留本地词典能查到的词。
+                            </div>
+                          </div>
+                          <M3Switch
+                            checked={settings.bigBangBroadMode}
+                            onChange={(bigBangBroadMode) => {
+                              void updateSettings({ bigBangBroadMode }).then(setSettings);
+                            }}
+                            ariaLabel="大爆炸宽泛模式开关"
+                          />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                <div className="m3-card">
                   <div className="options-card-title">快速方案</div>
                   <div className="options-card-sub">一键切换常用学习阶段</div>
                   <div className="preset-row">

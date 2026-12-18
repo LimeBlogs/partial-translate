@@ -27,6 +27,8 @@ export interface UserSettings {
   phraseEnabled: boolean;
   selectionEnabled: boolean;
   rubyMode: boolean;
+  bingWebEnabled: boolean;
+  bigBangBroadMode: boolean;
   selectedTags: ExamTag[];
   blacklist: string[];
   knownWords: string[];
@@ -186,11 +188,24 @@ export interface RubyGloss {
   gloss: string;
 }
 
+export interface BingWebEntry {
+  meaning: string;
+  context: string;
+}
+
+export interface BingWebResult {
+  word: string;
+  summary: string[];
+  entries: BingWebEntry[];
+}
+
 export const DEFAULT_SETTINGS: UserSettings = {
   enabled: true,
   phraseEnabled: true,
   selectionEnabled: true,
   rubyMode: false,
+  bingWebEnabled: true,
+  bigBangBroadMode: true,
   selectedTags: ['cet6', 'ky', 'toefl', 'ielts', 'gre', 'adv'],
   blacklist: [],
   knownWords: [],

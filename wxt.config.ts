@@ -5,7 +5,7 @@ export default defineConfig({
   manifest: {
     name: '局部翻译',
     description: '网页局部高亮目标英语单词，悬浮显示当前语境最可能的词义，完整 Material You 设计与动效',
-    permissions: ['storage', 'tabs'],
+    permissions: ['storage', 'tabs', 'https://cn.bing.com/*'],
     browser_specific_settings: {
       gecko: {
         id: 'partial-translate@sudachi.top',
