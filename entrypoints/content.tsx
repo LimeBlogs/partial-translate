@@ -257,6 +257,7 @@ export default defineContentScript({
         .sendMessage({
           type: 'LOOKUP_RUBY_BATCH',
           domain: currentDomain,
+          hostname: window.location.hostname,
           items,
         })
         .then((raw) => {
@@ -408,6 +409,7 @@ export default defineContentScript({
           matchedText: chip.text,
           sentence: bigBangSentence,
           domain: currentDomain,
+          hostname: window.location.hostname,
         })) as LookupPhraseResponse;
       } else {
         res = (await browser.runtime.sendMessage({
@@ -416,6 +418,7 @@ export default defineContentScript({
           lemma: chip.lookupKey,
           sentence: bigBangSentence,
           domain: currentDomain,
+          hostname: window.location.hostname,
         })) as LookupContextResponse;
       }
 
@@ -446,6 +449,7 @@ export default defineContentScript({
         lemma: word.toLowerCase(),
         sentence: bigBangSentence,
         domain: currentDomain,
+        hostname: window.location.hostname,
       })) as LookupContextResponse;
 
       if (seq !== bigBangSeq || bigBang.mode !== 'exploded') return;
@@ -470,6 +474,7 @@ export default defineContentScript({
       const res = (await browser.runtime.sendMessage({
         type: 'EXPLODE_SELECTION',
         text: selectionText,
+        hostname: window.location.hostname,
       })) as ExplodeSelectionResponse;
 
       if (bigBang.mode !== 'exploded') return;
@@ -530,6 +535,26 @@ export default defineContentScript({
               } else {
                 highlighter.unmarkLemma(id);
                 void browser.runtime.sendMessage({ type: 'MARK_KNOWN', lemma: id });
+              }
+            }}
+            onSaveCustomMeaning={async (payload) => {
+              await browser.runtime.sendMessage({
+                type: 'UPSERT_GLOSSARY_ENTRY',
+                term: payload.term,
+                pos: payload.pos,
+                meaning: payload.meaning,
+                scope: payload.scope,
+                hostname: window.location.hostname,
+              });
+              if (activeSpan && activeSpan.isConnected) {
+                rubyGlossMap.delete(activeSpan);
+                const existingSlot = activeSpan.querySelector(':scope > span.pt-ruby-slot');
+                if (existingSlot) existingSlot.remove();
+                activeSpan.classList.remove('pt-has-ruby');
+                if (settings?.rubyMode && settings.enabled) {
+                  queueSpanForRuby(activeSpan);
+                }
+                await openCardForSpan(activeSpan);
               }
             }}
           />
@@ -643,6 +668,7 @@ export default defineContentScript({
           matchedText: span.textContent ?? phraseKey,
           sentence: ctx.sentence,
           domain: currentDomain,
+          hostname: window.location.hostname,
         })) as LookupPhraseResponse;
       } else if (word && lemma) {
         res = (await browser.runtime.sendMessage({
@@ -652,6 +678,7 @@ export default defineContentScript({
           sentence: ctx.sentence,
           charOffset: ctx.charOffset,
           domain: currentDomain,
+          hostname: window.location.hostname,
         })) as LookupContextResponse;
       }
 

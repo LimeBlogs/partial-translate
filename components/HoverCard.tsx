@@ -6,8 +6,8 @@ import {
   M3_SPRING_SPATIAL,
   M3_TRANSITION_EXIT,
 } from '../lib/motion';
-import type { LookupResult } from '../lib/types';
-import { CheckCircleIcon, SparklesIcon } from './Icons';
+import type { GlossaryScope, LookupResult } from '../lib/types';
+import { CheckCircleIcon, CloseIcon, EditIcon, SparklesIcon } from './Icons';
 
 export interface AnchorRect {
   left: number;
@@ -26,6 +26,12 @@ interface HoverCardProps {
   onMouseEnter: () => void;
   onMouseLeave: () => void;
   onMarkKnown: (id: string, kind: 'word' | 'phrase') => void;
+  onSaveCustomMeaning?: (payload: {
+    term: string;
+    pos?: string;
+    meaning: string;
+    scope: GlossaryScope;
+  }) => Promise<void>;
 }
 
 export const HOVER_CARD_CSS = `
@@ -136,6 +142,119 @@ export const HOVER_CARD_CSS = `
   .pt-chip-tertiary {
     background: var(--md-sys-color-surface-container-high);
     color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .pt-chip-inflection {
+    background: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+  }
+
+  .pt-edit-btn {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    border: none;
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+
+  .pt-edit-btn:hover,
+  .pt-edit-btn.active {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .pt-quick-edit {
+    margin-bottom: 8px;
+    padding: 9px 10px;
+    border-radius: 14px;
+    background: var(--md-sys-color-surface-container-high);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .pt-quick-edit-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .pt-quick-input,
+  .pt-quick-select {
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 10px;
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    font-size: 12px;
+    font-family: inherit;
+    padding: 5px 8px;
+    outline: none;
+  }
+
+  .pt-quick-input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pt-quick-input:focus,
+  .pt-quick-select:focus {
+    border-color: var(--md-sys-color-primary);
+  }
+
+  .pt-quick-scope {
+    display: inline-flex;
+    background: var(--md-sys-color-surface-container-highest);
+    border-radius: 999px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .pt-quick-scope-btn {
+    border: none;
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 10.5px;
+    font-weight: 600;
+    font-family: inherit;
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .pt-quick-scope-btn.active {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+  }
+
+  .pt-quick-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .pt-quick-save-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    cursor: pointer;
+  }
+
+  .pt-quick-save-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   .pt-senses {
@@ -409,6 +528,18 @@ export const HOVER_CARD_CSS = `
   }
 `;
 
+const QUICK_POS_OPTIONS = [
+  { value: '', label: '通用' },
+  { value: 'n.', label: 'n.' },
+  { value: 'v.', label: 'v.' },
+  { value: 'vt.', label: 'vt.' },
+  { value: 'vi.', label: 'vi.' },
+  { value: 'a.', label: 'a.' },
+  { value: 'adv.', label: 'adv.' },
+  { value: 'prep.', label: 'prep.' },
+  { value: 'conj.', label: 'conj.' },
+];
+
 export function HoverCard({
   visible,
   loading,
@@ -418,13 +549,62 @@ export function HoverCard({
   onMouseEnter,
   onMouseLeave,
   onMarkKnown,
+  onSaveCustomMeaning,
 }: HoverCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editMeaning, setEditMeaning] = useState('');
+  const [editPos, setEditPos] = useState('');
+  const [editScope, setEditScope] = useState<GlossaryScope>('global');
+  const [saving, setSaving] = useState(false);
   const [coords, setCoords] = useState<{ left: number; top: number; above: boolean }>({
     left: 12,
     top: 12,
     above: false,
   });
+
+  useEffect(() => {
+    setEditing(false);
+    setSaving(false);
+  }, [result, visible]);
+
+  const openEditor = () => {
+    if (!result) return;
+    if (editing) {
+      setEditing(false);
+      return;
+    }
+    if (result.kind === 'word') {
+      const topCustom = result.senses.find((s) => s.glossaryName);
+      setEditMeaning(topCustom?.meaning ?? '');
+      setEditPos(topCustom && topCustom.posLabel !== '词表' ? topCustom.posLabel : '');
+    } else {
+      const topCustom = result.translations.find((t) => t.glossaryName);
+      setEditMeaning(topCustom?.meaning ?? '');
+      setEditPos('');
+    }
+    setEditScope('global');
+    setEditing(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!result || !onSaveCustomMeaning) return;
+    const clean = editMeaning.trim();
+    if (!clean) return;
+    setSaving(true);
+    try {
+      const term = result.kind === 'word' ? result.word : result.matchedText;
+      await onSaveCustomMeaning({
+        term,
+        pos: result.kind === 'word' ? editPos || undefined : undefined,
+        meaning: clean,
+        scope: editScope,
+      });
+      setEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   useEffect(() => {
     if (!anchor) return;
@@ -444,7 +624,7 @@ export function HoverCard({
       : Math.min(vh - cardHeight - margin, anchor.bottom + 8);
 
     setCoords({ left, top, above });
-  }, [anchor, result, loading]);
+  }, [anchor, result, loading, editing]);
 
   return (
     <div style={themeVars as CSSProperties}>
@@ -454,7 +634,9 @@ export function HoverCard({
             ref={cardRef}
             className="pt-card"
             onMouseEnter={onMouseEnter}
-          onMouseLeave={onMouseLeave}
+            onMouseLeave={() => {
+              if (!editing) onMouseLeave();
+            }}
           initial={{
             opacity: 0,
             scale: 0.92,
@@ -500,7 +682,61 @@ export function HoverCard({
                     )}
                   </div>
                 </div>
+                {onSaveCustomMeaning && (
+                  <button
+                    type="button"
+                    className={`pt-edit-btn ${editing ? 'active' : ''}`}
+                    title="自定义释义"
+                    onClick={openEditor}
+                  >
+                    {editing ? <CloseIcon size={14} /> : <EditIcon size={14} />}
+                  </button>
+                )}
               </div>
+
+              {editing && (
+                <div className="pt-quick-edit">
+                  <div className="pt-quick-edit-row">
+                    <input
+                      type="text"
+                      className="pt-quick-input"
+                      placeholder="输入自定义中文释义"
+                      value={editMeaning}
+                      onChange={(e) => setEditMeaning(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void handleSaveEdit();
+                        if (e.key === 'Escape') setEditing(false);
+                      }}
+                    />
+                  </div>
+                  <div className="pt-quick-actions">
+                    <div className="pt-quick-scope">
+                      <button
+                        type="button"
+                        className={`pt-quick-scope-btn ${editScope === 'global' ? 'active' : ''}`}
+                        onClick={() => setEditScope('global')}
+                      >
+                        全网
+                      </button>
+                      <button
+                        type="button"
+                        className={`pt-quick-scope-btn ${editScope === 'domains' ? 'active' : ''}`}
+                        onClick={() => setEditScope('domains')}
+                      >
+                        仅当前站
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="pt-quick-save-btn"
+                      disabled={saving || !editMeaning.trim()}
+                      onClick={() => void handleSaveEdit()}
+                    >
+                      {saving ? '保存中' : '保存'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="pt-chips">
                 <span className="pt-chip">固定短语</span>
@@ -518,7 +754,7 @@ export function HoverCard({
                     >
                       <div className="pt-best-badge">
                         <SparklesIcon size={11} />
-                        <span>短语解析</span>
+                        <span>{tr.glossaryName ? `词表 · ${tr.glossaryName}` : '短语解析'}</span>
                       </div>
                       <div className="pt-sense-line">
                         <span>{tr.meaning}</span>
@@ -604,10 +840,78 @@ export function HoverCard({
                     <div className="pt-phonetic">/{result.phonetic}/</div>
                   )}
                 </div>
+                {onSaveCustomMeaning && (
+                  <button
+                    type="button"
+                    className={`pt-edit-btn ${editing ? 'active' : ''}`}
+                    title="自定义释义"
+                    onClick={openEditor}
+                  >
+                    {editing ? <CloseIcon size={14} /> : <EditIcon size={14} />}
+                  </button>
+                )}
               </div>
+
+              {editing && (
+                <div className="pt-quick-edit">
+                  <div className="pt-quick-edit-row">
+                    <select
+                      className="pt-quick-select"
+                      value={editPos}
+                      onChange={(e) => setEditPos(e.target.value)}
+                    >
+                      {QUICK_POS_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      className="pt-quick-input"
+                      placeholder="输入自定义中文释义"
+                      value={editMeaning}
+                      onChange={(e) => setEditMeaning(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void handleSaveEdit();
+                        if (e.key === 'Escape') setEditing(false);
+                      }}
+                    />
+                  </div>
+                  <div className="pt-quick-actions">
+                    <div className="pt-quick-scope">
+                      <button
+                        type="button"
+                        className={`pt-quick-scope-btn ${editScope === 'global' ? 'active' : ''}`}
+                        onClick={() => setEditScope('global')}
+                      >
+                        全网
+                      </button>
+                      <button
+                        type="button"
+                        className={`pt-quick-scope-btn ${editScope === 'domains' ? 'active' : ''}`}
+                        onClick={() => setEditScope('domains')}
+                      >
+                        仅当前站
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="pt-quick-save-btn"
+                      disabled={saving || !editMeaning.trim()}
+                      onClick={() => void handleSaveEdit()}
+                    >
+                      {saving ? '保存中' : '保存'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="pt-chips">
                 <span className="pt-chip">{result.detectedPosLabel}</span>
+                {result.inflectionLabel && (
+                  <span className="pt-chip pt-chip-inflection">{result.inflectionLabel}</span>
+                )}
                 {result.domain !== 'general' && (
                   <span className="pt-chip pt-chip-tertiary">{result.domainLabel}</span>
                 )}
@@ -625,7 +929,9 @@ export function HoverCard({
                     >
                       <div className="pt-best-badge">
                         <SparklesIcon size={11} />
-                        <span>当前语境最可能</span>
+                        <span>
+                          {sense.glossaryName ? `词表 · ${sense.glossaryName}` : '当前语境最可能'}
+                        </span>
                       </div>
                       <div className="pt-sense-line">
                         {sense.posLabel && (

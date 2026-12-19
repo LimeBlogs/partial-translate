@@ -819,6 +819,11 @@ export function BigBangCard({
 
                       <div className="pt-chips">
                         <span className="pt-chip">{state.detail.detectedPosLabel}</span>
+                        {state.detail.inflectionLabel && (
+                          <span className="pt-chip pt-chip-inflection">
+                            {state.detail.inflectionLabel}
+                          </span>
+                        )}
                         {state.detail.domain !== 'general' && (
                           <span className="pt-chip pt-chip-tertiary">
                             {state.detail.domainLabel}

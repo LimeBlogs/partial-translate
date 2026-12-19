@@ -1,5 +1,6 @@
 import { fetchBingWebDefinition } from '../lib/bing-dict';
 import {
+  detectInflectionLabel,
   extractShortGloss,
   findDerivationalRoot,
   findMorphologicalBase,
@@ -10,16 +11,27 @@ import {
   rankSenses,
   resolveLemma,
 } from '../lib/ecdict';
+import {
+  GLOSSARY_STORAGE_KEY,
+  collectActiveGlossaryTerms,
+  loadGlossaries,
+  lookupGlossaryMatch,
+  parseGlossaryText,
+  saveGlossaries,
+  upsertLocalGlossaryEntry,
+} from '../lib/glossary';
 import type {
   AnalyzeTextsResponse,
   DictCountsResponse,
   ExplodeSelectionResponse,
+  FetchRemoteGlossaryResponse,
   LookupBingWebResponse,
   LookupContextResponse,
   LookupPhraseResponse,
   LookupRubyBatchResponse,
   MarkKnownResponse,
   RuntimeRequest,
+  UpsertGlossaryEntryResponse,
 } from '../lib/messages';
 import { detectPosInSentence, detectPosWithPerceptron, releaseWinkNlp } from '../lib/nlp';
 import type { PerceptronModelData } from '../lib/perceptron';
@@ -33,10 +45,13 @@ import { getSettings, onSettingsChanged, updateSettings } from '../lib/storage';
 import {
   DOMAIN_LABELS,
   type BingWebResult,
+  type CustomGlossary,
   type DictData,
   type InnerWordItem,
   type PhraseData,
+  type PhraseTranslationItem,
   type RootWordInfo,
+  type SenseItem,
   type UserSettings,
 } from '../lib/types';
 
@@ -44,6 +59,7 @@ let dictPromise: Promise<DictData> | null = null;
 let phraseIndexPromise: Promise<PhraseIndex> | null = null;
 let perceptronModelPromise: Promise<PerceptronModelData> | null = null;
 let cachedSettings: UserSettings | null = null;
+let cachedGlossaries: CustomGlossary[] | null = null;
 const bingWebCache = new Map<string, BingWebResult>();
 
 function loadPerceptronModel(): Promise<PerceptronModelData> {
@@ -94,6 +110,13 @@ async function ensureSettings(): Promise<UserSettings> {
   return cachedSettings;
 }
 
+async function ensureGlossaries(): Promise<CustomGlossary[]> {
+  if (!cachedGlossaries) {
+    cachedGlossaries = await loadGlossaries();
+  }
+  return cachedGlossaries;
+}
+
 async function broadcastToTabs(message: unknown): Promise<void> {
   const tabs = await browser.tabs.query({});
   await Promise.allSettled(
@@ -116,6 +139,14 @@ export default defineBackground(() => {
     }
   });
 
+  browser.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === 'local' && changes[GLOSSARY_STORAGE_KEY]) {
+      const next = changes[GLOSSARY_STORAGE_KEY].newValue as CustomGlossary[] | undefined;
+      cachedGlossaries = Array.isArray(next) ? next : null;
+      void broadcastToTabs({ type: 'SETTINGS_UPDATED' });
+    }
+  });
+
   browser.runtime.onMessage.addListener((rawMessage: unknown) => {
     const msg = rawMessage as RuntimeRequest | undefined;
     if (!msg || typeof msg !== 'object' || !('type' in msg)) {
@@ -124,10 +155,15 @@ export default defineBackground(() => {
 
     if (msg.type === 'ANALYZE_TEXTS') {
       return (async (): Promise<AnalyzeTextsResponse> => {
-        const [dict, settings] = await Promise.all([loadDict(), ensureSettings()]);
+        const [dict, settings, glossaries] = await Promise.all([
+          loadDict(),
+          ensureSettings(),
+          ensureGlossaries(),
+        ]);
         const phraseIndex = settings.phraseEnabled ? await loadPhraseIndex() : null;
         const knownWords = new Set(settings.knownWords.map((w) => w.toLowerCase()));
         const knownPhrases = new Set(settings.knownPhrases.map((p) => p.toLowerCase()));
+        const customTerms = collectActiveGlossaryTerms(glossaries, msg.hostname);
 
         const spans = msg.texts.map((text) =>
           analyzeTextSpans(text, dict, phraseIndex, {
@@ -135,6 +171,8 @@ export default defineBackground(() => {
             selectedTags: settings.selectedTags,
             knownWords,
             knownPhrases,
+            customWords: customTerms.words,
+            customPhrases: customTerms.phrases,
           }),
         );
 
@@ -144,29 +182,50 @@ export default defineBackground(() => {
 
     if (msg.type === 'EXPLODE_SELECTION') {
       return (async (): Promise<ExplodeSelectionResponse> => {
-        const [dict, phraseIndex, settings] = await Promise.all([
+        const [dict, phraseIndex, settings, glossaries] = await Promise.all([
           loadDict(),
           loadPhraseIndex(),
           ensureSettings(),
+          ensureGlossaries(),
         ]);
         const knownWords = new Set(settings.knownWords.map((w) => w.toLowerCase()));
         const knownPhrases = new Set(settings.knownPhrases.map((p) => p.toLowerCase()));
+        const customTerms = collectActiveGlossaryTerms(glossaries, msg.hostname);
         return explodeTextToChips(msg.text, dict, phraseIndex, {
           selectedTags: settings.selectedTags,
           knownWords,
           knownPhrases,
           broadMode: settings.bingWebEnabled && settings.bigBangBroadMode,
+          customWords: customTerms.words,
+          customPhrases: customTerms.phrases,
         });
       })();
     }
 
     if (msg.type === 'LOOKUP_RUBY_BATCH') {
       return (async (): Promise<LookupRubyBatchResponse> => {
-        const [dict, phraseIndex] = await Promise.all([loadDict(), loadPhraseIndex()]);
+        const [dict, phraseIndex, glossaries] = await Promise.all([
+          loadDict(),
+          loadPhraseIndex(),
+          ensureGlossaries(),
+        ]);
         const results: LookupRubyBatchResponse['results'] = {};
 
         for (const item of msg.items) {
           if (item.kind === 'phrase') {
+            const customPhrase = lookupGlossaryMatch(
+              glossaries,
+              msg.hostname,
+              [item.key, item.text],
+              'other',
+            );
+            if (customPhrase && customPhrase.senses[0]) {
+              results[item.id] = {
+                pos: '',
+                gloss: extractShortGloss(customPhrase.senses[0].meaning, 10),
+              };
+              continue;
+            }
             const phrase = phraseIndex.byKey.get(item.key.toLowerCase());
             const firstTr = phrase?.translations[0];
             if (!firstTr) continue;
@@ -178,14 +237,13 @@ export default defineBackground(() => {
           }
 
           const directLemma = resolveLemma(dict, item.key) ?? resolveLemma(dict, item.text);
-          if (!directLemma) continue;
-          const directEntry = dict.entries[directLemma];
-          if (!directEntry) continue;
-
+          const directEntry = directLemma ? dict.entries[directLemma] : undefined;
           const baseLemma = findMorphologicalBase(dict, item.text);
           const baseEntry = baseLemma ? dict.entries[baseLemma] : undefined;
 
-          const directPosSet = new Set(parseTranslationLines(directEntry[1]).map((s) => s.pos));
+          const directPosSet = directEntry
+            ? new Set(parseTranslationLines(directEntry[1]).map((s) => s.pos))
+            : new Set<string>();
           const combinedPosSet = new Set(directPosSet);
           const basePosSet = baseEntry
             ? new Set(parseTranslationLines(baseEntry[1]).map((s) => s.pos))
@@ -197,10 +255,27 @@ export default defineBackground(() => {
           const detectedPos = await detectContextPos(
             item.sentence,
             item.text,
-            baseLemma ?? directLemma,
-            combinedPosSet,
+            baseLemma ?? directLemma ?? item.key,
+            combinedPosSet.size > 0 ? combinedPosSet : undefined,
             item.charOffset,
           );
+
+          const customWord = lookupGlossaryMatch(
+            glossaries,
+            msg.hostname,
+            [item.text, baseLemma ?? '', directLemma ?? '', item.key],
+            detectedPos,
+          );
+          if (customWord && customWord.senses[0]) {
+            const topCustom = customWord.senses[0];
+            results[item.id] = {
+              pos: topCustom.posLabel === '词表' ? '' : topCustom.posLabel,
+              gloss: extractShortGloss(topCustom.meaning, 7),
+            };
+            continue;
+          }
+
+          if (!directEntry) continue;
 
           const preferBase =
             Boolean(baseLemma && baseEntry && basePosSet) &&
@@ -254,20 +329,19 @@ export default defineBackground(() => {
 
     if (msg.type === 'LOOKUP_CONTEXT') {
       return (async (): Promise<LookupContextResponse> => {
-        const dict = await loadDict();
+        const [dict, glossaries] = await Promise.all([loadDict(), ensureGlossaries()]);
         const directLemma =
           resolveLemma(dict, msg.lemma) ??
           resolveLemma(dict, msg.word) ??
           findDerivationalRoot(dict, msg.word);
-        if (!directLemma) return null;
-
-        const directEntry = dict.entries[directLemma];
-        if (!directEntry) return null;
+        const directEntry = directLemma ? dict.entries[directLemma] : undefined;
 
         const baseLemma = findMorphologicalBase(dict, msg.word);
         const baseEntry = baseLemma ? dict.entries[baseLemma] : undefined;
 
-        const directPosSet = new Set(parseTranslationLines(directEntry[1]).map((item) => item.pos));
+        const directPosSet = directEntry
+          ? new Set(parseTranslationLines(directEntry[1]).map((item) => item.pos))
+          : new Set<string>();
         const combinedPosSet = new Set(directPosSet);
         const basePosSet = baseEntry
           ? new Set(parseTranslationLines(baseEntry[1]).map((item) => item.pos))
@@ -279,24 +353,57 @@ export default defineBackground(() => {
         const detectedPos = await detectContextPos(
           msg.sentence,
           msg.word,
-          baseLemma ?? directLemma,
-          combinedPosSet,
+          baseLemma ?? directLemma ?? msg.lemma,
+          combinedPosSet.size > 0 ? combinedPosSet : undefined,
           msg.charOffset,
         );
 
+        const customMatch = lookupGlossaryMatch(
+          glossaries,
+          msg.hostname,
+          [msg.word, baseLemma ?? '', directLemma ?? '', msg.lemma],
+          detectedPos,
+        );
+
+        if (!directEntry && !customMatch) return null;
+
         const preferBase =
-          Boolean(baseLemma && baseEntry && basePosSet) &&
-          (isInflectedStubTranslation(directEntry[1]) ||
+          Boolean(directEntry && baseLemma && baseEntry && basePosSet) &&
+          (isInflectedStubTranslation(directEntry![1]) ||
             (detectedPos !== 'other' &&
               !directPosSet.has(detectedPos) &&
               Boolean(basePosSet?.has(detectedPos))));
 
-        const lemma = preferBase && baseLemma ? baseLemma : directLemma;
+        const lemma =
+          preferBase && baseLemma
+            ? baseLemma
+            : (directLemma ?? customMatch?.entry.term.toLowerCase() ?? msg.word.toLowerCase());
         const entry = preferBase && baseEntry ? baseEntry : directEntry;
 
-        const [phonetic, translation, tagStr] = entry;
-        const senses = rankSenses(translation, detectedPos, msg.domain);
+        const phonetic = entry ? entry[0] : '';
+        const translation = entry ? entry[1] : '';
+        const tagStr = entry ? entry[2] : '';
+        const dictSenses: SenseItem[] = translation
+          ? rankSenses(translation, detectedPos, msg.domain)
+          : [];
+        let senses: SenseItem[] = dictSenses;
+        if (customMatch && customMatch.senses.length > 0) {
+          const demoted = dictSenses.map((s) => ({ ...s, isBest: false }));
+          senses = [...customMatch.senses, ...demoted];
+        }
+
         const tags = tagStr ? tagStr.split(' ').filter(Boolean) : [];
+        const rawEntry = dict.entries[msg.word.toLowerCase()];
+        const lemmaPosSet = preferBase && basePosSet ? basePosSet : directPosSet;
+        const inflectionLabel = detectInflectionLabel(
+          msg.word,
+          lemma,
+          rawEntry?.[1],
+          detectedPos,
+          lemmaPosSet,
+          msg.sentence,
+          msg.charOffset,
+        );
 
         let rootWord: RootWordInfo | undefined;
         const rootKey = findDerivationalRoot(dict, lemma);
@@ -322,6 +429,7 @@ export default defineBackground(() => {
           phonetic,
           detectedPos,
           detectedPosLabel: getPosDisplayLabel(detectedPos),
+          inflectionLabel,
           domain: msg.domain,
           domainLabel: DOMAIN_LABELS[msg.domain],
           tags,
@@ -333,13 +441,20 @@ export default defineBackground(() => {
 
     if (msg.type === 'LOOKUP_PHRASE') {
       return (async (): Promise<LookupPhraseResponse> => {
-        const [dict, phraseIndex, settings] = await Promise.all([
+        const [dict, phraseIndex, settings, glossaries] = await Promise.all([
           loadDict(),
           loadPhraseIndex(),
           ensureSettings(),
+          ensureGlossaries(),
         ]);
         const phrase = phraseIndex.byKey.get(msg.key.toLowerCase());
-        if (!phrase) return null;
+        const customMatch = lookupGlossaryMatch(
+          glossaries,
+          msg.hostname,
+          [msg.key, msg.matchedText],
+          'other',
+        );
+        if (!phrase && !customMatch) return null;
 
         const knownWords = new Set(settings.knownWords.map((w) => w.toLowerCase()));
         const seenLemmas = new Set<string>();
@@ -398,13 +513,23 @@ export default defineBackground(() => {
           });
         }
 
+        const customTranslations: PhraseTranslationItem[] = customMatch
+          ? customMatch.senses.map((s) => ({
+              meaning: s.meaning,
+              exampleEn: '',
+              exampleCn: '',
+              glossaryName: customMatch.glossaryName,
+            }))
+          : [];
+        const baseTranslations = phrase ? phrase.translations : [];
+
         return {
           kind: 'phrase',
-          key: phrase.key,
-          display: phrase.display,
+          key: phrase?.key ?? msg.key.toLowerCase(),
+          display: phrase?.display ?? customMatch?.entry.term ?? msg.matchedText,
           matchedText: msg.matchedText,
-          tags: phrase.tags,
-          translations: phrase.translations,
+          tags: phrase?.tags ?? [],
+          translations: [...customTranslations, ...baseTranslations],
           innerWords,
         };
       })();
@@ -450,6 +575,71 @@ export default defineBackground(() => {
       return (async (): Promise<DictCountsResponse> => {
         const dict = await loadDict();
         return dict.counts;
+      })();
+    }
+
+    if (msg.type === 'FETCH_REMOTE_GLOSSARY') {
+      return (async (): Promise<FetchRemoteGlossaryResponse> => {
+        const url = msg.url.trim();
+        if (!/^https?:\/\//i.test(url)) {
+          return { ok: false, error: '请输入以 http:// 或 https:// 开头的地址' };
+        }
+        try {
+          const res = await fetch(url, { cache: 'no-cache' });
+          if (!res.ok) {
+            return { ok: false, error: `拉取失败，状态码 ${res.status}` };
+          }
+          const rawText = await res.text();
+          const entries = parseGlossaryText(rawText);
+          if (entries.length === 0) {
+            return { ok: false, error: '未解析到有效词条，请检查 JSON 或 CSV 格式' };
+          }
+          const current = await ensureGlossaries();
+          const now = Date.now();
+          let updatedGlossary: CustomGlossary | undefined;
+          const next = current.map((g) => {
+            if (g.id !== msg.id) return g;
+            updatedGlossary = {
+              ...g,
+              url,
+              entries,
+              lastSyncedAt: now,
+              lastError: undefined,
+            };
+            return updatedGlossary;
+          });
+          if (updatedGlossary) {
+            cachedGlossaries = await saveGlossaries(next);
+          }
+          return {
+            ok: true,
+            glossary: updatedGlossary,
+            entryCount: entries.length,
+          };
+        } catch (err) {
+          const message = err instanceof Error ? err.message : '网络请求失败';
+          const current = await ensureGlossaries();
+          const next = current.map((g) =>
+            g.id === msg.id ? { ...g, lastError: message } : g,
+          );
+          cachedGlossaries = await saveGlossaries(next);
+          return { ok: false, error: message };
+        }
+      })();
+    }
+
+    if (msg.type === 'UPSERT_GLOSSARY_ENTRY') {
+      return (async (): Promise<UpsertGlossaryEntryResponse> => {
+        const current = await ensureGlossaries();
+        const next = upsertLocalGlossaryEntry(current, {
+          term: msg.term,
+          pos: msg.pos,
+          meaning: msg.meaning,
+          scope: msg.scope,
+          hostname: msg.hostname,
+        });
+        cachedGlossaries = await saveGlossaries(next);
+        return { ok: true };
       })();
     }
 

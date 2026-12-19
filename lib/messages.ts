@@ -1,8 +1,10 @@
 import type {
   BingWebResult,
+  CustomGlossary,
   DomainId,
   ExamTag,
   ExplodeResult,
+  GlossaryScope,
   LookupResult,
   PageStatus,
   PhraseLookupResult,
@@ -21,9 +23,9 @@ export interface RubyBatchItem {
 }
 
 export type RuntimeRequest =
-  | { type: 'ANALYZE_TEXTS'; texts: string[] }
-  | { type: 'EXPLODE_SELECTION'; text: string }
-  | { type: 'LOOKUP_RUBY_BATCH'; domain: DomainId; items: RubyBatchItem[] }
+  | { type: 'ANALYZE_TEXTS'; texts: string[]; hostname?: string }
+  | { type: 'EXPLODE_SELECTION'; text: string; hostname?: string }
+  | { type: 'LOOKUP_RUBY_BATCH'; domain: DomainId; hostname?: string; items: RubyBatchItem[] }
   | { type: 'LOOKUP_BING_WEB'; word: string }
   | {
       type: 'LOOKUP_CONTEXT';
@@ -32,6 +34,7 @@ export type RuntimeRequest =
       sentence: string;
       charOffset?: number;
       domain: DomainId;
+      hostname?: string;
     }
   | {
       type: 'LOOKUP_PHRASE';
@@ -39,16 +42,37 @@ export type RuntimeRequest =
       matchedText: string;
       sentence: string;
       domain: DomainId;
+      hostname?: string;
     }
   | { type: 'MARK_KNOWN'; lemma: string }
   | { type: 'MARK_PHRASE_KNOWN'; key: string }
-  | { type: 'GET_DICT_COUNTS' };
+  | { type: 'GET_DICT_COUNTS' }
+  | { type: 'FETCH_REMOTE_GLOSSARY'; id: string; url: string }
+  | {
+      type: 'UPSERT_GLOSSARY_ENTRY';
+      term: string;
+      pos?: string;
+      meaning: string;
+      scope: GlossaryScope;
+      hostname?: string;
+    };
 
 export type TabRequest =
   | { type: 'GET_PAGE_STATUS' }
   | { type: 'WORD_MARKED_KNOWN'; lemma: string }
   | { type: 'PHRASE_MARKED_KNOWN'; key: string }
   | { type: 'SETTINGS_UPDATED' };
+
+export interface FetchRemoteGlossaryResponse {
+  ok: boolean;
+  glossary?: CustomGlossary;
+  entryCount?: number;
+  error?: string;
+}
+
+export interface UpsertGlossaryEntryResponse {
+  ok: boolean;
+}
 
 export interface AnalyzeTextsResponse {
   spans: TextMarkSpan[][];

@@ -220,6 +220,77 @@ function matchPatternRecursive(
   return matchPatternRecursive(tokens, tokenIdx + 1, patternTokens, rawTokens, patIdx + 1);
 }
 
+function matchCustomPhrasesOnTokens(
+  tokens: TextToken[],
+  customPhrases: Map<string, string>,
+  knownPhrases: Set<string>,
+  usedTokenIndices: Set<number>,
+): Array<{ startIdx: number; endIdx: number; key: string }> {
+  if (customPhrases.size === 0 || tokens.length < 2) return [];
+
+  const byFirst = new Map<string, Array<{ key: string; parts: string[] }>>();
+  for (const key of customPhrases.keys()) {
+    if (knownPhrases.has(key)) continue;
+    const parts = key.split(/\s+/).filter(Boolean);
+    if (parts.length < 2) continue;
+    const first = parts[0];
+    if (!first) continue;
+    const bucket = byFirst.get(first) ?? [];
+    bucket.push({ key, parts });
+    byFirst.set(first, bucket);
+  }
+  for (const bucket of byFirst.values()) {
+    bucket.sort((a, b) => b.parts.length - a.parts.length);
+  }
+
+  const hits: Array<{ startIdx: number; endIdx: number; key: string }> = [];
+  let i = 0;
+  while (i < tokens.length) {
+    if (usedTokenIndices.has(i)) {
+      i += 1;
+      continue;
+    }
+    const tk = tokens[i];
+    if (!tk) {
+      i += 1;
+      continue;
+    }
+    const bucket = byFirst.get(tk.lower);
+    if (!bucket) {
+      i += 1;
+      continue;
+    }
+
+    let matched: { endIdx: number; key: string } | null = null;
+    for (const cand of bucket) {
+      if (i + cand.parts.length > tokens.length) continue;
+      let ok = true;
+      for (let j = 0; j < cand.parts.length; j += 1) {
+        const cur = tokens[i + j];
+        if (!cur || usedTokenIndices.has(i + j) || cur.lower !== cand.parts[j]) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) {
+        matched = { endIdx: i + cand.parts.length - 1, key: cand.key };
+        break;
+      }
+    }
+
+    if (matched) {
+      hits.push({ startIdx: i, endIdx: matched.endIdx, key: matched.key });
+      for (let k = i; k <= matched.endIdx; k += 1) {
+        usedTokenIndices.add(k);
+      }
+      i = matched.endIdx + 1;
+    } else {
+      i += 1;
+    }
+  }
+  return hits;
+}
+
 export function analyzeTextSpans(
   text: string,
   dict: DictData,
@@ -229,6 +300,8 @@ export function analyzeTextSpans(
     selectedTags: ExamTag[];
     knownWords: Set<string>;
     knownPhrases: Set<string>;
+    customWords?: Set<string>;
+    customPhrases?: Map<string, string>;
   },
 ): TextMarkSpan[] {
   const tokens = tokenizeText(text, dict);
@@ -237,9 +310,34 @@ export function analyzeTextSpans(
   const spans: TextMarkSpan[] = [];
   const usedTokenIndices = new Set<number>();
 
+  if (options.customPhrases && options.customPhrases.size > 0 && tokens.length >= 2) {
+    const customHits = matchCustomPhrasesOnTokens(
+      tokens,
+      options.customPhrases,
+      options.knownPhrases,
+      usedTokenIndices,
+    );
+    for (const hit of customHits) {
+      const startToken = tokens[hit.startIdx];
+      const endToken = tokens[hit.endIdx];
+      if (startToken && endToken) {
+        spans.push({
+          kind: 'phrase',
+          start: startToken.start,
+          end: endToken.end,
+          id: hit.key,
+        });
+      }
+    }
+  }
+
   if (options.phraseEnabled && phraseIndex && tokens.length >= 2) {
     let i = 0;
     while (i < tokens.length) {
+      if (usedTokenIndices.has(i)) {
+        i += 1;
+        continue;
+      }
       const tk = tokens[i];
       if (!tk) {
         i += 1;
@@ -299,13 +397,27 @@ export function analyzeTextSpans(
     }
   }
 
-  if (options.selectedTags.length > 0) {
+  const hasCustomWords = Boolean(options.customWords && options.customWords.size > 0);
+  if (options.selectedTags.length > 0 || hasCustomWords) {
     for (let i = 0; i < tokens.length; i += 1) {
       if (usedTokenIndices.has(i)) continue;
       const tk = tokens[i];
       if (!tk || tk.raw.length < 2) continue;
       const lemma = resolveLemma(dict, tk.lower);
-      if (!lemma) continue;
+      const isCustom = Boolean(
+        options.customWords?.has(tk.lower) || (lemma && options.customWords?.has(lemma)),
+      );
+      if (isCustom) {
+        if (options.knownWords.has(tk.lower) || (lemma && options.knownWords.has(lemma))) continue;
+        spans.push({
+          kind: 'word',
+          start: tk.start,
+          end: tk.end,
+          id: lemma ?? tk.lower,
+        });
+        continue;
+      }
+      if (!lemma || options.selectedTags.length === 0) continue;
       if (options.knownWords.has(lemma) || options.knownWords.has(tk.lower)) continue;
       if (!matchesSelectedTags(dict, lemma, options.selectedTags)) continue;
 
@@ -341,6 +453,8 @@ export function explodeTextToChips(
     knownWords: Set<string>;
     knownPhrases: Set<string>;
     broadMode: boolean;
+    customWords?: Set<string>;
+    customPhrases?: Map<string, string>;
   },
 ): ExplodeResult {
   const cleanedText = sanitizeSelectionText(rawText);
@@ -356,9 +470,38 @@ export function explodeTextToChips(
   const chips: ExplodeChip[] = [];
   const usedTokenIndices = new Set<number>();
 
+  if (options.customPhrases && options.customPhrases.size > 0 && tokens.length >= 2) {
+    const customHits = matchCustomPhrasesOnTokens(
+      tokens,
+      options.customPhrases,
+      new Set<string>(),
+      usedTokenIndices,
+    );
+    for (const hit of customHits) {
+      const startToken = tokens[hit.startIdx];
+      const endToken = tokens[hit.endIdx];
+      if (startToken && endToken) {
+        const slice = cleanedText.slice(startToken.start, endToken.end);
+        chips.push({
+          id: `p-${startToken.start}-${hit.key}`,
+          kind: 'phrase',
+          text: slice,
+          lookupKey: hit.key,
+          isTarget: !options.knownPhrases.has(hit.key),
+          isCommon: false,
+          hasDict: true,
+        });
+      }
+    }
+  }
+
   if (phraseIndex && tokens.length >= 2) {
     let i = 0;
     while (i < tokens.length) {
+      if (usedTokenIndices.has(i)) {
+        i += 1;
+        continue;
+      }
       const tk = tokens[i];
       if (!tk) {
         i += 1;
@@ -428,16 +571,20 @@ export function explodeTextToChips(
     if (options.broadMode ? !validBroadToken : !validStrictToken) continue;
 
     const lemma = resolveLemma(dict, tk.lower);
-    const hasDict = Boolean(lemma || findDerivationalRoot(dict, tk.lower));
+    const isCustom = Boolean(
+      options.customWords?.has(tk.lower) || (lemma && options.customWords?.has(lemma)),
+    );
+    const hasDict = isCustom || Boolean(lemma || findDerivationalRoot(dict, tk.lower));
     if (!options.broadMode && !hasDict) continue;
 
-    const isCommon = COMMON_FUNCTION_WORDS.has(tk.lower);
+    const isCommon = !isCustom && COMMON_FUNCTION_WORDS.has(tk.lower);
     const isTarget =
-      Boolean(lemma) &&
-      !isCommon &&
-      !options.knownWords.has(lemma as string) &&
-      !options.knownWords.has(tk.lower) &&
-      matchesSelectedTags(dict, lemma as string, options.selectedTags);
+      isCustom ||
+      (Boolean(lemma) &&
+        !isCommon &&
+        !options.knownWords.has(lemma as string) &&
+        !options.knownWords.has(tk.lower) &&
+        matchesSelectedTags(dict, lemma as string, options.selectedTags));
 
     wordChips.push({
       start: tk.start,

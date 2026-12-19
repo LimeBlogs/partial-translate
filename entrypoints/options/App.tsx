@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
+import { GlossaryManager } from '../../components/GlossaryManager';
 import {
   AddIcon,
   AutoModeIcon,
@@ -8,6 +9,7 @@ import {
   CheckCircleIcon,
   DeleteIcon,
   InfoIcon,
+  ListAltIcon,
   MoonIcon,
   OpenExternalIcon,
   PaletteIcon,
@@ -36,7 +38,7 @@ import {
   type UserSettings,
 } from '../../lib/types';
 
-type TabId = 'vocab' | 'appearance' | 'blacklist' | 'known' | 'about';
+type TabId = 'vocab' | 'glossaries' | 'appearance' | 'blacklist' | 'known' | 'about';
 
 interface CreditEntry {
   name: string;
@@ -249,6 +251,7 @@ export default function App() {
 
   const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'vocab', label: '词库等级', icon: <BookIcon size={20} />, badge: settings.selectedTags.length },
+    { id: 'glossaries', label: '自定义词表', icon: <ListAltIcon size={20} /> },
     { id: 'appearance', label: '外观与主题', icon: <PaletteIcon size={20} /> },
     { id: 'blacklist', label: '网站黑名单', icon: <BlockIcon size={20} />, badge: settings.blacklist.length },
     { id: 'known', label: '已认识词库', icon: <CheckCircleIcon size={20} />, badge: totalKnownCount },
@@ -771,6 +774,20 @@ export default function App() {
                   </div>
                 </div>
               </div>
+            </motion.div>
+          )}
+
+          {activeTab === 'glossaries' && (
+            <motion.div
+              key="glossaries"
+              custom={tabDirection}
+              variants={pageTransition}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={pageTransition.transition}
+            >
+              <GlossaryManager />
             </motion.div>
           )}
 

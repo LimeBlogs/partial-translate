@@ -7,7 +7,10 @@ const POS_DISPLAY_LABELS: Record<string, string> = derivationsData.posDisplayLab
 const DERIV_PREFIXES: string[] = derivationsData.derivPrefixes;
 const DERIV_SUFFIXES = derivationsData.derivSuffixes as Array<[string, string[]]>;
 
-const INFLECTED_STUB_REGEX = /的(复数|过去式|过去分词|现在分词|第三人称单数)/;
+const PURE_STUB_LINE_REGEX =
+  /^([a-zA-Z][a-zA-Z-]*)\s*的(?:名词|动词)?(?:复数|过去式|过去分词|现在分词|第三人称单数|三单|比较级|最高级|所有格|变形)(?:(?:和|及|、|与|或)?(?:名词|动词)?(?:复数|过去式|过去分词|现在分词|第三人称单数|三单|比较级|最高级|所有格|变形|形式))*$/;
+const STUB_BASE_EXTRACT_REGEX =
+  /([a-zA-Z][a-zA-Z-]*)\s*的(?:名词|动词)?(?:复数|过去式|过去分词|现在分词|第三人称单数|三单|比较级|最高级|所有格)/;
 
 export function getPosDisplayLabel(pos: string): string {
   return POS_DISPLAY_LABELS[pos] ?? '通用';
@@ -21,14 +24,131 @@ export function resolveLemma(dict: DictData, rawWord: string): string | null {
   return null;
 }
 
+const AUX_PP_BEFORE_REGEX =
+  /\b(?:am|is|are|was|were|be|been|being|has|have|had|get|gets|got|gotten)\s+(?:[a-z]+ly\s+|not\s+|never\s+|always\s+|already\s+|still\s+|just\s+|often\s+|also\s+){0,2}$/i;
+
+function inferPastOrParticiple(
+  sentence: string | undefined,
+  charOffset: number | undefined,
+  detectedPos: string,
+): '过去式' | '过去分词' {
+  if (detectedPos === 'adj') return '过去分词';
+  if (sentence && typeof charOffset === 'number' && charOffset > 0) {
+    const before = sentence.slice(Math.max(0, charOffset - 48), charOffset);
+    if (AUX_PP_BEFORE_REGEX.test(before)) {
+      return '过去分词';
+    }
+  }
+  return '过去式';
+}
+
+export function detectInflectionLabel(
+  rawWord: string,
+  lemma: string,
+  directTranslation: string | undefined,
+  detectedPos: string,
+  lemmaPosSet?: Set<string>,
+  sentence?: string,
+  charOffset?: number,
+): string | undefined {
+  const lower = rawWord.toLowerCase();
+  const base = lemma.toLowerCase();
+  if (lower === base) return undefined;
+
+  const isVerb =
+    detectedPos === 'verb' ||
+    (detectedPos === 'other' && Boolean(lemmaPosSet?.has('verb') && !lemmaPosSet?.has('noun')));
+  const isNoun =
+    detectedPos === 'noun' ||
+    (detectedPos === 'other' && Boolean(lemmaPosSet?.has('noun') && !lemmaPosSet?.has('verb')));
+
+  if (directTranslation) {
+    const hasPastAndPp = /过去式(?:和|及|、|与)过去分词/.test(directTranslation);
+    const hasPp = /过去分词/.test(directTranslation);
+    const hasPast = /过去式/.test(directTranslation);
+    const hasPresPart = /现在分词/.test(directTranslation);
+    const hasThirdSing = /第三人称单数|三单/.test(directTranslation);
+    const hasPlural = /复数/.test(directTranslation);
+    const hasComp = /比较级/.test(directTranslation);
+    const hasSuper = /最高级/.test(directTranslation);
+
+    if (isVerb) {
+      if (hasPastAndPp) return inferPastOrParticiple(sentence, charOffset, detectedPos);
+      if (hasPp && !hasPast) return '过去分词';
+      if (hasPast && !hasPp) return '过去式';
+      if (hasPresPart) return '现在分词';
+      if (hasThirdSing) return '三单';
+    } else if (isNoun) {
+      if (hasPlural) return '复数';
+    } else if (detectedPos === 'adj' || detectedPos === 'adv') {
+      if (hasComp) return '比较级';
+      if (hasSuper) return '最高级';
+    }
+
+    if (hasPastAndPp) return inferPastOrParticiple(sentence, charOffset, detectedPos);
+    if (hasPp) return '过去分词';
+    if (hasPast) return '过去式';
+    if (hasPresPart) return '现在分词';
+    if (hasThirdSing && !hasPlural) return '三单';
+    if (hasPlural && !hasThirdSing) return '复数';
+    if (hasComp) return '比较级';
+    if (hasSuper) return '最高级';
+  }
+
+  if (lower.endsWith('ing') && !base.endsWith('ing')) {
+    return '现在分词';
+  }
+  if (lower.endsWith('ed') && !base.endsWith('ed')) {
+    return inferPastOrParticiple(sentence, charOffset, detectedPos);
+  }
+  if (lower.endsWith('s') && (!base.endsWith('s') || lower.endsWith('es'))) {
+    if (isVerb) return '三单';
+    if (isNoun) return '复数';
+    return undefined;
+  }
+  if (lower.endsWith('est') && !base.endsWith('est') && (detectedPos === 'adj' || detectedPos === 'adv')) {
+    return '最高级';
+  }
+  if (lower.endsWith('er') && !base.endsWith('er') && (detectedPos === 'adj' || detectedPos === 'adv')) {
+    return '比较级';
+  }
+  if (lower.endsWith('en') && !base.endsWith('en') && (isVerb || detectedPos === 'adj')) {
+    return '过去分词';
+  }
+  if (isVerb) {
+    return inferPastOrParticiple(sentence, charOffset, detectedPos);
+  }
+  if (isNoun) {
+    return '复数';
+  }
+  return undefined;
+}
+
 export function isInflectedStubTranslation(translation: string): boolean {
-  return INFLECTED_STUB_REGEX.test(translation);
+  const lines = translation
+    .split(/\\n|\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return lines.length > 0 && lines.every((line) => PURE_STUB_LINE_REGEX.test(line));
 }
 
 export function findMorphologicalBase(dict: DictData, rawWord: string): string | null {
   const lower = rawWord.toLowerCase();
   const inflected = dict.inflections[lower];
   if (inflected && dict.entries[inflected]) return inflected;
+
+  const direct = dict.entries[lower];
+  if (direct) {
+    const stubMatch = STUB_BASE_EXTRACT_REGEX.exec(direct[1]);
+    if (stubMatch && stubMatch[1]) {
+      const extracted = stubMatch[1].toLowerCase();
+      if (extracted !== lower) {
+        if (dict.entries[extracted]) return extracted;
+        const resolved = dict.inflections[extracted];
+        if (resolved && resolved !== lower && dict.entries[resolved]) return resolved;
+      }
+    }
+  }
 
   const candidates: string[] = [];
 
@@ -189,7 +309,8 @@ export function parseTranslationLines(rawTranslation: string): Omit<SenseItem, '
     });
   }
 
-  return items;
+  const nonStubItems = items.filter((item) => !PURE_STUB_LINE_REGEX.test(item.meaning));
+  return nonStubItems.length > 0 ? nonStubItems : items;
 }
 
 export function rankSenses(

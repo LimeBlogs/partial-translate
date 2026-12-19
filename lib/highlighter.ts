@@ -1,4 +1,7 @@
+import phraseRules from '../data/phrase-rules.json';
 import type { AnalyzeTextsResponse } from './messages';
+
+const COMMON_FUNCTION_WORDS = new Set<string>(phraseRules.commonFunctionWords);
 
 const SKIP_TAGS = new Set([
   'SCRIPT',
@@ -27,7 +30,7 @@ const SKIP_TAGS = new Set([
 ]);
 
 const SKIP_SELECTOR =
-  'code, pre, kbd, samp, textarea, input, select, [contenteditable="true"], [contenteditable=""], .katex, .MathJax, mjx-container, .hljs, .prism, [data-pt-ignore="true"], [data-pt-word], [data-pt-phrase], #pt-material-you-host';
+  'code, pre, kbd, samp, textarea, input, select, [contenteditable="true"], [contenteditable=""], [role="textbox"], [role="searchbox"], [role="combobox"], [aria-placeholder], .DraftEditor-root, .public-DraftEditorPlaceholder-root, .ProseMirror, .ql-container, .CodeMirror, .cm-editor, .monaco-editor, .katex, .MathJax, mjx-container, .hljs, .prism, [data-pt-ignore="true"], [data-pt-word], [data-pt-phrase], #pt-material-you-host';
 
 const BLOCK_TAGS = new Set([
   'P',
@@ -103,6 +106,17 @@ export function injectHighlightStyles(primaryHex: string, opacity: number): void
       line-height: 1 !important;
       white-space: nowrap;
       z-index: 1;
+      transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .pt-ruby-collided > .pt-ruby-slot {
+      opacity: 0;
+    }
+    .pt-ruby-collided:hover > .pt-ruby-slot {
+      opacity: 1;
+      z-index: 3;
+    }
+    .pt-ruby-line:has(.pt-ruby-collided:hover) .pt-has-ruby:not(:hover) > .pt-ruby-slot {
+      opacity: 0.12;
     }
     .pt-ruby-line {
       line-height: 2.25 !important;
@@ -144,6 +158,9 @@ export function injectHighlightStyles(primaryHex: string, opacity: number): void
 }
 
 const RUBY_CONTAINER_TAGS = new Set(['P', 'LI', 'BLOCKQUOTE', 'DD', 'FIGCAPTION', 'TD']);
+const RUBY_BOUNDARY_TAGS = new Set(['ARTICLE', 'SECTION', 'MAIN', 'BODY', 'HTML', 'FORM', 'TABLE']);
+const RUBY_LAYOUT_CHILD_SELECTOR =
+  'nav, header, aside, footer, article, section, main, [role="navigation"], [role="menu"]';
 
 const INLINE_RUBY_CSS = `
   :host {
@@ -217,24 +234,162 @@ function getRubyTopHeadroom(span: HTMLElement, rect: DOMRect): number {
   return minHeadroom;
 }
 
+function findRubyContainer(span: HTMLElement): HTMLElement | null {
+  if (span.closest(RUBY_SKIP_CHROME_SELECTOR)) return null;
+  let cur: HTMLElement | null = span.parentElement;
+  let fallbackDiv: HTMLElement | null = null;
+  let depth = 0;
+  while (cur && depth < 4) {
+    if (RUBY_BOUNDARY_TAGS.has(cur.tagName) || cur.matches(RUBY_SKIP_CHROME_SELECTOR)) {
+      break;
+    }
+    if (RUBY_CONTAINER_TAGS.has(cur.tagName)) {
+      return cur;
+    }
+    if (!fallbackDiv && cur.tagName === 'DIV') {
+      const style = window.getComputedStyle(cur);
+      if (
+        style.overflowY !== 'hidden' &&
+        style.overflowY !== 'clip' &&
+        style.position !== 'absolute' &&
+        style.position !== 'fixed' &&
+        !cur.querySelector(RUBY_LAYOUT_CHILD_SELECTOR)
+      ) {
+        fallbackDiv = cur;
+      }
+    }
+    cur = cur.parentElement;
+    depth += 1;
+  }
+  return fallbackDiv;
+}
+
+const pendingCollisionContainers = new Set<HTMLElement>();
+let collisionRafId: number | null = null;
+
+function resolveRubyCollisionsInContainer(container: HTMLElement): void {
+  if (!container.isConnected) return;
+  const hosts = Array.from(container.querySelectorAll<HTMLElement>('span.pt-has-ruby'));
+  if (hosts.length <= 1) {
+    for (const h of hosts) h.classList.remove('pt-ruby-collided');
+    return;
+  }
+
+  interface RubyBox {
+    host: HTMLElement;
+    left: number;
+    right: number;
+    top: number;
+    priority: number;
+  }
+
+  const boxes: RubyBox[] = [];
+  for (const host of hosts) {
+    const slot = host.querySelector<HTMLElement>(':scope > span.pt-ruby-slot');
+    if (!slot) continue;
+    const slotRect = slot.getBoundingClientRect();
+    if (slotRect.width === 0 || slotRect.height === 0) continue;
+    const hostRect = host.getBoundingClientRect();
+    const isPhrase = Boolean(host.dataset.ptPhrase);
+    const wordText = (host.dataset.ptWord ?? host.textContent ?? '').trim().toLowerCase();
+    let priority = Math.min(16, wordText.length) * 3;
+    if (isPhrase) priority += 100;
+    if (!COMMON_FUNCTION_WORDS.has(wordText)) priority += 50;
+    if (hostRect.width >= slotRect.width) priority += 12;
+    boxes.push({
+      host,
+      left: slotRect.left,
+      right: slotRect.right,
+      top: slotRect.top,
+      priority,
+    });
+  }
+
+  const lines: RubyBox[][] = [];
+  for (const box of boxes) {
+    let placed = false;
+    for (const line of lines) {
+      const first = line[0];
+      if (first && Math.abs(box.top - first.top) < 10) {
+        line.push(box);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      lines.push([box]);
+    }
+  }
+
+  for (const line of lines) {
+    line.sort((a, b) => b.priority - a.priority || a.left - b.left);
+    const accepted: Array<{ left: number; right: number }> = [];
+    for (const item of line) {
+      const paddedLeft = item.left - 4;
+      const paddedRight = item.right + 4;
+      let overlaps = false;
+      for (const acc of accepted) {
+        if (paddedLeft < acc.right && paddedRight > acc.left) {
+          overlaps = true;
+          break;
+        }
+      }
+      if (overlaps) {
+        item.host.classList.add('pt-ruby-collided');
+      } else {
+        item.host.classList.remove('pt-ruby-collided');
+        accepted.push({ left: item.left, right: item.right });
+      }
+    }
+  }
+}
+
+function scheduleRubyCollisionCheck(container: HTMLElement | null): void {
+  if (!container) return;
+  pendingCollisionContainers.add(container);
+  if (collisionRafId !== null) return;
+  collisionRafId = window.requestAnimationFrame(() => {
+    collisionRafId = null;
+    const batch = Array.from(pendingCollisionContainers);
+    pendingCollisionContainers.clear();
+    for (const el of batch) {
+      resolveRubyCollisionsInContainer(el);
+    }
+  });
+}
+
 export function canAttachInlineRuby(span: HTMLElement): boolean {
   if (!span.isConnected) return false;
   if (span.closest(RUBY_SKIP_CHROME_SELECTOR)) return false;
+
+  if (!span.dataset.ptPhrase) {
+    const rawWord = (span.dataset.ptWord ?? span.textContent ?? '').trim().toLowerCase();
+    if (rawWord.length <= 3 && COMMON_FUNCTION_WORDS.has(rawWord)) {
+      return false;
+    }
+  }
 
   const rects = span.getClientRects();
   const rect = rects[0] ?? span.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return false;
 
   const parentStyle = window.getComputedStyle(span.parentElement ?? span);
+  if (parentStyle.pointerEvents === 'none') return false;
   const fontSize = Number.parseFloat(parentStyle.fontSize) || 14;
   const lineHeight = Number.parseFloat(parentStyle.lineHeight);
+  const container = findRubyContainer(span);
 
-  if (getRubyTopHeadroom(span, rect) < 7) {
+  const rawHeadroom = getRubyTopHeadroom(span, rect);
+  let effectiveHeadroom = rawHeadroom;
+  if (container && !container.classList.contains('pt-ruby-line')) {
+    const currentLh = Number.isFinite(lineHeight) ? lineHeight : fontSize * 1.4;
+    effectiveHeadroom += Math.max(0, (fontSize * 2.25 - currentLh) / 2);
+  }
+  if (effectiveHeadroom < 7) {
     return false;
   }
 
-  const inRubyLine = Boolean(span.closest('.pt-ruby-line'));
-  if (!inRubyLine) {
+  if (!container) {
     if (Number.isFinite(lineHeight) && lineHeight - fontSize < 8) {
       return false;
     }
@@ -248,6 +403,10 @@ export function attachInlineRuby(
   gloss: { pos: string; gloss: string },
 ): void {
   if (!canAttachInlineRuby(span)) return;
+  const container = findRubyContainer(span);
+  if (container) {
+    container.classList.add('pt-ruby-line');
+  }
   const rects = span.getClientRects();
   const rect = rects[0] ?? span.getBoundingClientRect();
   const headroom = getRubyTopHeadroom(span, rect);
@@ -294,6 +453,7 @@ export function attachInlineRuby(
     shadow.appendChild(wrap);
     span.appendChild(slot);
   }
+  scheduleRubyCollisionCheck(container ?? span.parentElement);
 }
 
 export function clearAllInlineRubies(): void {
@@ -301,9 +461,9 @@ export function clearAllInlineRubies(): void {
   for (const slot of slots) {
     slot.remove();
   }
-  const hosts = document.querySelectorAll('.pt-has-ruby');
+  const hosts = document.querySelectorAll('.pt-has-ruby, .pt-ruby-collided');
   for (const host of hosts) {
-    host.classList.remove('pt-has-ruby');
+    host.classList.remove('pt-has-ruby', 'pt-ruby-collided');
   }
 }
 
@@ -317,27 +477,10 @@ export function syncRubyLineSpacing(enabled: boolean): void {
     return;
   }
 
-  const marks = document.querySelectorAll<HTMLElement>('span.pt-word-mark, span.pt-phrase-mark');
-  for (const mark of marks) {
-    if (mark.closest(RUBY_SKIP_CHROME_SELECTOR)) continue;
-    let cur: HTMLElement | null = mark.parentElement;
-    let fallbackDiv: HTMLElement | null = null;
-    while (cur && cur !== document.body) {
-      if (RUBY_CONTAINER_TAGS.has(cur.tagName)) {
-        cur.classList.add('pt-ruby-line');
-        fallbackDiv = null;
-        break;
-      }
-      if (!fallbackDiv && cur.tagName === 'DIV') {
-        const style = window.getComputedStyle(cur);
-        if (style.overflowY !== 'hidden' && style.overflowY !== 'clip') {
-          fallbackDiv = cur;
-        }
-      }
-      cur = cur.parentElement;
-    }
-    if (fallbackDiv) {
-      fallbackDiv.classList.add('pt-ruby-line');
+  const existing = document.querySelectorAll('.pt-ruby-line');
+  for (const el of existing) {
+    if (!el.querySelector('.pt-has-ruby')) {
+      el.classList.remove('pt-ruby-line');
     }
   }
 }
@@ -430,6 +573,7 @@ export class PageHighlighter {
       const res = (await browser.runtime.sendMessage({
         type: 'ANALYZE_TEXTS',
         texts,
+        hostname: window.location.hostname,
       })) as AnalyzeTextsResponse | undefined;
 
       const allSpans = res?.spans ?? [];

@@ -79,6 +79,33 @@ export interface SenseItem {
   meaning: string;
   score: number;
   isBest: boolean;
+  glossaryName?: string;
+}
+
+export interface GlossarySense {
+  pos?: string;
+  meaning: string;
+}
+
+export interface GlossaryEntry {
+  term: string;
+  senses: GlossarySense[];
+}
+
+export type GlossaryKind = 'local' | 'remote';
+export type GlossaryScope = 'global' | 'domains';
+
+export interface CustomGlossary {
+  id: string;
+  name: string;
+  kind: GlossaryKind;
+  enabled: boolean;
+  scope: GlossaryScope;
+  domains: string[];
+  url?: string;
+  lastSyncedAt?: number;
+  lastError?: string;
+  entries: GlossaryEntry[];
 }
 
 export interface RootWordInfo {
@@ -95,6 +122,7 @@ export interface WordLookupResult {
   phonetic: string;
   detectedPos: string;
   detectedPosLabel: string;
+  inflectionLabel?: string;
   domain: DomainId;
   domainLabel: string;
   tags: string[];
@@ -106,6 +134,7 @@ export interface PhraseTranslationItem {
   meaning: string;
   exampleEn: string;
   exampleCn: string;
+  glossaryName?: string;
 }
 
 export interface InnerWordItem {

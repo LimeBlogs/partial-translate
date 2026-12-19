@@ -6,7 +6,7 @@ export default defineConfig({
     name: '局部翻译',
     description: '网页局部高亮目标英语单词，悬浮显示当前语境最可能的词义，完整 Material You 设计与动效',
     homepage_url: 'https://github.com/LimeBlogs/partial-translate',
-    permissions: ['storage', 'tabs', 'https://cn.bing.com/*'],
+    permissions: ['storage', 'tabs', 'https://*/*', 'http://*/*'],
     browser_specific_settings: {
       gecko: {
         id: 'partial-translate@sudachi.top',
