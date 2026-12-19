@@ -221,6 +221,30 @@
   flex-shrink: 0;
 }
 
+.actionBtn {
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.actionBtn:hover:not(:disabled) {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.actionBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .detailTopbar {
   display: flex;
   align-items: center;

@@ -200,20 +200,39 @@ export function GlossaryManager() {
         showToast('未从文件中解析到有效词条，请检查 JSON 或 CSV 格式');
         return;
       }
-      const baseName = file.name.replace(/\.[^.]+$/, '') || '导入的词表';
+      let importedName = file.name.replace(/\.[^.]+$/, '') || '导入的词表';
+      let importedScope: GlossaryScope = 'global';
+      let importedDomains: string[] = [];
+      try {
+        const meta = JSON.parse(text) as Record<string, unknown>;
+        if (meta && typeof meta === 'object' && !Array.isArray(meta)) {
+          if (typeof meta.name === 'string' && meta.name.trim()) {
+            importedName = meta.name.trim();
+          }
+          if (meta.scope === 'domains' && Array.isArray(meta.domains)) {
+            importedScope = 'domains';
+            importedDomains = meta.domains
+              .filter((d): d is string => typeof d === 'string')
+              .map(normalizeGlossaryHost)
+              .filter(Boolean);
+          }
+        }
+      } catch {
+        importedScope = 'global';
+      }
       const created: CustomGlossary = {
         id: `local-${Date.now().toString(36)}`,
-        name: baseName,
+        name: importedName,
         kind: 'local',
         enabled: true,
-        scope: 'global',
-        domains: [],
+        scope: importedScope,
+        domains: importedDomains,
         entries,
       };
       await persist([...glossaries, created]);
       setSelectedId(created.id);
       setShowSettings(false);
-      showToast(`已导入「${baseName}」，共 ${entries.length} 条`);
+      showToast(`已导入「${importedName}」，共 ${entries.length} 条`);
     } catch {
       showToast('读取文件失败');
     }
@@ -568,7 +587,7 @@ export function GlossaryManager() {
                           {glossary.kind === 'remote' && glossary.url && (
                             <button
                               type="button"
-                              className={controls.iconBtn}
+                              className={styles.actionBtn}
                               title="立即拉取"
                               disabled={isSyncing}
                               onClick={() => void syncRemoteGlossary(glossary.id, glossary.url!)}
@@ -587,7 +606,7 @@ export function GlossaryManager() {
                           />
                           <button
                             type="button"
-                            className={controls.iconBtn}
+                            className={styles.actionBtn}
                             title="进入词表"
                             onClick={() => {
                               setSelectedId(glossary.id);
