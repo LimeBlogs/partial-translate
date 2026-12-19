@@ -9,11 +9,15 @@ lerna-debug.log*
 
 node_modules
 .output
+web-ext-artifacts
+*.xpi
+*.zip
 stats.html
 stats-*.json
 .wxt
 web-ext.config.ts
 .env
+.env.*
 .env.local
 .env.example
 
@@ -22,6 +26,7 @@ web-ext.config.ts
 !.vscode/extensions.json
 .idea
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj
