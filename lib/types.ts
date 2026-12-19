@@ -29,6 +29,7 @@ export interface UserSettings {
   phraseEnabled: boolean;
   selectionEnabled: boolean;
   rubyMode: boolean;
+  focusMode: boolean;
   bingWebEnabled: boolean;
   bigBangBroadMode: boolean;
   posEngine: PosEngine;
@@ -236,6 +237,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   phraseEnabled: true,
   selectionEnabled: true,
   rubyMode: false,
+  focusMode: false,
   bingWebEnabled: true,
   bigBangBroadMode: true,
   posEngine: 'perceptron',

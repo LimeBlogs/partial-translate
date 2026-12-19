@@ -37,6 +37,10 @@ function hydrateSettings(raw: Partial<UserSettings> | undefined): UserSettings {
       typeof raw?.rubyMode === 'boolean'
         ? raw.rubyMode
         : DEFAULT_SETTINGS.rubyMode,
+    focusMode:
+      typeof raw?.focusMode === 'boolean'
+        ? raw.focusMode
+        : DEFAULT_SETTINGS.focusMode,
     bingWebEnabled:
       typeof raw?.bingWebEnabled === 'boolean'
         ? raw.bingWebEnabled

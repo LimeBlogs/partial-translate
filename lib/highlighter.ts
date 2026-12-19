@@ -130,6 +130,17 @@ export function injectHighlightStyles(primaryHex: string, opacity: number): void
     .pt-ruby-line:hover {
       --pt-ruby-opacity: 0.88;
     }
+    .pt-word-mark.pt-focus-dim,
+    .pt-phrase-mark.pt-focus-dim {
+      text-decoration-color: transparent !important;
+      --pt-ruby-opacity: 0 !important;
+    }
+    .pt-word-mark.pt-focus-target,
+    .pt-phrase-mark.pt-focus-target {
+      background-color: ${hexToRgba(primaryHex, bgAlpha)};
+      text-decoration-color: ${hexToRgba(primaryHex, hoverAlpha)};
+      --pt-ruby-opacity: 1 !important;
+    }
   `;
 
   try {
@@ -485,7 +496,85 @@ export function syncRubyLineSpacing(enabled: boolean): void {
   }
 }
 
+let currentFocusSpan: HTMLElement | null = null;
+let currentFocusDimmed: HTMLElement[] = [];
+
+function hasSentenceBreakBetween(leftEl: HTMLElement, rightEl: HTMLElement): boolean {
+  try {
+    const range = document.createRange();
+    range.setStartAfter(leftEl);
+    range.setEndBefore(rightEl);
+    const raw = range.toString();
+    if (/[\r\n]/.test(raw)) return true;
+    const norm = raw.replace(/\s+/g, ' ');
+    for (let i = 0; i < norm.length; i += 1) {
+      if (isSentenceBoundary(norm, i)) return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+function collectSameSentenceMarks(span: HTMLElement): HTMLElement[] {
+  let block: HTMLElement | null = span.parentElement;
+  while (block && !BLOCK_TAGS.has(block.tagName) && block !== document.body) {
+    block = block.parentElement;
+  }
+  const container = block ?? span.parentElement;
+  if (!container) return [];
+
+  const allMarks = Array.from(
+    container.querySelectorAll<HTMLElement>('span.pt-word-mark, span.pt-phrase-mark'),
+  );
+  const idx = allMarks.indexOf(span);
+  if (idx === -1) return [];
+
+  const siblings: HTMLElement[] = [];
+
+  for (let i = idx - 1; i >= 0; i -= 1) {
+    const prev = allMarks[i];
+    const next = allMarks[i + 1];
+    if (!prev || !next) break;
+    if (hasSentenceBreakBetween(prev, next)) break;
+    siblings.push(prev);
+  }
+
+  for (let i = idx + 1; i < allMarks.length; i += 1) {
+    const prev = allMarks[i - 1];
+    const next = allMarks[i];
+    if (!prev || !next) break;
+    if (hasSentenceBreakBetween(prev, next)) break;
+    siblings.push(next);
+  }
+
+  return siblings;
+}
+
+export function setFocusTarget(span: HTMLElement | null): void {
+  if (currentFocusSpan === span) return;
+  if (currentFocusSpan) {
+    currentFocusSpan.classList.remove('pt-focus-target');
+    currentFocusSpan = null;
+  }
+  for (const el of currentFocusDimmed) {
+    el.classList.remove('pt-focus-dim');
+  }
+  currentFocusDimmed = [];
+
+  if (span && span.isConnected) {
+    currentFocusSpan = span;
+    span.classList.add('pt-focus-target');
+    const sameSentence = collectSameSentenceMarks(span);
+    for (const el of sameSentence) {
+      el.classList.add('pt-focus-dim');
+    }
+    currentFocusDimmed = sameSentence;
+  }
+}
+
 export function removeHighlightStyles(): void {
+  setFocusTarget(null);
   if (highlightSheet && 'adoptedStyleSheets' in document) {
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== highlightSheet);
   }

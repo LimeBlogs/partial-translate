@@ -9,6 +9,7 @@ import {
   injectHighlightStyles,
   PageHighlighter,
   removeHighlightStyles,
+  setFocusTarget,
   syncRubyLineSpacing,
 } from '../lib/highlighter';
 import {
@@ -528,6 +529,7 @@ export default defineContentScript({
             }}
             onMarkKnown={(id, kind) => {
               cardVisible = false;
+              setFocusTarget(null);
               renderOverlay();
               if (kind === 'phrase') {
                 highlighter.unmarkPhrase(id);
@@ -613,6 +615,7 @@ export default defineContentScript({
       hideTimer = window.setTimeout(() => {
         cardVisible = false;
         activeSpan = null;
+        setFocusTarget(null);
         renderOverlay();
       }, 180);
     }
@@ -631,6 +634,7 @@ export default defineContentScript({
         window.clearTimeout(hideTimer);
         hideTimer = null;
       }
+      setFocusTarget(null);
       if (cardVisible || activeSpan) {
         cardVisible = false;
         activeSpan = null;
@@ -713,6 +717,9 @@ export default defineContentScript({
 
       if (activeSpan === span && cardVisible) return;
       activeSpan = span;
+      if (settings?.focusMode) {
+        setFocusTarget(span);
+      }
 
       if (showTimer !== null) {
         window.clearTimeout(showTimer);

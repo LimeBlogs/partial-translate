@@ -99,6 +99,11 @@ export default function App() {
     setSettings(next);
   }
 
+  async function toggleFocusMode(focusMode: boolean) {
+    const next = await updateSettings({ focusMode });
+    setSettings(next);
+  }
+
   async function toggleCurrentBlacklist() {
     if (!activeHost) return;
     const nextList = blacklisted
@@ -214,6 +219,18 @@ export default function App() {
             checked={settings.rubyMode}
             onChange={toggleRubyMode}
             ariaLabel="悬浮标注开关"
+          />
+        </div>
+
+        <div className="popup-switch-row">
+          <div>
+            <div className="popup-switch-title">聚焦模式</div>
+            <div className="popup-switch-sub">悬浮查词时淡化其他标注</div>
+          </div>
+          <M3Switch
+            checked={settings.focusMode}
+            onChange={toggleFocusMode}
+            ariaLabel="聚焦模式开关"
           />
         </div>
 

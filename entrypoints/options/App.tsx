@@ -380,6 +380,30 @@ export default function App() {
                   />
                 </div>
 
+                <div
+                  className="m3-card"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 16,
+                  }}
+                >
+                  <div>
+                    <div className={layout.cardTitle}>聚焦模式</div>
+                    <div className={layout.cardSub} style={{ marginBottom: 0 }}>
+                      开启后，鼠标悬浮某个词查看释义时自动隐藏同一句话内其他词的下划线和悬浮标注。
+                    </div>
+                  </div>
+                  <M3Switch
+                    checked={settings.focusMode}
+                    onChange={(focusMode) => {
+                      void updateSettings({ focusMode }).then(setSettings);
+                    }}
+                    ariaLabel="聚焦模式开关"
+                  />
+                </div>
+
                 <div className="m3-card">
                   <div
                     style={{
