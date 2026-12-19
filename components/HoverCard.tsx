@@ -23,9 +23,11 @@ interface HoverCardProps {
   loading: boolean;
   cardKey?: string | number;
   anchor: AnchorRect | null;
+  hostOffset?: { x: number; y: number };
   result: LookupResult | null;
   themeVars: Record<string, string>;
   animationStyle?: CardAnimationStyle;
+  strictHoverOnly?: boolean;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
   onMarkKnown: (id: string, kind: 'word' | 'phrase') => void;
@@ -77,9 +79,11 @@ export function HoverCard({
   loading,
   cardKey = 0,
   anchor,
+  hostOffset = { x: 0, y: 0 },
   result,
   themeVars,
   animationStyle = 'fade',
+  strictHoverOnly = false,
   onMouseEnter,
   onMouseLeave,
   onMarkKnown,
@@ -120,13 +124,12 @@ export function HoverCard({
   const handleSaveEdit = async () => {
     if (!result || !onSaveCustomMeaning) return;
     const clean = editMeaning.trim();
-    if (!clean) return;
     setSaving(true);
     try {
       const term = result.kind === 'word' ? result.word : result.matchedText;
       await onSaveCustomMeaning({
         term,
-        pos: result.kind === 'word' ? editPos || undefined : undefined,
+        pos: result.kind === 'word' && clean ? editPos || undefined : undefined,
         meaning: clean,
         scope: editScope,
       });
@@ -193,13 +196,16 @@ export function HoverCard({
             ref={cardRef}
             className="pt-card"
             style={{
-              left: coords.left,
-              top: coords.top,
+              left: coords.left - hostOffset.x,
+              top: coords.top - hostOffset.y,
               transformOrigin: motionSpec.origin,
+              pointerEvents: strictHoverOnly ? 'none' : undefined,
             }}
-            onMouseEnter={onMouseEnter}
+            onMouseEnter={() => {
+              if (!strictHoverOnly) onMouseEnter();
+            }}
             onMouseLeave={() => {
-              if (!editing) onMouseLeave();
+              if (!editing && !strictHoverOnly) onMouseLeave();
             }}
             initial={motionSpec.initial}
             animate={motionSpec.animate}
@@ -247,7 +253,7 @@ export function HoverCard({
                     <input
                       type="text"
                       className="pt-quick-input"
-                      placeholder="输入自定义中文释义"
+                      placeholder="中文释义，留空设为专有名词"
                       value={editMeaning}
                       onChange={(e) => setEditMeaning(e.target.value)}
                       onKeyDown={(e) => {
@@ -276,10 +282,10 @@ export function HoverCard({
                     <button
                       type="button"
                       className="pt-quick-save-btn"
-                      disabled={saving || !editMeaning.trim()}
+                      disabled={saving}
                       onClick={() => void handleSaveEdit()}
                     >
-                      {saving ? '保存中' : '保存'}
+                      {saving ? '保存中' : editMeaning.trim() ? '保存' : '设为专有名词'}
                     </button>
                   </div>
                 </div>
@@ -416,7 +422,7 @@ export function HoverCard({
                     <input
                       type="text"
                       className="pt-quick-input"
-                      placeholder="输入自定义中文释义"
+                      placeholder="中文释义，留空设为专有名词"
                       value={editMeaning}
                       onChange={(e) => setEditMeaning(e.target.value)}
                       onKeyDown={(e) => {
@@ -445,10 +451,10 @@ export function HoverCard({
                     <button
                       type="button"
                       className="pt-quick-save-btn"
-                      disabled={saving || !editMeaning.trim()}
+                      disabled={saving}
                       onClick={() => void handleSaveEdit()}
                     >
-                      {saving ? '保存中' : '保存'}
+                      {saving ? '保存中' : editMeaning.trim() ? '保存' : '设为专有名词'}
                     </button>
                   </div>
                 </div>

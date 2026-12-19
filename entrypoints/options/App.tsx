@@ -473,6 +473,31 @@ export default function App() {
                 </div>
 
                 <div className="m3-card">
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 16,
+                    }}
+                  >
+                    <div>
+                      <div className={layout.cardTitle}>离开单词立即收起词卡</div>
+                      <div className={layout.cardSub} style={{ marginBottom: 0 }}>
+                        开启后仅在光标停留在单词上时显示词卡，移入词卡区域不会保持显示，也不遮挡下方点击。
+                      </div>
+                    </div>
+                    <M3Switch
+                      checked={settings.strictHoverOnly}
+                      onChange={(strictHoverOnly) => {
+                        void updateSettings({ strictHoverOnly }).then(setSettings);
+                      }}
+                      ariaLabel="离开单词立即收起词卡开关"
+                    />
+                  </div>
+                </div>
+
+                <div className="m3-card">
                   <div className={layout.cardTitle}>语境词性引擎</div>
                   <div className={layout.cardSub}>
                     按需加载当前所选引擎，在后台单实例离线运行，切换后立即生效

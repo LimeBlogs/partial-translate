@@ -195,6 +195,7 @@ async function resolveContextualWord(params: {
   }
 
   const customMatch = lookupGlossaryMatch(glossaries, hostname, glossaryCandidates, detectedPos);
+  if (customMatch?.isProperNoun) return null;
   if (!directEntry && !customMatch) return null;
 
   const preferBase =
@@ -283,7 +284,7 @@ export default defineBackground(() => {
         const knownPhrases = new Set(settings.knownPhrases.map((p) => p.toLowerCase()));
         const customTerms = collectActiveGlossaryTerms(glossaries, msg.hostname);
 
-        const spans = msg.texts.map((text) =>
+        const spans = msg.texts.map((text, idx) =>
           analyzeTextSpans(text, dict, phraseIndex, {
             phraseEnabled: settings.phraseEnabled,
             selectedTags: settings.selectedTags,
@@ -291,6 +292,10 @@ export default defineBackground(() => {
             knownPhrases,
             customWords: customTerms.words,
             customPhrases: customTerms.phrases,
+            ignoredWords: customTerms.ignoredWords,
+            ignoredPhrases: customTerms.ignoredPhrases,
+            before: msg.contexts?.[idx]?.before,
+            after: msg.contexts?.[idx]?.after,
           }),
         );
 
@@ -316,6 +321,8 @@ export default defineBackground(() => {
           broadMode: settings.bingWebEnabled && settings.bigBangBroadMode,
           customWords: customTerms.words,
           customPhrases: customTerms.phrases,
+          ignoredWords: customTerms.ignoredWords,
+          ignoredPhrases: customTerms.ignoredPhrases,
         });
       })();
     }
@@ -337,6 +344,7 @@ export default defineBackground(() => {
               [item.key, item.text],
               'other',
             );
+            if (customPhrase?.isProperNoun) continue;
             if (customPhrase && customPhrase.senses[0]) {
               results[item.id] = {
                 pos: '',
@@ -485,6 +493,7 @@ export default defineBackground(() => {
           [msg.key, msg.matchedText],
           'other',
         );
+        if (customMatch?.isProperNoun) return null;
         if (!phrase && !customMatch) return null;
 
         const knownWords = new Set(settings.knownWords.map((w) => w.toLowerCase()));
@@ -496,6 +505,7 @@ export default defineBackground(() => {
           const lower = rawWord.toLowerCase();
           const lemma = resolveLemma(dict, lower);
           const customInner = lookupGlossaryMatch(glossaries, msg.hostname, [lower, lemma ?? ''], 'other');
+          if (customInner?.isProperNoun) continue;
           const keyId = lemma ?? lower;
           if (seenLemmas.has(keyId)) continue;
           if (knownWords.has(keyId) || knownWords.has(lower)) continue;

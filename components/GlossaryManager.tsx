@@ -16,6 +16,7 @@ import {
 import { M3Switch } from './M3Switch';
 import {
   GLOSSARY_STORAGE_KEY,
+  isProperNounEntry,
   loadGlossaries,
   normalizeGlossaryHost,
   normalizeGlossaryPos,
@@ -266,7 +267,7 @@ export function GlossaryManager() {
     const cleanTerm = normalizeGlossaryTerm(entryTerm);
     const cleanMeaning = entryMeaning.trim();
     const cleanPos = normalizeGlossaryPos(entryPos) || undefined;
-    if (!cleanTerm || !cleanMeaning) return;
+    if (!cleanTerm) return;
 
     await updateOne(glossaryId, (g) => {
       const lower = cleanTerm.toLowerCase();
@@ -277,12 +278,27 @@ export function GlossaryManager() {
       const existing = entries.find(
         (item) => normalizeGlossaryTerm(item.term).toLowerCase() === lower,
       );
+      if (!cleanMeaning) {
+        if (!existing) {
+          entries.unshift({
+            term: cleanTerm,
+            senses: [],
+            ignore: true,
+          });
+        } else {
+          existing.senses = [];
+          existing.ignore = true;
+        }
+        return { ...g, entries };
+      }
+
       if (!existing) {
         entries.unshift({
           term: cleanTerm,
           senses: [{ pos: cleanPos, meaning: cleanMeaning }],
         });
       } else {
+        existing.ignore = false;
         const sameIdx = existing.senses.findIndex((s) => (s.pos ?? '') === (cleanPos ?? ''));
         if (sameIdx >= 0) existing.senses.splice(sameIdx, 1);
         existing.senses.unshift({ pos: cleanPos, meaning: cleanMeaning });
@@ -903,16 +919,16 @@ export function GlossaryManager() {
                   <input
                     type="text"
                     className={controls.input}
-                    placeholder="中文释义"
+                    placeholder="中文释义，留空即为专有名词不翻译"
                     value={entryMeaning}
                     onChange={(e) => setEntryMeaning(e.target.value)}
                   />
                   <button
                     type="submit"
                     className="m3-btn-filled"
-                    disabled={!entryTerm.trim() || !entryMeaning.trim()}
+                    disabled={!entryTerm.trim()}
                   >
-                    添加
+                    {entryMeaning.trim() ? '添加' : '设为专有名词'}
                   </button>
                 </form>
               </div>
@@ -946,14 +962,18 @@ export function GlossaryManager() {
                     <div key={entry.term} className={styles.entryRow}>
                       <div className={styles.entryMain}>
                         <span className={styles.entryTerm}>{entry.term}</span>
-                        <div className={styles.entrySenses}>
-                          {entry.senses.map((s, idx) => (
-                            <span key={`${s.pos ?? ''}-${idx}`} className={styles.senseItem}>
-                              {s.pos && <em className={styles.sensePos}>{s.pos}</em>}
-                              <span>{s.meaning}</span>
-                            </span>
-                          ))}
-                        </div>
+                        {isProperNounEntry(entry) ? (
+                          <span className={styles.properPill}>专有名词 · 不翻译</span>
+                        ) : (
+                          <div className={styles.entrySenses}>
+                            {entry.senses.map((s, idx) => (
+                              <span key={`${s.pos ?? ''}-${idx}`} className={styles.senseItem}>
+                                {s.pos && <em className={styles.sensePos}>{s.pos}</em>}
+                                <span>{s.meaning}</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                       {selectedGlossary.kind === 'local' && (
                         <button

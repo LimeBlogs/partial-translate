@@ -267,7 +267,12 @@ function matchCustomPhrasesOnTokens(
       let ok = true;
       for (let j = 0; j < cand.parts.length; j += 1) {
         const cur = tokens[i + j];
-        if (!cur || usedTokenIndices.has(i + j) || cur.lower !== cand.parts[j]) {
+        if (
+          !cur ||
+          usedTokenIndices.has(i + j) ||
+          (j > 0 && cur.breakBefore) ||
+          cur.lower !== cand.parts[j]
+        ) {
           ok = false;
           break;
         }
@@ -302,6 +307,10 @@ export function analyzeTextSpans(
     knownPhrases: Set<string>;
     customWords?: Set<string>;
     customPhrases?: Map<string, string>;
+    ignoredWords?: Set<string>;
+    ignoredPhrases?: Set<string>;
+    before?: string;
+    after?: string;
   },
 ): TextMarkSpan[] {
   const tokens = tokenizeText(text, dict);
@@ -309,6 +318,43 @@ export function analyzeTextSpans(
 
   const spans: TextMarkSpan[] = [];
   const usedTokenIndices = new Set<number>();
+
+  if (options.ignoredPhrases && options.ignoredPhrases.size > 0) {
+    const ignoredMap = new Map<string, string>();
+    for (const p of options.ignoredPhrases) {
+      ignoredMap.set(p, p);
+    }
+    const before = options.before ?? '';
+    const after = options.after ?? '';
+    if (before || after) {
+      const windowText = `${before}${text}${after}`;
+      const textStart = before.length;
+      const windowTokens = tokenizeText(windowText, dict);
+      const windowUsed = new Set<number>();
+      const hits = matchCustomPhrasesOnTokens(
+        windowTokens,
+        ignoredMap,
+        new Set<string>(),
+        windowUsed,
+      );
+      for (const hit of hits) {
+        const sTk = windowTokens[hit.startIdx];
+        const eTk = windowTokens[hit.endIdx];
+        if (!sTk || !eTk) continue;
+        for (let idx = 0; idx < tokens.length; idx += 1) {
+          const tk = tokens[idx];
+          if (!tk) continue;
+          const absStart = textStart + tk.start;
+          const absEnd = textStart + tk.end;
+          if (absStart < eTk.end && absEnd > sTk.start) {
+            usedTokenIndices.add(idx);
+          }
+        }
+      }
+    } else if (tokens.length >= 2) {
+      matchCustomPhrasesOnTokens(tokens, ignoredMap, new Set<string>(), usedTokenIndices);
+    }
+  }
 
   if (options.customPhrases && options.customPhrases.size > 0 && tokens.length >= 2) {
     const customHits = matchCustomPhrasesOnTokens(
@@ -404,6 +450,12 @@ export function analyzeTextSpans(
       const tk = tokens[i];
       if (!tk || tk.raw.length < 2) continue;
       const lemma = resolveLemma(dict, tk.lower);
+      if (
+        options.ignoredWords?.has(tk.lower) ||
+        (lemma && options.ignoredWords?.has(lemma))
+      ) {
+        continue;
+      }
       const isCustom = Boolean(
         options.customWords?.has(tk.lower) || (lemma && options.customWords?.has(lemma)),
       );
@@ -455,6 +507,8 @@ export function explodeTextToChips(
     broadMode: boolean;
     customWords?: Set<string>;
     customPhrases?: Map<string, string>;
+    ignoredWords?: Set<string>;
+    ignoredPhrases?: Set<string>;
   },
 ): ExplodeResult {
   const cleanedText = sanitizeSelectionText(rawText);
@@ -571,20 +625,24 @@ export function explodeTextToChips(
     if (options.broadMode ? !validBroadToken : !validStrictToken) continue;
 
     const lemma = resolveLemma(dict, tk.lower);
-    const isCustom = Boolean(
-      options.customWords?.has(tk.lower) || (lemma && options.customWords?.has(lemma)),
+    const isIgnored = Boolean(
+      options.ignoredWords?.has(tk.lower) || (lemma && options.ignoredWords?.has(lemma)),
     );
+    const isCustom =
+      !isIgnored &&
+      Boolean(options.customWords?.has(tk.lower) || (lemma && options.customWords?.has(lemma)));
     const hasDict = isCustom || Boolean(lemma || findDerivationalRoot(dict, tk.lower));
     if (!options.broadMode && !hasDict) continue;
 
     const isCommon = !isCustom && COMMON_FUNCTION_WORDS.has(tk.lower);
     const isTarget =
-      isCustom ||
-      (Boolean(lemma) &&
-        !isCommon &&
-        !options.knownWords.has(lemma as string) &&
-        !options.knownWords.has(tk.lower) &&
-        matchesSelectedTags(dict, lemma as string, options.selectedTags));
+      !isIgnored &&
+      (isCustom ||
+        (Boolean(lemma) &&
+          !isCommon &&
+          !options.knownWords.has(lemma as string) &&
+          !options.knownWords.has(tk.lower) &&
+          matchesSelectedTags(dict, lemma as string, options.selectedTags)));
 
     wordChips.push({
       start: tk.start,

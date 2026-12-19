@@ -23,7 +23,12 @@ export interface RubyBatchItem {
 }
 
 export type RuntimeRequest =
-  | { type: 'ANALYZE_TEXTS'; texts: string[]; hostname?: string }
+  | {
+      type: 'ANALYZE_TEXTS';
+      texts: string[];
+      contexts?: Array<{ before: string; after: string }>;
+      hostname?: string;
+    }
   | { type: 'EXPLODE_SELECTION'; text: string; hostname?: string }
   | { type: 'LOOKUP_RUBY_BATCH'; domain: DomainId; hostname?: string; items: RubyBatchItem[] }
   | { type: 'LOOKUP_BING_WEB'; word: string }

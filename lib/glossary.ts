@@ -110,6 +110,11 @@ export interface GlossaryLookupMatch {
   glossaryName: string;
   entry: GlossaryEntry;
   senses: SenseItem[];
+  isProperNoun?: boolean;
+}
+
+export function isProperNounEntry(entry: GlossaryEntry): boolean {
+  return Boolean(entry.ignore || entry.senses.length === 0);
 }
 
 function buildGlossarySenses(
@@ -178,7 +183,8 @@ export function glossaryHasMultiPosMatch(
     const entryMap = getGlossaryEntryMap(glossary);
     for (const candidate of normalized) {
       const entry = entryMap.get(candidate);
-      if (entry && entry.senses.length > 0) {
+      if (entry) {
+        if (isProperNounEntry(entry)) return false;
         const distinctPos = new Set(
           entry.senses
             .map((s) => {
@@ -210,7 +216,16 @@ export function lookupGlossaryMatch(
     const entryMap = getGlossaryEntryMap(glossary);
     for (const candidate of normalized) {
       const entry = entryMap.get(candidate);
-      if (entry && entry.senses.length > 0) {
+      if (entry) {
+        if (isProperNounEntry(entry)) {
+          return {
+            glossaryId: glossary.id,
+            glossaryName: glossary.name,
+            entry,
+            senses: [],
+            isProperNoun: true,
+          };
+        }
         const senses = buildGlossarySenses(entry, glossary.name, detectedPos);
         if (senses.length > 0) {
           return {
@@ -229,6 +244,8 @@ export function lookupGlossaryMatch(
 export interface ActiveGlossaryTermSets {
   words: Set<string>;
   phrases: Map<string, string>;
+  ignoredWords: Set<string>;
+  ignoredPhrases: Set<string>;
 }
 
 export function collectActiveGlossaryTerms(
@@ -237,24 +254,40 @@ export function collectActiveGlossaryTerms(
 ): ActiveGlossaryTermSets {
   const words = new Set<string>();
   const phrases = new Map<string, string>();
+  const ignoredWords = new Set<string>();
+  const ignoredPhrases = new Set<string>();
+  const decidedWords = new Set<string>();
+  const decidedPhrases = new Set<string>();
   const active = getOrderedActiveGlossaries(glossaries, hostname);
 
   for (const glossary of active) {
     for (const entry of glossary.entries) {
       const clean = normalizeGlossaryTerm(entry.term);
-      if (!clean || entry.senses.length === 0) continue;
+      if (!clean) continue;
       const lower = clean.toLowerCase();
+      const proper = isProperNounEntry(entry);
+
       if (lower.includes(' ')) {
-        if (!phrases.has(lower)) {
+        if (decidedPhrases.has(lower)) continue;
+        decidedPhrases.add(lower);
+        if (proper) {
+          ignoredPhrases.add(lower);
+        } else {
           phrases.set(lower, clean);
         }
       } else {
-        words.add(lower);
+        if (decidedWords.has(lower)) continue;
+        decidedWords.add(lower);
+        if (proper) {
+          ignoredWords.add(lower);
+        } else {
+          words.add(lower);
+        }
       }
     }
   }
 
-  return { words, phrases };
+  return { words, phrases, ignoredWords, ignoredPhrases };
 }
 
 function mergeEntries(rawList: GlossaryEntry[]): GlossaryEntry[] {
@@ -269,12 +302,15 @@ function mergeEntries(rawList: GlossaryEntry[]): GlossaryEntry[] {
         meaning: s.meaning.trim(),
       }))
       .filter((s) => s.meaning.length > 0);
-    if (validSenses.length === 0) continue;
+    const isProper = Boolean(item.ignore || validSenses.length === 0);
 
     const existing = byKey.get(key);
     if (!existing) {
-      byKey.set(key, { term: cleanTerm, senses: validSenses });
-    } else {
+      byKey.set(key, isProper ? { term: cleanTerm, senses: [], ignore: true } : { term: cleanTerm, senses: validSenses });
+    } else if (!isProper) {
+      if (existing.ignore) {
+        existing.ignore = false;
+      }
       for (const sense of validSenses) {
         const dup = existing.senses.some(
           (e) => (e.pos ?? '') === (sense.pos ?? '') && e.meaning === sense.meaning,
@@ -294,6 +330,10 @@ function parseJsonItem(item: unknown): GlossaryEntry | null {
   const rawTerm = obj.term ?? obj.word ?? obj.phrase ?? obj.key ?? obj.en;
   if (typeof rawTerm !== 'string' || !rawTerm.trim()) return null;
 
+  if (obj.ignore === true) {
+    return { term: rawTerm.trim(), senses: [], ignore: true };
+  }
+
   const senses: GlossarySense[] = [];
   if (Array.isArray(obj.senses)) {
     for (const s of obj.senses) {
@@ -308,11 +348,16 @@ function parseJsonItem(item: unknown): GlossaryEntry | null {
         }
       }
     }
+    if (senses.length === 0) {
+      return { term: rawTerm.trim(), senses: [], ignore: true };
+    }
   } else {
     const meaning = obj.meaning ?? obj.translation ?? obj.zh ?? obj.cn ?? obj.def;
     const pos = typeof obj.pos === 'string' ? obj.pos : undefined;
     if (typeof meaning === 'string' && meaning.trim()) {
       senses.push({ pos, meaning: meaning.trim() });
+    } else if (meaning === '' || meaning === null) {
+      return { term: rawTerm.trim(), senses: [], ignore: true };
     }
   }
 
@@ -382,9 +427,15 @@ export function parseGlossaryText(rawText: string): GlossaryEntry[] {
 
         for (const [key, val] of Object.entries(obj)) {
           if (!key.trim()) continue;
-          if (typeof val === 'string' && val.trim()) {
+          if (val === '' || val === null) {
+            collected.push({ term: key.trim(), senses: [], ignore: true });
+          } else if (typeof val === 'string' && val.trim()) {
             collected.push({ term: key.trim(), senses: [{ meaning: val.trim() }] });
           } else if (Array.isArray(val)) {
+            if (val.length === 0) {
+              collected.push({ term: key.trim(), senses: [], ignore: true });
+              continue;
+            }
             const senses: GlossarySense[] = [];
             for (const s of val) {
               if (typeof s === 'string' && s.trim()) {
@@ -403,10 +454,16 @@ export function parseGlossaryText(rawText: string): GlossaryEntry[] {
             }
           } else if (val && typeof val === 'object') {
             const vo = val as Record<string, unknown>;
+            if (vo.ignore === true) {
+              collected.push({ term: key.trim(), senses: [], ignore: true });
+              continue;
+            }
             const meaning = vo.meaning ?? vo.translation ?? vo.zh ?? vo.cn;
             const pos = typeof vo.pos === 'string' ? vo.pos : undefined;
             if (typeof meaning === 'string' && meaning.trim()) {
               collected.push({ term: key.trim(), senses: [{ pos, meaning: meaning.trim() }] });
+            } else if (meaning === '' || meaning === null) {
+              collected.push({ term: key.trim(), senses: [], ignore: true });
             }
           }
         }
@@ -444,12 +501,20 @@ export function parseGlossaryText(rawText: string): GlossaryEntry[] {
       }
     }
 
-    const meaning = cols.slice(1).join(', ');
-    if (first && meaning) {
-      collected.push({
-        term: first,
-        senses: [{ meaning }],
-      });
+    const meaning = cols.slice(1).join(', ').trim();
+    if (first) {
+      if (meaning) {
+        collected.push({
+          term: first,
+          senses: [{ meaning }],
+        });
+      } else {
+        collected.push({
+          term: first,
+          senses: [],
+          ignore: true,
+        });
+      }
     }
   }
 
@@ -475,6 +540,10 @@ function escapeCsvField(value: string): string {
 export function serializeGlossaryToCsv(glossary: CustomGlossary): string {
   const rows = ['term,pos,meaning'];
   for (const entry of glossary.entries) {
+    if (isProperNounEntry(entry)) {
+      rows.push([escapeCsvField(entry.term), '', ''].join(','));
+      continue;
+    }
     for (const sense of entry.senses) {
       rows.push(
         [
@@ -502,7 +571,7 @@ export function upsertLocalGlossaryEntry(
   const cleanMeaning = params.meaning.trim();
   const cleanPos = normalizeGlossaryPos(params.pos) || undefined;
   const cleanHost = params.hostname ? normalizeGlossaryHost(params.hostname) : '';
-  if (!cleanTerm || !cleanMeaning) return glossaries;
+  if (!cleanTerm) return glossaries;
 
   const next = glossaries.map((g) => ({
     ...g,
@@ -556,12 +625,28 @@ export function upsertLocalGlossaryEntry(
   const existing = target.entries.find(
     (e) => normalizeGlossaryTerm(e.term).toLowerCase() === lower,
   );
+
+  if (!cleanMeaning) {
+    if (!existing) {
+      target.entries.unshift({
+        term: cleanTerm,
+        senses: [],
+        ignore: true,
+      });
+    } else {
+      existing.senses = [];
+      existing.ignore = true;
+    }
+    return next;
+  }
+
   if (!existing) {
     target.entries.unshift({
       term: cleanTerm,
       senses: [{ pos: cleanPos, meaning: cleanMeaning }],
     });
   } else {
+    existing.ignore = false;
     const samePosIdx = existing.senses.findIndex((s) => (s.pos ?? '') === (cleanPos ?? ''));
     if (samePosIdx >= 0) {
       existing.senses.splice(samePosIdx, 1);

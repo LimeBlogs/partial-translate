@@ -39,6 +39,7 @@ export interface UserSettings {
   posEngine: PosEngine;
   cardAnimation: CardAnimationStyle;
   cardTrigger: CardTriggerMode;
+  strictHoverOnly: boolean;
   selectedTags: ExamTag[];
   blacklist: string[];
   knownWords: string[];
@@ -97,6 +98,7 @@ export interface GlossarySense {
 export interface GlossaryEntry {
   term: string;
   senses: GlossarySense[];
+  ignore?: boolean;
 }
 
 export type GlossaryKind = 'local' | 'remote';
@@ -249,6 +251,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   posEngine: 'perceptron',
   cardAnimation: 'fade',
   cardTrigger: 'hover',
+  strictHoverOnly: false,
   selectedTags: ['cet6', 'ky', 'toefl', 'ielts', 'gre', 'adv'],
   blacklist: [],
   knownWords: [],

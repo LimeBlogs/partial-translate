@@ -513,6 +513,10 @@ export default defineContentScript({
 
     function renderOverlay(): void {
       if (!reactRoot) return;
+      const hostRect = shadowHost?.getBoundingClientRect();
+      const hostOffset = hostRect
+        ? { x: hostRect.left, y: hostRect.top }
+        : { x: 0, y: 0 };
       reactRoot.render(
         <>
           <HoverCard
@@ -520,9 +524,11 @@ export default defineContentScript({
             loading={cardLoading}
             cardKey={cardOpenSeq}
             anchor={cardAnchor}
+            hostOffset={hostOffset}
             result={cardResult}
             themeVars={currentThemeVars}
             animationStyle={settings?.cardAnimation ?? 'fade'}
+            strictHoverOnly={Boolean(settings?.strictHoverOnly && settings.cardTrigger !== 'click')}
             onMouseEnter={() => {
               if (hideTimer !== null) {
                 window.clearTimeout(hideTimer);
@@ -555,6 +561,10 @@ export default defineContentScript({
                 scope: payload.scope,
                 hostname: window.location.hostname,
               });
+              if (!payload.meaning.trim()) {
+                hideHoverCardNow();
+                return;
+              }
               if (activeSpan && activeSpan.isConnected) {
                 hoverResultCache.delete(activeSpan);
                 rubyGlossMap.delete(activeSpan);
@@ -652,6 +662,10 @@ export default defineContentScript({
 
     async function openCardForSpan(span: HTMLElement, replayMotion = true): Promise<void> {
       if (isPointerDown || bigBang.mode !== 'idle' || hasActiveSelection()) return;
+      if (!span.isConnected) return;
+      const rect = span.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return;
+
       ensureOverlay();
       if (replayMotion) {
         cardOpenSeq += 1;
@@ -660,7 +674,6 @@ export default defineContentScript({
       const word = span.dataset.ptWord ?? span.textContent ?? '';
       const lemma = span.dataset.ptLemma ?? word.toLowerCase();
 
-      const rect = span.getBoundingClientRect();
       cardAnchor = {
         left: rect.left,
         top: rect.top,
@@ -776,13 +789,21 @@ export default defineContentScript({
       const span = getClosestMarkSpan(event.target);
       if (!span) return;
       const related = event.relatedTarget as Node | null;
-      if (related && (span.contains(related) || shadowHost?.contains(related))) {
+      const strictOnly = Boolean(settings?.strictHoverOnly && settings.cardTrigger !== 'click');
+      if (related && span.contains(related)) {
+        return;
+      }
+      if (!strictOnly && related && shadowHost?.contains(related)) {
         return;
       }
       if (hoveredSpan === span) {
         hoveredSpan = null;
       }
       if (settings?.cardTrigger === 'click') return;
+      if (strictOnly) {
+        hideHoverCardNow();
+        return;
+      }
       scheduleHide();
     }
 
@@ -887,25 +908,72 @@ export default defineContentScript({
     }
 
     function handleScroll(): void {
-      if (cardVisible && activeSpan && activeSpan.isConnected) {
-        const rect = activeSpan.getBoundingClientRect();
-        cardAnchor = {
-          left: rect.left,
-          top: rect.top,
-          bottom: rect.bottom,
-          width: rect.width,
-          height: rect.height,
-        };
-        renderOverlay();
+      if (!cardVisible || !activeSpan) return;
+      if (!activeSpan.isConnected) {
+        hideHoverCardNow();
+        return;
       }
+      const rect = activeSpan.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) {
+        hideHoverCardNow();
+        return;
+      }
+      cardAnchor = {
+        left: rect.left,
+        top: rect.top,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height,
+      };
+      renderOverlay();
+    }
+
+    function isOwnHighlightNode(node: Node): boolean {
+      if (node === shadowHost) return true;
+      if (node.nodeType !== Node.ELEMENT_NODE) return false;
+      const el = node as HTMLElement;
+      return (
+        el.classList.contains('pt-word-mark') ||
+        el.classList.contains('pt-phrase-mark') ||
+        el.classList.contains('pt-ruby-slot')
+      );
+    }
+
+    function nodeContainsOwnMark(node: Node): boolean {
+      if (isOwnHighlightNode(node)) return true;
+      if (node.nodeType !== Node.ELEMENT_NODE) return false;
+      return Boolean((node as Element).querySelector('span.pt-word-mark, span.pt-phrase-mark'));
     }
 
     function startObserver(): void {
       if (observer) return;
       observer = new MutationObserver((mutations) => {
+        if (highlighter.isMutatingDom()) return;
+
         for (const mutation of mutations) {
+          let removedOurMark = false;
+          for (const removed of mutation.removedNodes) {
+            if (nodeContainsOwnMark(removed)) {
+              removedOurMark = true;
+              break;
+            }
+          }
+
+          if (removedOurMark && mutation.target.isConnected && mutation.addedNodes.length > 0) {
+            highlighter.protectContainer(mutation.target);
+            if (activeSpan && !activeSpan.isConnected) {
+              hideHoverCardNow();
+            }
+            continue;
+          }
+
+          if (highlighter.isInsideProtectedContainer(mutation.target)) {
+            continue;
+          }
+
           for (const node of mutation.addedNodes) {
-            if (node === shadowHost) continue;
+            if (isOwnHighlightNode(node)) continue;
+            if (highlighter.isInsideProtectedContainer(node)) continue;
             pendingNodes.add(node);
           }
         }
@@ -914,8 +982,11 @@ export default defineContentScript({
           window.clearTimeout(mutationTimer);
         }
         mutationTimer = window.setTimeout(() => {
-          const roots = Array.from(pendingNodes);
+          const roots = Array.from(pendingNodes).filter(
+            (n) => n.isConnected && !highlighter.isInsideProtectedContainer(n),
+          );
           pendingNodes.clear();
+          if (roots.length === 0) return;
           void highlighter.highlightRoots(roots).then(() => {
             if (settings?.rubyMode) {
               observeAllMarksForRuby();

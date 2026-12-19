@@ -588,6 +588,49 @@ function isSkippableElement(el: Element | null): boolean {
   return Boolean(el.closest(SKIP_SELECTOR));
 }
 
+function getSurroundingTextInBlock(
+  textNode: Text,
+  maxChars = 48,
+): { before: string; after: string } {
+  let block: HTMLElement | null = textNode.parentElement;
+  while (block && !BLOCK_TAGS.has(block.tagName) && block !== document.body) {
+    block = block.parentElement;
+  }
+  const root = block ?? textNode.parentElement;
+  if (!root) return { before: '', after: '' };
+
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  walker.currentNode = textNode;
+  let before = '';
+  while (before.length < maxChars) {
+    const prev = walker.previousNode();
+    if (!prev) break;
+    const val = prev.nodeValue ?? '';
+    if (!val) continue;
+    before = val + before;
+    if (/[.!?;:\n\r。！？；]/.test(val)) break;
+  }
+  if (before.length > maxChars) {
+    before = before.slice(before.length - maxChars);
+  }
+
+  walker.currentNode = textNode;
+  let after = '';
+  while (after.length < maxChars) {
+    const next = walker.nextNode();
+    if (!next) break;
+    const val = next.nodeValue ?? '';
+    if (!val) continue;
+    after += val;
+    if (/[.!?;:\n\r。！？；]/.test(val)) break;
+  }
+  if (after.length > maxChars) {
+    after = after.slice(0, maxChars);
+  }
+
+  return { before, after };
+}
+
 function collectTextNodes(root: Node): Text[] {
   const nodes: Text[] = [];
   if (root.nodeType === Node.TEXT_NODE) {
@@ -630,8 +673,27 @@ function collectTextNodes(root: Node): Text[] {
 
 export class PageHighlighter {
   private processedNodes = new WeakSet<Text>();
+  private protectedContainers = new WeakSet<Node>();
+  private mutatingDom = false;
   private highlightedCount = 0;
   private phraseCount = 0;
+
+  isMutatingDom(): boolean {
+    return this.mutatingDom;
+  }
+
+  protectContainer(node: Node): void {
+    this.protectedContainers.add(node);
+  }
+
+  isInsideProtectedContainer(node: Node | null): boolean {
+    let cur: Node | null = node;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      if (this.protectedContainers.has(cur)) return true;
+      cur = cur.parentNode;
+    }
+    return false;
+  }
 
   getCount(): number {
     return this.highlightedCount;
@@ -644,9 +706,9 @@ export class PageHighlighter {
   async highlightRoots(roots: Node[]): Promise<number> {
     const textNodes: Text[] = [];
     for (const root of roots) {
-      if (!root.isConnected) continue;
+      if (!root.isConnected || this.isInsideProtectedContainer(root)) continue;
       for (const node of collectTextNodes(root)) {
-        if (!this.processedNodes.has(node)) {
+        if (!this.processedNodes.has(node) && !this.isInsideProtectedContainer(node)) {
           textNodes.push(node);
         }
       }
@@ -658,10 +720,12 @@ export class PageHighlighter {
     for (let offset = 0; offset < textNodes.length; offset += batchSize) {
       const batchNodes = textNodes.slice(offset, offset + batchSize);
       const texts = batchNodes.map((n) => n.nodeValue ?? '');
+      const contexts = batchNodes.map((n) => getSurroundingTextInBlock(n));
 
       const res = (await browser.runtime.sendMessage({
         type: 'ANALYZE_TEXTS',
         texts,
+        contexts,
         hostname: window.location.hostname,
       })) as AnalyzeTextsResponse | undefined;
 
@@ -708,7 +772,14 @@ export class PageHighlighter {
           if (lastIndex < text.length) {
             fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
           }
-          node.parentNode?.replaceChild(fragment, node);
+          if (!this.isInsideProtectedContainer(node)) {
+            this.mutatingDom = true;
+            try {
+              node.parentNode?.replaceChild(fragment, node);
+            } finally {
+              this.mutatingDom = false;
+            }
+          }
         }
       }
     }
@@ -721,13 +792,18 @@ export class PageHighlighter {
     const spans = document.querySelectorAll<HTMLSpanElement>(
       `span.pt-word-mark[data-pt-lemma="${CSS.escape(lower)}"]`,
     );
-    for (const span of spans) {
-      const parent = span.parentNode;
-      if (!parent) continue;
-      span.querySelector(':scope > span.pt-ruby-slot')?.remove();
-      parent.replaceChild(document.createTextNode(span.textContent ?? ''), span);
-      parent.normalize();
-      this.highlightedCount = Math.max(0, this.highlightedCount - 1);
+    this.mutatingDom = true;
+    try {
+      for (const span of spans) {
+        const parent = span.parentNode;
+        if (!parent) continue;
+        span.querySelector(':scope > span.pt-ruby-slot')?.remove();
+        parent.replaceChild(document.createTextNode(span.textContent ?? ''), span);
+        parent.normalize();
+        this.highlightedCount = Math.max(0, this.highlightedCount - 1);
+      }
+    } finally {
+      this.mutatingDom = false;
     }
   }
 
@@ -736,30 +812,41 @@ export class PageHighlighter {
     const spans = document.querySelectorAll<HTMLSpanElement>(
       `span.pt-phrase-mark[data-pt-phrase="${CSS.escape(lower)}"]`,
     );
-    for (const span of spans) {
-      const parent = span.parentNode;
-      if (!parent) continue;
-      span.querySelector(':scope > span.pt-ruby-slot')?.remove();
-      parent.replaceChild(document.createTextNode(span.textContent ?? ''), span);
-      parent.normalize();
-      this.phraseCount = Math.max(0, this.phraseCount - 1);
+    this.mutatingDom = true;
+    try {
+      for (const span of spans) {
+        const parent = span.parentNode;
+        if (!parent) continue;
+        span.querySelector(':scope > span.pt-ruby-slot')?.remove();
+        parent.replaceChild(document.createTextNode(span.textContent ?? ''), span);
+        parent.normalize();
+        this.phraseCount = Math.max(0, this.phraseCount - 1);
+      }
+    } finally {
+      this.mutatingDom = false;
     }
   }
 
   clearAll(): void {
-    clearAllInlineRubies();
-    const spans = document.querySelectorAll<HTMLSpanElement>(
-      'span.pt-word-mark, span.pt-phrase-mark',
-    );
-    for (const span of spans) {
-      const parent = span.parentNode;
-      if (!parent) continue;
-      parent.replaceChild(document.createTextNode(span.textContent ?? ''), span);
-      parent.normalize();
+    this.mutatingDom = true;
+    try {
+      clearAllInlineRubies();
+      const spans = document.querySelectorAll<HTMLSpanElement>(
+        'span.pt-word-mark, span.pt-phrase-mark',
+      );
+      for (const span of spans) {
+        const parent = span.parentNode;
+        if (!parent) continue;
+        parent.replaceChild(document.createTextNode(span.textContent ?? ''), span);
+        parent.normalize();
+      }
+    } finally {
+      this.mutatingDom = false;
     }
     this.highlightedCount = 0;
     this.phraseCount = 0;
     this.processedNodes = new WeakSet<Text>();
+    this.protectedContainers = new WeakSet<Node>();
   }
 }
 

@@ -1,0 +1,1577 @@
+{
+  "name": "AI相关",
+  "scope": "global",
+  "domains": [],
+  "entries": [
+    {
+      "term": "AI",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "人工智能"
+        }
+      ]
+    },
+    {
+      "term": "AGI",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "通用人工智能"
+        }
+      ]
+    },
+    {
+      "term": "ASI",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "超级人工智能"
+        }
+      ]
+    },
+    {
+      "term": "LLM",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "大语言模型"
+        }
+      ]
+    },
+    {
+      "term": "Large Language Model",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "大语言模型"
+        }
+      ]
+    },
+    {
+      "term": "SLM",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "小语言模型"
+        }
+      ]
+    },
+    {
+      "term": "VLM",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "视觉语言模型"
+        }
+      ]
+    },
+    {
+      "term": "MLLM",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "多模态大语言模型"
+        }
+      ]
+    },
+    {
+      "term": "Foundation Model",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "基础模型"
+        }
+      ]
+    },
+    {
+      "term": "Frontier Model",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "前沿大模型"
+        }
+      ]
+    },
+    {
+      "term": "Reasoning Model",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "推理模型"
+        }
+      ]
+    },
+    {
+      "term": "World Model",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "世界模型"
+        }
+      ]
+    },
+    {
+      "term": "Multimodal",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "多模态的"
+        }
+      ]
+    },
+    {
+      "term": "Generative AI",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "生成式人工智能"
+        }
+      ]
+    },
+    {
+      "term": "GenAI",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "生成式人工智能"
+        }
+      ]
+    },
+    {
+      "term": "Transformer",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "Transformer 架构"
+        }
+      ]
+    },
+    {
+      "term": "MoE",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "混合专家架构"
+        }
+      ]
+    },
+    {
+      "term": "Mixture of Experts",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "混合专家架构"
+        }
+      ]
+    },
+    {
+      "term": "Attention",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "注意力机制"
+        }
+      ]
+    },
+    {
+      "term": "Self-Attention",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "自注意力机制"
+        }
+      ]
+    },
+    {
+      "term": "Cross-Attention",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "交叉注意力机制"
+        }
+      ]
+    },
+    {
+      "term": "FlashAttention",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "高速显存优化注意力算法"
+        }
+      ]
+    },
+    {
+      "term": "KV Cache",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "键值缓存"
+        }
+      ]
+    },
+    {
+      "term": "RoPE",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "旋转位置编码"
+        }
+      ]
+    },
+    {
+      "term": "SSM",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "状态空间模型"
+        }
+      ]
+    },
+    {
+      "term": "Diffusion",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "扩散模型"
+        }
+      ]
+    },
+    {
+      "term": "Diffusion Model",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "扩散生成模型"
+        }
+      ]
+    },
+    {
+      "term": "Autoregressive",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "自回归的"
+        }
+      ]
+    },
+    {
+      "term": "Encoder",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "编码器"
+        }
+      ]
+    },
+    {
+      "term": "Decoder",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "解码器"
+        }
+      ]
+    },
+    {
+      "term": "Token",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "词元，模型处理文本的最小单位"
+        }
+      ]
+    },
+    {
+      "term": "Tokenizer",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "分词器"
+        }
+      ]
+    },
+    {
+      "term": "Tokenization",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "分词，词元化"
+        }
+      ]
+    },
+    {
+      "term": "Embedding",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "向量嵌入，语义向量表示"
+        }
+      ]
+    },
+    {
+      "term": "Context Window",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "上下文窗口"
+        }
+      ]
+    },
+    {
+      "term": "Context Length",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "上下文长度"
+        }
+      ]
+    },
+    {
+      "term": "Context Engineering",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "上下文工程"
+        }
+      ]
+    },
+    {
+      "term": "Agent",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "智能体"
+        }
+      ]
+    },
+    {
+      "term": "Agentic",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "智能体化的，具备自主行动能力的"
+        }
+      ]
+    },
+    {
+      "term": "Multi-Agent",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "多智能体的"
+        }
+      ]
+    },
+    {
+      "term": "Subagent",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "子智能体"
+        }
+      ]
+    },
+    {
+      "term": "Orchestrator",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "编排器，总控调度智能体"
+        }
+      ]
+    },
+    {
+      "term": "Orchestration",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "智能体编排与调度"
+        }
+      ]
+    },
+    {
+      "term": "Swarm",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "多智能体集群协作"
+        }
+      ]
+    },
+    {
+      "term": "MCP",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型上下文协议"
+        }
+      ]
+    },
+    {
+      "term": "Model Context Protocol",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型上下文协议"
+        }
+      ]
+    },
+    {
+      "term": "A2A",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "智能体间通信协议"
+        }
+      ]
+    },
+    {
+      "term": "Tool Use",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "工具使用"
+        }
+      ]
+    },
+    {
+      "term": "Tool Calling",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "工具调用"
+        }
+      ]
+    },
+    {
+      "term": "Function Calling",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "函数调用"
+        }
+      ]
+    },
+    {
+      "term": "Skill",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "技能包，可复用的智能体能力模块"
+        }
+      ]
+    },
+    {
+      "term": "Workflow",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "工作流"
+        }
+      ]
+    },
+    {
+      "term": "Harness",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "智能体运行框架与评测外框"
+        }
+      ]
+    },
+    {
+      "term": "Sandbox",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "安全沙箱执行环境"
+        }
+      ]
+    },
+    {
+      "term": "Computer Use",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "电脑操作能力，AI 直接操控桌面界面"
+        }
+      ]
+    },
+    {
+      "term": "Browser Use",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "浏览器操作能力"
+        }
+      ]
+    },
+    {
+      "term": "Coding Agent",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "编程智能体"
+        }
+      ]
+    },
+    {
+      "term": "Copilot",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "AI 副驾驶助手"
+        }
+      ]
+    },
+    {
+      "term": "Deep Research",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "深度研究模式，多轮检索与综合报告"
+        }
+      ]
+    },
+    {
+      "term": "Vibe Coding",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "氛围编程，用自然语言驱动 AI 写代码"
+        }
+      ]
+    },
+    {
+      "term": "Memory",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "智能体记忆系统"
+        }
+      ]
+    },
+    {
+      "term": "Long-Term Memory",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "长期记忆"
+        }
+      ]
+    },
+    {
+      "term": "Working Memory",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "工作记忆"
+        }
+      ]
+    },
+    {
+      "term": "Planning",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "任务规划"
+        }
+      ]
+    },
+    {
+      "term": "Reflection",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "自我反思与纠错"
+        }
+      ]
+    },
+    {
+      "term": "ReAct",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "推理与行动交替范式"
+        }
+      ]
+    },
+    {
+      "term": "Guardrail",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "安全护栏，输入输出约束机制"
+        }
+      ]
+    },
+    {
+      "term": "HITL",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "人机协同，人工介入确认"
+        }
+      ]
+    },
+    {
+      "term": "Human-in-the-Loop",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "人机协同，关键步骤人工介入"
+        }
+      ]
+    },
+    {
+      "term": "Prompt",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "提示词"
+        },
+        {
+          "pos": "v.",
+          "meaning": "用提示词引导模型"
+        }
+      ]
+    },
+    {
+      "term": "System Prompt",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "系统提示词"
+        }
+      ]
+    },
+    {
+      "term": "Prompt Engineering",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "提示词工程"
+        }
+      ]
+    },
+    {
+      "term": "Zero-Shot",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "零样本的，不给示例直接推理"
+        }
+      ]
+    },
+    {
+      "term": "Few-Shot",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "少样本的，给少量示例引导"
+        }
+      ]
+    },
+    {
+      "term": "In-Context Learning",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "上下文学习"
+        }
+      ]
+    },
+    {
+      "term": "ICL",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "上下文学习"
+        }
+      ]
+    },
+    {
+      "term": "CoT",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "思维链"
+        }
+      ]
+    },
+    {
+      "term": "Chain of Thought",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "思维链，分步推理过程"
+        }
+      ]
+    },
+    {
+      "term": "Chain-of-Thought",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "思维链"
+        }
+      ]
+    },
+    {
+      "term": "Tree of Thoughts",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "思维树，多分支探索推理"
+        }
+      ]
+    },
+    {
+      "term": "Structured Output",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "结构化输出"
+        }
+      ]
+    },
+    {
+      "term": "JSON Mode",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "JSON 强制输出模式"
+        }
+      ]
+    },
+    {
+      "term": "Temperature",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "采样温度，控制输出随机性"
+        }
+      ]
+    },
+    {
+      "term": "Top-p",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "核采样阈值"
+        }
+      ]
+    },
+    {
+      "term": "Top-k",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "前 K 候选采样"
+        }
+      ]
+    },
+    {
+      "term": "Logits",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "未归一化预测分数"
+        }
+      ]
+    },
+    {
+      "term": "Perplexity",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "困惑度，衡量语言模型预测不确定性"
+        }
+      ]
+    },
+    {
+      "term": "RAG",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "检索增强生成"
+        }
+      ]
+    },
+    {
+      "term": "GraphRAG",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "图谱检索增强生成"
+        }
+      ]
+    },
+    {
+      "term": "Vector Database",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "向量数据库"
+        }
+      ]
+    },
+    {
+      "term": "Semantic Search",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "语义检索"
+        }
+      ]
+    },
+    {
+      "term": "Hybrid Search",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "混合检索，关键词加向量检索"
+        }
+      ]
+    },
+    {
+      "term": "Chunking",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "文档切块"
+        }
+      ]
+    },
+    {
+      "term": "Reranker",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "重排模型"
+        }
+      ]
+    },
+    {
+      "term": "Retrieval",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "信息检索"
+        }
+      ]
+    },
+    {
+      "term": "Grounding",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "事实锚定，把回答绑定到真实依据"
+        }
+      ]
+    },
+    {
+      "term": "Knowledge Graph",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "知识图谱"
+        }
+      ]
+    },
+    {
+      "term": "Pre-training",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "预训练"
+        }
+      ]
+    },
+    {
+      "term": "Pretraining",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "预训练"
+        }
+      ]
+    },
+    {
+      "term": "Post-training",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "后训练，对齐与能力强化阶段"
+        }
+      ]
+    },
+    {
+      "term": "Fine-tuning",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "微调"
+        }
+      ]
+    },
+    {
+      "term": "Finetuning",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "微调"
+        }
+      ]
+    },
+    {
+      "term": "SFT",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "监督微调"
+        }
+      ]
+    },
+    {
+      "term": "RL",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "强化学习"
+        }
+      ]
+    },
+    {
+      "term": "RLHF",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "基于人类反馈的强化学习"
+        }
+      ]
+    },
+    {
+      "term": "RLAIF",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "基于 AI 反馈的强化学习"
+        }
+      ]
+    },
+    {
+      "term": "RLVR",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "基于可验证奖励的强化学习"
+        }
+      ]
+    },
+    {
+      "term": "DPO",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "直接偏好优化"
+        }
+      ]
+    },
+    {
+      "term": "GRPO",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "组相对策略优化"
+        }
+      ]
+    },
+    {
+      "term": "Reward Model",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "奖励模型"
+        }
+      ]
+    },
+    {
+      "term": "Reward Hacking",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "奖励钻空子，模型投机刷高分"
+        }
+      ]
+    },
+    {
+      "term": "Alignment",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型对齐，使行为符合人类意图"
+        }
+      ]
+    },
+    {
+      "term": "Distillation",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型蒸馏，用大模型教小模型"
+        }
+      ]
+    },
+    {
+      "term": "Synthetic Data",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "合成数据"
+        }
+      ]
+    },
+    {
+      "term": "LoRA",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "低秩适配微调"
+        }
+      ]
+    },
+    {
+      "term": "QLoRA",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "量化低秩适配微调"
+        }
+      ]
+    },
+    {
+      "term": "PEFT",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "参数高效微调"
+        }
+      ]
+    },
+    {
+      "term": "Scaling Law",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "缩放定律"
+        }
+      ]
+    },
+    {
+      "term": "Test-Time Compute",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "测试时计算，推理阶段多花算力思考"
+        }
+      ]
+    },
+    {
+      "term": "Inference-Time Scaling",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "推理时算力扩展"
+        }
+      ]
+    },
+    {
+      "term": "Emergence",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "能力涌现"
+        }
+      ]
+    },
+    {
+      "term": "Catastrophic Forgetting",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "灾难性遗忘"
+        }
+      ]
+    },
+    {
+      "term": "Overfitting",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "过拟合"
+        }
+      ]
+    },
+    {
+      "term": "Generalization",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "泛化能力"
+        }
+      ]
+    },
+    {
+      "term": "Inference",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型推理"
+        }
+      ]
+    },
+    {
+      "term": "Prefill",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "预填充阶段，一次性处理输入提示词"
+        }
+      ]
+    },
+    {
+      "term": "Decode",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "解码生成阶段，逐词元输出"
+        }
+      ]
+    },
+    {
+      "term": "TTFT",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "首词元延迟，开始吐字等待时间"
+        }
+      ]
+    },
+    {
+      "term": "TPOT",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "单词元生成耗时"
+        }
+      ]
+    },
+    {
+      "term": "Throughput",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "吞吐量，单位时间生成词元数"
+        }
+      ]
+    },
+    {
+      "term": "Latency",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "响应延迟"
+        }
+      ]
+    },
+    {
+      "term": "Quantization",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型量化，压缩权重精度提速省显存"
+        }
+      ]
+    },
+    {
+      "term": "Pruning",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型剪枝"
+        }
+      ]
+    },
+    {
+      "term": "Speculative Decoding",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "投机解码，小模型起草大模型校验提速"
+        }
+      ]
+    },
+    {
+      "term": "PagedAttention",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "分页注意力显存管理"
+        }
+      ]
+    },
+    {
+      "term": "Continuous Batching",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "连续批处理"
+        }
+      ]
+    },
+    {
+      "term": "Tensor Parallelism",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "张量并行"
+        }
+      ]
+    },
+    {
+      "term": "Pipeline Parallelism",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "流水线并行"
+        }
+      ]
+    },
+    {
+      "term": "Edge AI",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "端侧人工智能"
+        }
+      ]
+    },
+    {
+      "term": "On-Device AI",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "本地端侧 AI"
+        }
+      ]
+    },
+    {
+      "term": "Weights",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型权重"
+        }
+      ]
+    },
+    {
+      "term": "Open Weights",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "开放权重模型"
+        }
+      ]
+    },
+    {
+      "term": "Parameter",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型参数"
+        }
+      ]
+    },
+    {
+      "term": "Checkpoint",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "训练检查点，模型阶段性存档"
+        }
+      ]
+    },
+    {
+      "term": "Epoch",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "训练轮次"
+        }
+      ]
+    },
+    {
+      "term": "Gradient",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "梯度"
+        }
+      ]
+    },
+    {
+      "term": "Backpropagation",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "反向传播"
+        }
+      ]
+    },
+    {
+      "term": "Loss",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "损失值，衡量预测误差"
+        }
+      ]
+    },
+    {
+      "term": "Latent Space",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "潜在空间，隐空间"
+        }
+      ]
+    },
+    {
+      "term": "Corpus",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "语料库"
+        }
+      ]
+    },
+    {
+      "term": "Dataset",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "数据集"
+        }
+      ]
+    },
+    {
+      "term": "Benchmark",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "基准测试集"
+        }
+      ]
+    },
+    {
+      "term": "Eval",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型评测"
+        }
+      ]
+    },
+    {
+      "term": "Evaluation",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型评估"
+        }
+      ]
+    },
+    {
+      "term": "Hallucination",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型幻觉，一本正经胡说八道"
+        }
+      ]
+    },
+    {
+      "term": "Sycophancy",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "谄媚倾向，模型一味迎合用户观点"
+        }
+      ]
+    },
+    {
+      "term": "Jailbreak",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "越狱，绕过模型安全限制"
+        }
+      ]
+    },
+    {
+      "term": "Prompt Injection",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "提示词注入攻击"
+        }
+      ]
+    },
+    {
+      "term": "Red Teaming",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "红队测试，主动攻防找安全漏洞"
+        }
+      ]
+    },
+    {
+      "term": "Interpretability",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "可解释性"
+        }
+      ]
+    },
+    {
+      "term": "Mechanistic Interpretability",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "机制可解释性，拆解神经网络内部回路"
+        }
+      ]
+    },
+    {
+      "term": "Steering",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "表征引导，直接调节模型内部激活方向"
+        }
+      ]
+    },
+    {
+      "term": "ASR",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "自动语音识别"
+        }
+      ]
+    },
+    {
+      "term": "STT",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "语音转文字"
+        }
+      ]
+    },
+    {
+      "term": "TTS",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "文字转语音，语音合成"
+        }
+      ]
+    },
+    {
+      "term": "OCR",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "光学字符识别，图转文字"
+        }
+      ]
+    },
+    {
+      "term": "Inpainting",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "局部重绘"
+        }
+      ]
+    },
+    {
+      "term": "Outpainting",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "画面外扩补全"
+        }
+      ]
+    },
+    {
+      "term": "Upscaling",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "超分辨率放大"
+        }
+      ]
+    },
+    {
+      "term": "GPU",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "图形处理器，主流 AI 算力芯片"
+        }
+      ]
+    },
+    {
+      "term": "TPU",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "张量处理器，专用 AI 加速芯片"
+        }
+      ]
+    },
+    {
+      "term": "NPU",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "神经网络处理器，端侧 AI 芯片"
+        }
+      ]
+    },
+    {
+      "term": "VRAM",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "显存"
+        }
+      ]
+    },
+    {
+      "term": "FLOPs",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "浮点运算次数，算力衡量指标"
+        }
+      ]
+    }
+  ]
+}

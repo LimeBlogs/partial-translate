@@ -67,6 +67,10 @@ function hydrateSettings(raw: Partial<UserSettings> | undefined): UserSettings {
       raw?.cardTrigger === 'click'
         ? raw.cardTrigger
         : DEFAULT_SETTINGS.cardTrigger,
+    strictHoverOnly:
+      typeof raw?.strictHoverOnly === 'boolean'
+        ? raw.strictHoverOnly
+        : DEFAULT_SETTINGS.strictHoverOnly,
     hoverDelayMs:
       typeof raw?.hoverDelayMs === 'number' && Number.isFinite(raw.hoverDelayMs)
         ? Math.max(0, Math.min(1500, Math.round(raw.hoverDelayMs)))

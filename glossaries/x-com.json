@@ -1,0 +1,2141 @@
+{
+  "name": "X.com",
+  "scope": "domains",
+  "domains": [
+    "x.com",
+    "twitter.com"
+  ],
+  "entries": [
+    {
+      "term": "For you",
+      "senses": [
+        {
+          "meaning": "为你推荐"
+        }
+      ]
+    },
+    {
+      "term": "Following",
+      "senses": [
+        {
+          "meaning": "正在关注"
+        }
+      ]
+    },
+    {
+      "term": "Explore",
+      "senses": [
+        {
+          "meaning": "探索发现"
+        }
+      ]
+    },
+    {
+      "term": "Notifications",
+      "senses": [
+        {
+          "meaning": "通知"
+        }
+      ]
+    },
+    {
+      "term": "Messages",
+      "senses": [
+        {
+          "meaning": "私信"
+        }
+      ]
+    },
+    {
+      "term": "Bookmarks",
+      "senses": [
+        {
+          "meaning": "书签收藏"
+        }
+      ]
+    },
+    {
+      "term": "Lists",
+      "senses": [
+        {
+          "meaning": "列表"
+        }
+      ]
+    },
+    {
+      "term": "Communities",
+      "senses": [
+        {
+          "meaning": "社群"
+        }
+      ]
+    },
+    {
+      "term": "Community Notes",
+      "senses": [
+        {
+          "meaning": "社区附注（网友事实核查）"
+        }
+      ]
+    },
+    {
+      "term": "Readers added context",
+      "senses": [
+        {
+          "meaning": "读者补充了背景说明"
+        }
+      ]
+    },
+    {
+      "term": "Premium",
+      "senses": [
+        {
+          "meaning": "X 会员订阅"
+        }
+      ]
+    },
+    {
+      "term": "Verified",
+      "senses": [
+        {
+          "meaning": "已认证账号"
+        }
+      ]
+    },
+    {
+      "term": "Profile",
+      "senses": [
+        {
+          "meaning": "个人主页"
+        }
+      ]
+    },
+    {
+      "term": "Timeline",
+      "senses": [
+        {
+          "meaning": "时间线信息流"
+        }
+      ]
+    },
+    {
+      "term": "Home",
+      "senses": [
+        {
+          "meaning": "主页"
+        }
+      ]
+    },
+    {
+      "term": "Trending",
+      "senses": [
+        {
+          "meaning": "热门趋势"
+        }
+      ]
+    },
+    {
+      "term": "Who to follow",
+      "senses": [
+        {
+          "meaning": "推荐关注"
+        }
+      ]
+    },
+    {
+      "term": "Show more",
+      "senses": [
+        {
+          "meaning": "展开更多"
+        }
+      ]
+    },
+    {
+      "term": "Parody account",
+      "senses": [
+        {
+          "meaning": "戏仿账号"
+        }
+      ]
+    },
+    {
+      "term": "Show this thread",
+      "senses": [
+        {
+          "meaning": "查看完整串帖"
+        }
+      ]
+    },
+    {
+      "term": "Translate post",
+      "senses": [
+        {
+          "meaning": "翻译此帖"
+        }
+      ]
+    },
+    {
+      "term": "Post",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "帖子、推文"
+        },
+        {
+          "pos": "v.",
+          "meaning": "发帖、发布"
+        }
+      ]
+    },
+    {
+      "term": "Posts",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "帖子、推文"
+        }
+      ]
+    },
+    {
+      "term": "Reply",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "回复、评论"
+        },
+        {
+          "pos": "v.",
+          "meaning": "回复"
+        }
+      ]
+    },
+    {
+      "term": "Replies",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "回复列表"
+        }
+      ]
+    },
+    {
+      "term": "Replying to",
+      "senses": [
+        {
+          "meaning": "回复给"
+        }
+      ]
+    },
+    {
+      "term": "Repost",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "转发"
+        },
+        {
+          "pos": "n.",
+          "meaning": "转发"
+        }
+      ]
+    },
+    {
+      "term": "Reposted",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "转发了"
+        }
+      ]
+    },
+    {
+      "term": "Quote",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "引用转发"
+        },
+        {
+          "pos": "n.",
+          "meaning": "引用转帖"
+        }
+      ]
+    },
+    {
+      "term": "Quotes",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "引用数"
+        }
+      ]
+    },
+    {
+      "term": "Like",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "点赞"
+        },
+        {
+          "pos": "n.",
+          "meaning": "赞"
+        }
+      ]
+    },
+    {
+      "term": "Likes",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "喜欢、点赞"
+        }
+      ]
+    },
+    {
+      "term": "Bookmark",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "加入书签、收藏"
+        },
+        {
+          "pos": "n.",
+          "meaning": "书签"
+        }
+      ]
+    },
+    {
+      "term": "Views",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "浏览量"
+        }
+      ]
+    },
+    {
+      "term": "Impressions",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "曝光量、展示次数"
+        }
+      ]
+    },
+    {
+      "term": "Engagements",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "互动数"
+        }
+      ]
+    },
+    {
+      "term": "Analytics",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "数据分析"
+        }
+      ]
+    },
+    {
+      "term": "Pinned",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "已置顶的"
+        }
+      ]
+    },
+    {
+      "term": "Pin",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "置顶"
+        }
+      ]
+    },
+    {
+      "term": "Unpin",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "取消置顶"
+        }
+      ]
+    },
+    {
+      "term": "Promoted",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "推广广告"
+        }
+      ]
+    },
+    {
+      "term": "Highlights",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "精选帖子"
+        }
+      ]
+    },
+    {
+      "term": "Articles",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "长文章"
+        }
+      ]
+    },
+    {
+      "term": "Media",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "图片与视频"
+        }
+      ]
+    },
+    {
+      "term": "Spaces",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "语音直播间"
+        }
+      ]
+    },
+    {
+      "term": "Subscriptions",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "付费订阅"
+        }
+      ]
+    },
+    {
+      "term": "Monetization",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "创作者变现"
+        }
+      ]
+    },
+    {
+      "term": "Creator Studio",
+      "senses": [
+        {
+          "meaning": "创作者工作室"
+        }
+      ]
+    },
+    {
+      "term": "Drafts",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "草稿箱"
+        }
+      ]
+    },
+    {
+      "term": "Scheduled",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "定时发布的"
+        }
+      ]
+    },
+    {
+      "term": "Followers",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "粉丝、关注者"
+        }
+      ]
+    },
+    {
+      "term": "Follow",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "关注"
+        }
+      ]
+    },
+    {
+      "term": "Unfollow",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "取消关注"
+        }
+      ]
+    },
+    {
+      "term": "Follow back",
+      "senses": [
+        {
+          "meaning": "回关"
+        }
+      ]
+    },
+    {
+      "term": "Mute",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "屏蔽、静音（不看对方动态）"
+        }
+      ]
+    },
+    {
+      "term": "Muted",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "已屏蔽的"
+        }
+      ]
+    },
+    {
+      "term": "Block",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "拉黑"
+        }
+      ]
+    },
+    {
+      "term": "Blocked",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "已拉黑的"
+        }
+      ]
+    },
+    {
+      "term": "Report",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "举报"
+        }
+      ]
+    },
+    {
+      "term": "Not interested",
+      "senses": [
+        {
+          "meaning": "不感兴趣"
+        }
+      ]
+    },
+    {
+      "term": "Copy link",
+      "senses": [
+        {
+          "meaning": "复制链接"
+        }
+      ]
+    },
+    {
+      "term": "Embed post",
+      "senses": [
+        {
+          "meaning": "嵌入此帖"
+        }
+      ]
+    },
+    {
+      "term": "Settings and privacy",
+      "senses": [
+        {
+          "meaning": "设置与隐私"
+        }
+      ]
+    },
+    {
+      "term": "Accessibility",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "无障碍辅助功能"
+        }
+      ]
+    },
+    {
+      "term": "Display",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "显示外观设置"
+        }
+      ]
+    },
+    {
+      "term": "Thread",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "串帖、连续长推"
+        }
+      ]
+    },
+    {
+      "term": "Mega thread",
+      "senses": [
+        {
+          "meaning": "超长合集串帖"
+        }
+      ]
+    },
+    {
+      "term": "RT",
+      "senses": [
+        {
+          "meaning": "转发（Retweet）"
+        }
+      ]
+    },
+    {
+      "term": "QT",
+      "senses": [
+        {
+          "meaning": "引用转发（Quote Tweet）"
+        }
+      ]
+    },
+    {
+      "term": "DM",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "私信"
+        },
+        {
+          "pos": "v.",
+          "meaning": "发私信"
+        }
+      ]
+    },
+    {
+      "term": "OP",
+      "senses": [
+        {
+          "meaning": "原帖楼主"
+        }
+      ]
+    },
+    {
+      "term": "OC",
+      "senses": [
+        {
+          "meaning": "原创内容"
+        }
+      ]
+    },
+    {
+      "term": "TL",
+      "senses": [
+        {
+          "meaning": "时间线信息流"
+        }
+      ]
+    },
+    {
+      "term": "FYI",
+      "senses": [
+        {
+          "meaning": "供参考、顺便说一下"
+        }
+      ]
+    },
+    {
+      "term": "IMO",
+      "senses": [
+        {
+          "meaning": "在我看来"
+        }
+      ]
+    },
+    {
+      "term": "IMHO",
+      "senses": [
+        {
+          "meaning": "恕我直言、个人拙见"
+        }
+      ]
+    },
+    {
+      "term": "TBH",
+      "senses": [
+        {
+          "meaning": "说实话"
+        }
+      ]
+    },
+    {
+      "term": "NGL",
+      "senses": [
+        {
+          "meaning": "不骗你、老实说"
+        }
+      ]
+    },
+    {
+      "term": "AFAIK",
+      "senses": [
+        {
+          "meaning": "据我所知"
+        }
+      ]
+    },
+    {
+      "term": "TLDR",
+      "senses": [
+        {
+          "meaning": "太长不看、一句话总结"
+        }
+      ]
+    },
+    {
+      "term": "AMA",
+      "senses": [
+        {
+          "meaning": "随便问（问答帖）"
+        }
+      ]
+    },
+    {
+      "term": "PSA",
+      "senses": [
+        {
+          "meaning": "友情提醒、公益公告"
+        }
+      ]
+    },
+    {
+      "term": "ICYMI",
+      "senses": [
+        {
+          "meaning": "以防你错过了"
+        }
+      ]
+    },
+    {
+      "term": "FOMO",
+      "senses": [
+        {
+          "meaning": "错失恐惧、怕错过风口"
+        }
+      ]
+    },
+    {
+      "term": "GOAT",
+      "senses": [
+        {
+          "meaning": "历史最佳、封神级"
+        }
+      ]
+    },
+    {
+      "term": "Handle",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "账号名（@后面的 ID）"
+        }
+      ]
+    },
+    {
+      "term": "Bio",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "个人简介"
+        }
+      ]
+    },
+    {
+      "term": "Banner",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "主页背景横幅"
+        }
+      ]
+    },
+    {
+      "term": "PFP",
+      "senses": [
+        {
+          "meaning": "个人头像"
+        }
+      ]
+    },
+    {
+      "term": "Blue check",
+      "senses": [
+        {
+          "meaning": "蓝标认证"
+        }
+      ]
+    },
+    {
+      "term": "Mutual",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "互关好友"
+        }
+      ]
+    },
+    {
+      "term": "Mutuals",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "互关好友们"
+        }
+      ]
+    },
+    {
+      "term": "Oomf",
+      "senses": [
+        {
+          "meaning": "我的一位关注者（One of my followers）"
+        }
+      ]
+    },
+    {
+      "term": "Anon",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "匿名用户、小号"
+        }
+      ]
+    },
+    {
+      "term": "Burner",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "一次性小号"
+        }
+      ]
+    },
+    {
+      "term": "Lurk",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "潜水围观"
+        }
+      ]
+    },
+    {
+      "term": "Lurker",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "潜水党"
+        }
+      ]
+    },
+    {
+      "term": "Ratio",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "评论数远超点赞的翻车比例"
+        },
+        {
+          "pos": "v.",
+          "meaning": "在评论区点赞反超原帖"
+        }
+      ]
+    },
+    {
+      "term": "Ratioed",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "被评论区反杀翻车的"
+        }
+      ]
+    },
+    {
+      "term": "Shadowban",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "暗中限流"
+        },
+        {
+          "pos": "v.",
+          "meaning": "暗中限流"
+        }
+      ]
+    },
+    {
+      "term": "Shadowbanned",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "被暗中限流的"
+        }
+      ]
+    },
+    {
+      "term": "Algorithm",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "推荐算法"
+        }
+      ]
+    },
+    {
+      "term": "Algo",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "推荐算法"
+        }
+      ]
+    },
+    {
+      "term": "Reach",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "触达人数、传播范围"
+        }
+      ]
+    },
+    {
+      "term": "Viral",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "病毒式爆火的"
+        }
+      ]
+    },
+    {
+      "term": "Going viral",
+      "senses": [
+        {
+          "meaning": "正在全网爆火"
+        }
+      ]
+    },
+    {
+      "term": "Banger",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "爆款好帖、神作"
+        }
+      ]
+    },
+    {
+      "term": "Shitpost",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "整活水帖、抽象发言"
+        },
+        {
+          "pos": "v.",
+          "meaning": "发抽象整活帖"
+        }
+      ]
+    },
+    {
+      "term": "Shitposting",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "整活水帖"
+        }
+      ]
+    },
+    {
+      "term": "Ragebait",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "故意引战赚流量的钓鱼帖"
+        }
+      ]
+    },
+    {
+      "term": "Clickbait",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "标题党"
+        }
+      ]
+    },
+    {
+      "term": "Engagement farming",
+      "senses": [
+        {
+          "meaning": "刻意骗互动刷流量"
+        }
+      ]
+    },
+    {
+      "term": "Clout",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "流量名气、网络影响力"
+        }
+      ]
+    },
+    {
+      "term": "Cope",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "强行挽尊、自我安慰"
+        },
+        {
+          "pos": "n.",
+          "meaning": "阿Q式自我安慰"
+        }
+      ]
+    },
+    {
+      "term": "Copium",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "精神胜利药（强行自我安慰）"
+        }
+      ]
+    },
+    {
+      "term": "Based",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "硬核真实、敢说真话的"
+        }
+      ]
+    },
+    {
+      "term": "Cringe",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "尴尬脚趾抠地的"
+        },
+        {
+          "pos": "v.",
+          "meaning": "感到尴尬"
+        }
+      ]
+    },
+    {
+      "term": "Mid",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "平庸、一般般的"
+        }
+      ]
+    },
+    {
+      "term": "Peak",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "巅峰级、神级"
+        }
+      ]
+    },
+    {
+      "term": "Cooked",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "彻底完了、凉了"
+        }
+      ]
+    },
+    {
+      "term": "Let him cook",
+      "senses": [
+        {
+          "meaning": "让他继续发挥、有好戏看"
+        }
+      ]
+    },
+    {
+      "term": "Hot take",
+      "senses": [
+        {
+          "meaning": "暴论、有争议的犀利观点"
+        }
+      ]
+    },
+    {
+      "term": "Unpopular opinion",
+      "senses": [
+        {
+          "meaning": "逆风观点、小众看法"
+        }
+      ]
+    },
+    {
+      "term": "Vibe",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "氛围感、感觉"
+        }
+      ]
+    },
+    {
+      "term": "Vibes",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "氛围、直觉感觉"
+        }
+      ]
+    },
+    {
+      "term": "Slop",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "批量生成的低质垃圾内容"
+        }
+      ]
+    },
+    {
+      "term": "AI slop",
+      "senses": [
+        {
+          "meaning": "AI 批量生成的垃圾内容"
+        }
+      ]
+    },
+    {
+      "term": "Bot",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "机器人账号、水军"
+        }
+      ]
+    },
+    {
+      "term": "Bots",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "水军账号、机器人"
+        }
+      ]
+    },
+    {
+      "term": "Troll",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "喷子、网络杠精"
+        },
+        {
+          "pos": "v.",
+          "meaning": "故意挑衅钓鱼"
+        }
+      ]
+    },
+    {
+      "term": "Grifter",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "蹭热点割韭菜的骗子"
+        }
+      ]
+    },
+    {
+      "term": "Shill",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "无脑吹捧带货"
+        },
+        {
+          "pos": "n.",
+          "meaning": "托儿、水军"
+        }
+      ]
+    },
+    {
+      "term": "Astroturfing",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "伪装成普通网友的水军营销"
+        }
+      ]
+    },
+    {
+      "term": "Doxx",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "人肉开盒"
+        }
+      ]
+    },
+    {
+      "term": "Subtweet",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "不点名阴阳怪气内涵某人"
+        },
+        {
+          "pos": "n.",
+          "meaning": "不点名内涵帖"
+        }
+      ]
+    },
+    {
+      "term": "Drama",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "瓜、撕逼风波"
+        }
+      ]
+    },
+    {
+      "term": "Beef",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "过节、互相开撕"
+        }
+      ]
+    },
+    {
+      "term": "Backlash",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "强烈反弹、舆论抨击"
+        }
+      ]
+    },
+    {
+      "term": "Call out",
+      "senses": [
+        {
+          "meaning": "公开点名批评"
+        }
+      ]
+    },
+    {
+      "term": "Double down",
+      "senses": [
+        {
+          "meaning": "加码坚持、死磕到底"
+        }
+      ]
+    },
+    {
+      "term": "Push back",
+      "senses": [
+        {
+          "meaning": "反击、表示反对"
+        }
+      ]
+    },
+    {
+      "term": "Touch grass",
+      "senses": [
+        {
+          "meaning": "出门透透气（别天天泡网上了）"
+        }
+      ]
+    },
+    {
+      "term": "Chronically online",
+      "senses": [
+        {
+          "meaning": "重度网瘾、脱离现实"
+        }
+      ]
+    },
+    {
+      "term": "Echo chamber",
+      "senses": [
+        {
+          "meaning": "信息茧房、回音室"
+        }
+      ]
+    },
+    {
+      "term": "Rabbit hole",
+      "senses": [
+        {
+          "meaning": "越陷越深的深坑、入迷研究"
+        }
+      ]
+    },
+    {
+      "term": "Red flag",
+      "senses": [
+        {
+          "meaning": "危险信号、劝退点"
+        }
+      ]
+    },
+    {
+      "term": "Green flag",
+      "senses": [
+        {
+          "meaning": "加分项、靠谱信号"
+        }
+      ]
+    },
+    {
+      "term": "Spot on",
+      "senses": [
+        {
+          "meaning": "一针见血、太准了"
+        }
+      ]
+    },
+    {
+      "term": "Nailed it",
+      "senses": [
+        {
+          "meaning": "完美拿下、说得太到位"
+        }
+      ]
+    },
+    {
+      "term": "Game changer",
+      "senses": [
+        {
+          "meaning": "颠覆性变革、破局神器"
+        }
+      ]
+    },
+    {
+      "term": "No-brainer",
+      "senses": [
+        {
+          "meaning": "闭眼选、毫无悬念的决定"
+        }
+      ]
+    },
+    {
+      "term": "Hands down",
+      "senses": [
+        {
+          "meaning": "毫无疑问、轻松碾压"
+        }
+      ]
+    },
+    {
+      "term": "Lowkey",
+      "senses": [
+        {
+          "pos": "adv.",
+          "meaning": "暗地里、其实有点"
+        }
+      ]
+    },
+    {
+      "term": "Highkey",
+      "senses": [
+        {
+          "pos": "adv.",
+          "meaning": "明摆着、非常明显"
+        }
+      ]
+    },
+    {
+      "term": "Wild",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "离谱的、太疯狂了"
+        }
+      ]
+    },
+    {
+      "term": "Insane",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "炸裂的、太强了"
+        }
+      ]
+    },
+    {
+      "term": "Underrated",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "被低估的、宝藏级"
+        }
+      ]
+    },
+    {
+      "term": "Overrated",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "被高估的、名不副实"
+        }
+      ]
+    },
+    {
+      "term": "Slept on",
+      "senses": [
+        {
+          "meaning": "被埋没的、大家没注意到的宝藏"
+        }
+      ]
+    },
+    {
+      "term": "Legit",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "靠谱的、正经的、真不错"
+        }
+      ]
+    },
+    {
+      "term": "Sketchy",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "可疑的、不太靠谱的"
+        }
+      ]
+    },
+    {
+      "term": "Sus",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "可疑的、有猫腻"
+        }
+      ]
+    },
+    {
+      "term": "Shoutout",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "点名致谢、安利推荐"
+        }
+      ]
+    },
+    {
+      "term": "Kudos",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "称赞、点赞致敬"
+        }
+      ]
+    },
+    {
+      "term": "Props",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "敬意、称赞"
+        }
+      ]
+    },
+    {
+      "term": "Hype",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "热炒、超高期待"
+        },
+        {
+          "pos": "v.",
+          "meaning": "大肆造势"
+        }
+      ]
+    },
+    {
+      "term": "Hyped",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "超级期待的、兴奋的"
+        }
+      ]
+    },
+    {
+      "term": "Pro tip",
+      "senses": [
+        {
+          "meaning": "实用小技巧"
+        }
+      ]
+    },
+    {
+      "term": "Takeaway",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "核心收获、要点总结"
+        }
+      ]
+    },
+    {
+      "term": "Takeaways",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "核心要点、干货总结"
+        }
+      ]
+    },
+    {
+      "term": "Recap",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "回顾总结"
+        }
+      ]
+    },
+    {
+      "term": "Breakdown",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "详细拆解"
+        }
+      ]
+    },
+    {
+      "term": "Deep dive",
+      "senses": [
+        {
+          "meaning": "深度剖析"
+        }
+      ]
+    },
+    {
+      "term": "Cheat sheet",
+      "senses": [
+        {
+          "meaning": "速查表、精华清单"
+        }
+      ]
+    },
+    {
+      "term": "Breaking",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "突发快讯"
+        }
+      ]
+    },
+    {
+      "term": "Just in",
+      "senses": [
+        {
+          "meaning": "刚刚传来最新消息"
+        }
+      ]
+    },
+    {
+      "term": "Teaser",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "预热预告"
+        }
+      ]
+    },
+    {
+      "term": "Leak",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "爆料、泄露消息"
+        },
+        {
+          "pos": "v.",
+          "meaning": "泄露"
+        }
+      ]
+    },
+    {
+      "term": "Drop",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "放出、发布上线"
+        },
+        {
+          "pos": "n.",
+          "meaning": "新品发布"
+        }
+      ]
+    },
+    {
+      "term": "Giveaway",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "抽奖送福利活动"
+        }
+      ]
+    },
+    {
+      "term": "Ship",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "上线、发布交付"
+        }
+      ]
+    },
+    {
+      "term": "Shipped",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "已上线发布"
+        }
+      ]
+    },
+    {
+      "term": "Shipping",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "正在快速迭代发布"
+        }
+      ]
+    },
+    {
+      "term": "Build in public",
+      "senses": [
+        {
+          "meaning": "公开透明地记录开发过程"
+        }
+      ]
+    },
+    {
+      "term": "Indie hacker",
+      "senses": [
+        {
+          "meaning": "独立开发者"
+        }
+      ]
+    },
+    {
+      "term": "Side project",
+      "senses": [
+        {
+          "meaning": "业余副业项目"
+        }
+      ]
+    },
+    {
+      "term": "Launch",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "正式发布上线"
+        },
+        {
+          "pos": "n.",
+          "meaning": "产品发布"
+        }
+      ]
+    },
+    {
+      "term": "Soft launch",
+      "senses": [
+        {
+          "meaning": "小范围试发布"
+        }
+      ]
+    },
+    {
+      "term": "Waitlist",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "候补名单、内测排队"
+        }
+      ]
+    },
+    {
+      "term": "Early access",
+      "senses": [
+        {
+          "meaning": "抢先体验"
+        }
+      ]
+    },
+    {
+      "term": "Open source",
+      "senses": [
+        {
+          "meaning": "开源"
+        }
+      ]
+    },
+    {
+      "term": "OSS",
+      "senses": [
+        {
+          "meaning": "开源软件"
+        }
+      ]
+    },
+    {
+      "term": "Repo",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "代码仓库"
+        }
+      ]
+    },
+    {
+      "term": "PR",
+      "senses": [
+        {
+          "meaning": "代码合并请求（Pull Request）"
+        }
+      ]
+    },
+    {
+      "term": "Pull request",
+      "senses": [
+        {
+          "meaning": "代码合并请求"
+        }
+      ]
+    },
+    {
+      "term": "Changelog",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "更新日志"
+        }
+      ]
+    },
+    {
+      "term": "Roadmap",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "产品路线图"
+        }
+      ]
+    },
+    {
+      "term": "MVP",
+      "senses": [
+        {
+          "meaning": "最小可用产品"
+        }
+      ]
+    },
+    {
+      "term": "PMF",
+      "senses": [
+        {
+          "meaning": "产品市场契合度"
+        }
+      ]
+    },
+    {
+      "term": "MRR",
+      "senses": [
+        {
+          "meaning": "月经常性收入"
+        }
+      ]
+    },
+    {
+      "term": "ARR",
+      "senses": [
+        {
+          "meaning": "年经常性收入"
+        }
+      ]
+    },
+    {
+      "term": "Churn",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "用户流失率"
+        }
+      ]
+    },
+    {
+      "term": "Retention",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "用户留存率"
+        }
+      ]
+    },
+    {
+      "term": "Onboarding",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "新手引导流程"
+        }
+      ]
+    },
+    {
+      "term": "Paywall",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "付费墙"
+        }
+      ]
+    },
+    {
+      "term": "Freemium",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "基础免费加增值付费模式"
+        }
+      ]
+    },
+    {
+      "term": "Pivot",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "业务转型、调转方向"
+        },
+        {
+          "pos": "n.",
+          "meaning": "方向转型"
+        }
+      ]
+    },
+    {
+      "term": "Vibe coding",
+      "senses": [
+        {
+          "meaning": "靠自然语言让 AI 写代码"
+        }
+      ]
+    },
+    {
+      "term": "Agentic",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "智能体自主执行的"
+        }
+      ]
+    },
+    {
+      "term": "Prompt",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "提示词"
+        },
+        {
+          "pos": "v.",
+          "meaning": "写提示词引导 AI"
+        }
+      ]
+    },
+    {
+      "term": "Benchmark",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "跑分基准测试"
+        }
+      ]
+    },
+    {
+      "term": "Eval",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型评测"
+        }
+      ]
+    },
+    {
+      "term": "Evals",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型评测集"
+        }
+      ]
+    },
+    {
+      "term": "SOTA",
+      "senses": [
+        {
+          "meaning": "当前业界最强水平"
+        }
+      ]
+    },
+    {
+      "term": "Fine-tune",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "微调模型"
+        }
+      ]
+    },
+    {
+      "term": "Inference",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "模型推理"
+        }
+      ]
+    },
+    {
+      "term": "Latency",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "响应延迟"
+        }
+      ]
+    },
+    {
+      "term": "Throughput",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "吞吐量、处理速度"
+        }
+      ]
+    },
+    {
+      "term": "Context window",
+      "senses": [
+        {
+          "meaning": "上下文长度窗口"
+        }
+      ]
+    },
+    {
+      "term": "Hallucination",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "AI 幻觉（一本正经胡说）"
+        }
+      ]
+    },
+    {
+      "term": "Open weights",
+      "senses": [
+        {
+          "meaning": "开放模型权重"
+        }
+      ]
+    },
+    {
+      "term": "Quantize",
+      "senses": [
+        {
+          "pos": "v.",
+          "meaning": "模型量化压缩"
+        }
+      ]
+    },
+    {
+      "term": "Local-first",
+      "senses": [
+        {
+          "meaning": "本地优先架构"
+        }
+      ]
+    },
+    {
+      "term": "Self-hosted",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "可自托管部署的"
+        }
+      ]
+    },
+    {
+      "term": "Outage",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "服务宕机故障"
+        }
+      ]
+    },
+    {
+      "term": "Downtime",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "停机不可用时间"
+        }
+      ]
+    },
+    {
+      "term": "Postmortem",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "故障复盘报告"
+        }
+      ]
+    },
+    {
+      "term": "Workaround",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "临时绕过方案"
+        }
+      ]
+    },
+    {
+      "term": "Hotfix",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "紧急热修复补丁"
+        }
+      ]
+    },
+    {
+      "term": "Breaking change",
+      "senses": [
+        {
+          "meaning": "不兼容旧版的破坏性改动"
+        }
+      ]
+    },
+    {
+      "term": "Deprecated",
+      "senses": [
+        {
+          "pos": "a.",
+          "meaning": "已弃用的"
+        }
+      ]
+    },
+    {
+      "term": "Boilerplate",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "样板代码、模板代码"
+        }
+      ]
+    },
+    {
+      "term": "Tooling",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "开发工具链"
+        }
+      ]
+    },
+    {
+      "term": "Infra",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "基础设施架构"
+        }
+      ]
+    },
+    {
+      "term": "Rate limit",
+      "senses": [
+        {
+          "meaning": "接口请求频率限制"
+        }
+      ]
+    },
+    {
+      "term": "DMCA",
+      "senses": [
+        {
+          "meaning": "美国数字千年版权法（常指版权投诉下架）"
+        }
+      ]
+    },
+    {
+      "term": "Takedown",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "投诉下架、删帖"
+        }
+      ]
+    },
+    {
+      "term": "Burnout",
+      "senses": [
+        {
+          "pos": "n.",
+          "meaning": "职业倦怠、精力耗竭"
+        }
+      ]
+    }
+  ]
+}

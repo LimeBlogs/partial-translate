@@ -1,0 +1,3542 @@
+{
+  "name": "AI、科技、与专名",
+  "scope": "global",
+  "domains": [],
+  "entries": [
+    {
+      "term": "OpenAI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Anthropic",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Google DeepMind",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DeepMind",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Meta AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "xAI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mistral",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mistral AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Hugging Face",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "HuggingFace",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Stability AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Midjourney",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Pika",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Kling",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Luma",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Luma AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Suno",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Udio",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ElevenLabs",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Black Forest Labs",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Ideogram",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Recraft",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Character.AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Inflection AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Sakana AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Liquid AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Safe Superintelligence",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Thinking Machines",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Cognition AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DeepSeek",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Moonshot",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Moonshot AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Zhipu",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Zhipu AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MiniMax",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "StepFun",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "01.AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Baichuan",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SenseTime",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "iFlytek",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ByteDance",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Alibaba Cloud",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Qwen Team",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Tencent",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Baidu",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Scale AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Surge AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Together AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Fireworks AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Groq",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Cerebras",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SambaNova",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "CoreWeave",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Lambda Labs",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "RunPod",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Anyscale",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Databricks",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Palantir",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Reka",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AI21",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AI21 Labs",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Aleph Alpha",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Copy.ai",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Synthesia",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "HeyGen",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Descript",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AssemblyAI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Deepgram",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Cartesia",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Waymo",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Figure AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Physical Intelligence",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Unitree",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Boston Dynamics",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GPT",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GPT-3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GPT-4",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GPT-4o",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GPT-4.5",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GPT-5",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ChatGPT",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Codex",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Sora",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DALL-E",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Claude",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Claude Code",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Claude Sonnet",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Claude Opus",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Claude Haiku",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Claude Desktop",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Claude Cowork",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Gemini",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Gemini Pro",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Gemini Flash",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Gemini Ultra",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Gemma",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Veo",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Imagen",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Lyria",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AlphaFold",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AlphaGo",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AlphaZero",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AlphaCode",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AlphaGeometry",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AlphaProof",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AlphaEvolve",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "NotebookLM",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Antigravity",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Llama",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Llama 2",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Llama 3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Llama 4",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Code Llama",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DINOv2",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Grok",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Grok 2",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Grok 3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Grok 4",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DeepSeek-V2",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DeepSeek-V3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DeepSeek-R1",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DeepSeek-Coder",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Qwen",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Qwen2",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Qwen2.5",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Qwen3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "QwQ",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Tongyi",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Kimi",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GLM",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ChatGLM",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AutoGLM",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "CogVideo",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "CogView",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Doubao",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Seedance",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Seedream",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Hunyuan",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Ernie Bot",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Hailuo",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Yi",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mixtral",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Codestral",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Pixtral",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Devstral",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Magistral",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Command R",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Command A",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Stable Diffusion",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SDXL",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Flux.1",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ControlNet",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LoRA",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "QLoRA",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Nemotron",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Phi-3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Phi-4",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Copilot",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GitHub Copilot",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Microsoft Copilot",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Apple Intelligence",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Siri",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Amazon Nova",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Amazon Bedrock",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Amazon Q",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Watsonx",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Adobe Firefly",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Devin",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Manus",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GenSpark",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Fellou",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Windsurf",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Codeium",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Cline",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Roo Code",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Aider",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OpenHands",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SWE-agent",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Bolt.new",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "v0",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Replit",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Zed",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Trae",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Kiro",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Augment Code",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Sourcegraph",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Tabnine",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Supermaven",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OpenClaw",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "n8n",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Dify",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Coze",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Flowise",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Zapier",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ComfyUI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Automatic1111",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "InvokeAI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Open WebUI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LobeChat",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Cherry Studio",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ChatBox",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AnythingLLM",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Raycast",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LangChain",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LangGraph",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LangSmith",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LangFuse",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LlamaIndex",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "CrewAI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AutoGen",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AutoGPT",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Semantic Kernel",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DSPy",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "PydanticAI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mastra",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Vercel AI SDK",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Google ADK",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OpenAI Agents SDK",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Claude Agent SDK",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OpenRouter",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LiteLLM",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Portkey",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Helicone",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Braintrust",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Promptfoo",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "vLLM",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SGLang",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Ollama",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LM Studio",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "llama.cpp",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ExLlama",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "TGI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "TensorRT",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "TensorRT-LLM",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Triton",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ONNX",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ONNX Runtime",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OpenVINO",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DeepSpeed",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Megatron-LM",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "FSDP",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "PyTorch",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "TensorFlow",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "JAX",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Keras",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Tinygrad",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MLX",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Core ML",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Diffusers",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "PEFT",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Unsloth",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Axolotl",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LLaMA-Factory",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "verl",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OpenRLHF",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "TRL",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Weights & Biases",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "WandB",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MLflow",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ClearML",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SkyPilot",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "BentoML",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Gradio",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Streamlit",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Chainlit",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Composio",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Browserbase",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Playwright",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Puppeteer",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "E2B",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Daytona",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Firecrawl",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Exa",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Tavily",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Perplexity API",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Pinecone",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Milvus",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Qdrant",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Weaviate",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Chroma",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ChromaDB",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Faiss",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "pgvector",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LanceDB",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Turbopuffer",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mem0",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Zep",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Letta",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "NVIDIA",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "CUDA",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "cuDNN",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "cuBLAS",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "NCCL",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "NVLink",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "NVSwitch",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "InfiniBand",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Blackwell",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Ada Lovelace",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "H100",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "H200",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "B100",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "B200",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GB200",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GB300",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "A100",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "L40S",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "RTX",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GeForce",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AMD",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ROCm",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MI300",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MI300X",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MI325X",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MI350",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "EPYC",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Ryzen",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Intel",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Gaudi",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Xeon",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "TPU",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Google TPU",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Apple Silicon",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "M1",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "M2",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "M3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "M4",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Qualcomm",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Snapdragon",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "RISC-V",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "TSMC",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ASML",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SK Hynix",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Trainium",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Inferentia",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Maia",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MTIA",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MMLU",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MMLU-Pro",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GSM8K",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "HumanEval",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MBPP",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SWE-bench",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SWE-bench Verified",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LiveCodeBench",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GPQA",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GPQA Diamond",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ARC-AGI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AIME",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MATH-500",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MMMU",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MathVista",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DocVQA",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ChartQA",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "WebArena",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OSWorld",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GAIA",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "TAU-bench",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Terminal-Bench",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Big-Bench",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "BIG-Bench Hard",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "IFEval",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MT-Bench",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AlpacaEval",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Arena-Hard",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Chatbot Arena",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LMSYS",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LMArena",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Artificial Analysis",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Epoch AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ImageNet",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Common Crawl",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "The Pile",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "FineWeb",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "RedPajama",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Dolma",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ShareGPT",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "WildChat",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OpenOrca",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "UltraFeedback",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "arXiv",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Papers with Code",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Kaggle",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Google Colab",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "App Store",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "iCloud",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "iOS",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "iPadOS",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "macOS",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "watchOS",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "visionOS",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "iPhone",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "iPad",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MacBook",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mac Studio",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mac Mini",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Xcode",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SwiftUI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "TestFlight",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Sileo",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "FairPlay",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DMCA",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Google",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Android",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Chrome",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Chromium",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "YouTube",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Gmail",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Google Drive",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Google Docs",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Google Sheets",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Google Cloud",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GCP",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Firebase",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Android Studio",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Material You",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Material Design",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Microsoft",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Windows",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Azure",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "PowerPoint",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "VS Code",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Visual Studio",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "PowerShell",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Bing",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LinkedIn",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OneDrive",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Xbox",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "TypeScript",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Amazon",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AWS",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "S3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "EC2",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DynamoDB",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Meta",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Facebook",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Instagram",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "WhatsApp",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Threads",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Tesla",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SpaceX",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Starlink",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Neuralink",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Twitter",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Reddit",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Hacker News",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Product Hunt",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Substack",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Wikipedia",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Stack Overflow",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Quora",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Netflix",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Spotify",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "YouTube Music",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "TikTok",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "WeChat",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Alipay",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Shopify",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "PayPal",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Figma",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Canva",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Adobe",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Photoshop",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Unreal Engine",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Nintendo",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Sony",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "PlayStation",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Samsung",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Huawei",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Xiaomi",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Lenovo",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ASUS",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Dell",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "HP",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mozilla",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Firefox",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Linux",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Ubuntu",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Debian",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Fedora",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Arch Linux",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "NixOS",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Docker",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Kubernetes",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "K8s",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Terraform",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Ansible",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Prometheus",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Grafana",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GitHub",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GitHub Actions",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GitLab",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Bitbucket",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Jira",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Vercel",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Cloudflare",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Cloudflare Workers",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Netlify",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Supabase",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "PlanetScale",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Upstash",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Fly.io",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Fastly",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Datadog",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Python",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "JavaScript",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Node.js",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Deno",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Next.js",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Vue",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Nuxt",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Astro",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Vite",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Webpack",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Turbopack",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Tailwind CSS",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Golang",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Java",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Kotlin",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Scala",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Ruby",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "PHP",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Perl",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Elixir",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Haskell",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mojo",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "WebAssembly",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "WASM",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "PostgreSQL",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Postgres",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MySQL",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MariaDB",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SQLite",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DuckDB",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ClickHouse",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Redis",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "MongoDB",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Elasticsearch",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Kafka",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "RabbitMQ",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Nginx",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GraphQL",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Sam Altman",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Dario Amodei",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Daniela Amodei",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Demis Hassabis",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Yann LeCun",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Geoffrey Hinton",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Yoshua Bengio",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Ilya Sutskever",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Andrej Karpathy",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Fei-Fei Li",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Jensen Huang",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Elon Musk",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Satya Nadella",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Sundar Pichai",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mark Zuckerberg",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Tim Cook",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Greg Brockman",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mira Murati",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Jeff Dean",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Noam Shazeer",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Aidan Gomez",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Arthur Mensch",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Liang Wenfeng",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Yang Zhilin",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Jim Fan",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Simon Willison",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Harrison Chase",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Guillermo Rauch",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Linus Torvalds",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Guido van Rossum",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "John Schulman",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Jan Leike",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Chris Olah",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Shane Legg",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mustafa Suleyman",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Aravind Srinivas",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Emad Mostaque",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Clément Delangue",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Thomas Wolf",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Swyx",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Ethan Mollick",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Gary Marcus",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Perplexity AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Cohere AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Runway ML",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Runway Gen-3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Runway Gen-4",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OpenAI Whisper",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OpenAI Operator",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ByteDance Seed",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Cursor IDE",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Microsoft Edge",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Microsoft Word",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Microsoft Office",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Microsoft Teams",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Microsoft Excel",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Amazon Prime",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Amazon Titan",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "IBM Granite",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "IBM Watson",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "IBM Watsonx",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "NVIDIA Cosmos",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "NVIDIA Hopper",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "NVIDIA Ampere",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "NVIDIA Rubin",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AMD Instinct",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Meta Quest",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Apple Safari",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Apple Swift",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Apple iPhone",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Apple MacBook",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Apple Watch",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Apple TV",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Apple Pay",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Apple Music",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Apple Vision Pro",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Notion AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Slack Bot",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Discord Bot",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Stripe API",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Linear App",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Factory AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Modal Labs",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Replicate AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Snowflake AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Poolside AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Continue.dev",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Cursor Composer",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Cursor Agent",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Claude Artifacts",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Google AI Studio",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Vertex AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Azure OpenAI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AWS Bedrock",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "AWS SageMaker",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Hugging Face Hub",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Hugging Face Spaces",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "PyTorch Lightning",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "React.js",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Vue.js",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SvelteKit",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SolidJS",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Qwik",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Remix",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Express.js",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "FastAPI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Django",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Flask",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Spring Boot",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ASP.NET",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "gRPC",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "tRPC",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Prisma",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Drizzle",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Zod",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Turborepo",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "pnpm",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Yarn",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "ESLint",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Prettier",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Biome",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Vitest",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Jest",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Cypress",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Storybook",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "WXT",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Electron",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Tauri",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Ollama Cloud",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "LMStudio",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "vLLM Engine",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "SGLang Runtime",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OpenAI o1",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OpenAI o3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "OpenAI o4-mini",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Claude 3.5 Sonnet",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Claude 3.7 Sonnet",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Claude 4 Sonnet",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Claude 4 Opus",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Gemini 2.0 Flash",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Gemini 2.5 Pro",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Gemini 2.5 Flash",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Llama 3.1",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Llama 3.2",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Llama 3.3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Qwen 2.5",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DeepSeek R1",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "DeepSeek V3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Kimi k1.5",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "GLM-4",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mistral Large",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mistral Small",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mixtral 8x7B",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Mixtral 8x22B",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Stable Diffusion 3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "FLUX.1 Pro",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "FLUX.1 Dev",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "FLUX.1 Schnell",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Sora 2",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Veo 2",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Veo 3",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Kling AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Hailuo AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Pika Labs",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Suno AI",
+      "senses": [],
+      "ignore": true
+    },
+    {
+      "term": "Udio AI",
+      "senses": [],
+      "ignore": true
+    }
+  ]
+}
