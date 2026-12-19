@@ -24,6 +24,10 @@ export type ColorSource = 'seed' | 'page';
 
 export type PosEngine = 'perceptron' | 'wink';
 
+export type CardAnimationStyle = 'fade' | 'spring' | 'reveal' | 'none';
+
+export type CardTriggerMode = 'hover' | 'alt-hover' | 'ctrl-hover' | 'click';
+
 export interface UserSettings {
   enabled: boolean;
   phraseEnabled: boolean;
@@ -33,6 +37,8 @@ export interface UserSettings {
   bingWebEnabled: boolean;
   bigBangBroadMode: boolean;
   posEngine: PosEngine;
+  cardAnimation: CardAnimationStyle;
+  cardTrigger: CardTriggerMode;
   selectedTags: ExamTag[];
   blacklist: string[];
   knownWords: string[];
@@ -241,6 +247,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   bingWebEnabled: true,
   bigBangBroadMode: true,
   posEngine: 'perceptron',
+  cardAnimation: 'fade',
+  cardTrigger: 'hover',
   selectedTags: ['cet6', 'ky', 'toefl', 'ielts', 'gre', 'adv'],
   blacklist: [],
   knownWords: [],

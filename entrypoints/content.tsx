@@ -105,9 +105,11 @@ export default defineContentScript({
     let cardAnchor: AnchorRect | null = null;
     let cardResult: LookupResult | null = null;
     let activeSpan: HTMLElement | null = null;
+    let hoveredSpan: HTMLElement | null = null;
     let showTimer: number | null = null;
     let hideTimer: number | null = null;
     let lookupSeq = 0;
+    let cardOpenSeq = 0;
     let hoverResultCache = new WeakMap<HTMLElement, LookupResult>();
 
     let selectionText = '';
@@ -516,9 +518,11 @@ export default defineContentScript({
           <HoverCard
             visible={cardVisible && bigBang.mode !== 'exploded'}
             loading={cardLoading}
+            cardKey={cardOpenSeq}
             anchor={cardAnchor}
             result={cardResult}
             themeVars={currentThemeVars}
+            animationStyle={settings?.cardAnimation ?? 'fade'}
             onMouseEnter={() => {
               if (hideTimer !== null) {
                 window.clearTimeout(hideTimer);
@@ -526,7 +530,9 @@ export default defineContentScript({
               }
             }}
             onMouseLeave={() => {
-              scheduleHide();
+              if (settings?.cardTrigger !== 'click') {
+                scheduleHide();
+              }
             }}
             onMarkKnown={(id, kind) => {
               cardVisible = false;
@@ -558,7 +564,7 @@ export default defineContentScript({
                 if (settings?.rubyMode && settings.enabled) {
                   queueSpanForRuby(activeSpan);
                 }
-                await openCardForSpan(activeSpan);
+                await openCardForSpan(activeSpan, false);
               }
             }}
           />
@@ -644,9 +650,12 @@ export default defineContentScript({
       }
     }
 
-    async function openCardForSpan(span: HTMLElement): Promise<void> {
+    async function openCardForSpan(span: HTMLElement, replayMotion = true): Promise<void> {
       if (isPointerDown || bigBang.mode !== 'idle' || hasActiveSelection()) return;
       ensureOverlay();
+      if (replayMotion) {
+        cardOpenSeq += 1;
+      }
       const phraseKey = span.dataset.ptPhrase;
       const word = span.dataset.ptWord ?? span.textContent ?? '';
       const lemma = span.dataset.ptLemma ?? word.toLowerCase();
@@ -720,13 +729,7 @@ export default defineContentScript({
       return (el?.closest?.('span.pt-word-mark, span.pt-phrase-mark') as HTMLElement | null) ?? null;
     }
 
-    function handleMouseOver(event: MouseEvent): void {
-      if (isPointerDown || event.buttons !== 0 || bigBang.mode !== 'idle' || hasActiveSelection()) {
-        return;
-      }
-      const span = getClosestMarkSpan(event.target);
-      if (!span) return;
-
+    function triggerHoverOpen(span: HTMLElement, immediate = false): void {
       if (hideTimer !== null) {
         window.clearTimeout(hideTimer);
         hideTimer = null;
@@ -742,7 +745,7 @@ export default defineContentScript({
         window.clearTimeout(showTimer);
       }
 
-      const delay = Math.max(0, Math.min(1500, settings?.hoverDelayMs ?? 120));
+      const delay = immediate ? 0 : Math.max(0, Math.min(1500, settings?.hoverDelayMs ?? 120));
       if (delay === 0) {
         void openCardForSpan(span);
         return;
@@ -753,6 +756,22 @@ export default defineContentScript({
       }, delay);
     }
 
+    function handleMouseOver(event: MouseEvent): void {
+      if (isPointerDown || event.buttons !== 0 || bigBang.mode !== 'idle' || hasActiveSelection()) {
+        return;
+      }
+      const span = getClosestMarkSpan(event.target);
+      if (!span) return;
+      hoveredSpan = span;
+
+      const trigger = settings?.cardTrigger ?? 'hover';
+      if (trigger === 'click') return;
+      if (trigger === 'alt-hover' && !event.altKey) return;
+      if (trigger === 'ctrl-hover' && !event.ctrlKey && !event.metaKey) return;
+
+      triggerHoverOpen(span);
+    }
+
     function handleMouseOut(event: MouseEvent): void {
       const span = getClosestMarkSpan(event.target);
       if (!span) return;
@@ -760,7 +779,21 @@ export default defineContentScript({
       if (related && (span.contains(related) || shadowHost?.contains(related))) {
         return;
       }
+      if (hoveredSpan === span) {
+        hoveredSpan = null;
+      }
+      if (settings?.cardTrigger === 'click') return;
       scheduleHide();
+    }
+
+    function handleClick(event: MouseEvent): void {
+      if ((settings?.cardTrigger ?? 'hover') !== 'click') return;
+      const target = event.target as Node | null;
+      if (target && shadowHost?.contains(target)) return;
+      if (hasActiveSelection() || bigBang.mode !== 'idle') return;
+      const span = getClosestMarkSpan(event.target);
+      if (!span) return;
+      triggerHoverOpen(span, true);
     }
 
     function handleMouseDown(event: MouseEvent): void {
@@ -832,8 +865,24 @@ export default defineContentScript({
     }
 
     function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === 'Escape' && bigBang.mode !== 'idle') {
-        closeBigBang();
+      if (event.key === 'Escape') {
+        if (cardVisible) hideHoverCardNow();
+        if (bigBang.mode !== 'idle') closeBigBang();
+        return;
+      }
+      const trigger = settings?.cardTrigger ?? 'hover';
+      if (
+        hoveredSpan &&
+        hoveredSpan.isConnected &&
+        !cardVisible &&
+        bigBang.mode === 'idle' &&
+        !hasActiveSelection()
+      ) {
+        if (trigger === 'alt-hover' && event.key === 'Alt') {
+          triggerHoverOpen(hoveredSpan, true);
+        } else if (trigger === 'ctrl-hover' && (event.key === 'Control' || event.key === 'Meta')) {
+          triggerHoverOpen(hoveredSpan, true);
+        }
       }
     }
 
@@ -950,6 +999,7 @@ export default defineContentScript({
     document.addEventListener('mouseout', handleMouseOut, true);
     document.addEventListener('mousedown', handleMouseDown, true);
     document.addEventListener('mouseup', handleMouseUp, true);
+    document.addEventListener('click', handleClick, true);
     document.addEventListener('keydown', handleKeyDown, true);
     document.addEventListener('selectionchange', () => {
       if (hasActiveSelection()) {

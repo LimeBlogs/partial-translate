@@ -53,6 +53,20 @@ function hydrateSettings(raw: Partial<UserSettings> | undefined): UserSettings {
       raw?.posEngine === 'wink' || raw?.posEngine === 'perceptron'
         ? raw.posEngine
         : DEFAULT_SETTINGS.posEngine,
+    cardAnimation:
+      raw?.cardAnimation === 'fade' ||
+      raw?.cardAnimation === 'spring' ||
+      raw?.cardAnimation === 'reveal' ||
+      raw?.cardAnimation === 'none'
+        ? raw.cardAnimation
+        : DEFAULT_SETTINGS.cardAnimation,
+    cardTrigger:
+      raw?.cardTrigger === 'hover' ||
+      raw?.cardTrigger === 'alt-hover' ||
+      raw?.cardTrigger === 'ctrl-hover' ||
+      raw?.cardTrigger === 'click'
+        ? raw.cardTrigger
+        : DEFAULT_SETTINGS.cardTrigger,
     hoverDelayMs:
       typeof raw?.hoverDelayMs === 'number' && Number.isFinite(raw.hoverDelayMs)
         ? Math.max(0, Math.min(1500, Math.round(raw.hoverDelayMs)))

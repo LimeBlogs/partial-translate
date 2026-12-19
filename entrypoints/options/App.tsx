@@ -35,6 +35,8 @@ import {
   DEFAULT_SETTINGS,
   EXAM_TAG_META,
   SEED_PRESETS,
+  type CardAnimationStyle,
+  type CardTriggerMode,
   type ColorSource,
   type ExamTag,
   type PosEngine,
@@ -755,52 +757,132 @@ export default function App() {
                 </div>
 
                 <div className="m3-card">
-                  <div className={layout.cardTitle}>词卡悬浮延迟</div>
+                  <div className={layout.cardTitle}>词卡触发方式</div>
                   <div className={layout.cardSub}>
-                    设置光标停留在目标单词或短语上多久后弹出词卡，调高可减少划过时误触
+                    选择如何唤出单词卡片，改为快捷键或点击可彻底避免平时晃动鼠标误触
                   </div>
-                  <div className={controls.sliderRow}>
-                    <input
-                      type="range"
-                      className={controls.slider}
-                      min={0}
-                      max={1000}
-                      step={20}
-                      value={settings.hoverDelayMs}
-                      onChange={(e) => {
-                        void updateSettings({
-                          hoverDelayMs: Number(e.target.value),
-                        }).then(setSettings);
-                      }}
-                    />
-                    <span style={{ minWidth: 58, textAlign: 'right' }}>
-                      {settings.hoverDelayMs === 0 ? '立即' : `${settings.hoverDelayMs} ms`}
-                    </span>
-                  </div>
-                  <div className={panels.presetRow} style={{ marginTop: 12, marginBottom: 0 }}>
-                    {[
-                      { label: '立即', ms: 0 },
-                      { label: '灵敏', ms: 120 },
-                      { label: '适中', ms: 300 },
-                      { label: '防误触', ms: 500 },
-                    ].map((preset) => (
-                      <motion.button
-                        key={preset.ms}
+                  <div
+                    className="m3-segmented"
+                    style={{ gridTemplateColumns: 'repeat(4, 1fr)', marginBottom: 0 }}
+                  >
+                    {(
+                      [
+                        { id: 'hover', label: '鼠标悬停' },
+                        { id: 'alt-hover', label: 'Alt + 悬停' },
+                        { id: 'ctrl-hover', label: 'Ctrl + 悬停' },
+                        { id: 'click', label: '点击单词' },
+                      ] as Array<{ id: CardTriggerMode; label: string }>
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
                         type="button"
-                        className={
-                          settings.hoverDelayMs === preset.ms ? 'm3-btn-filled' : 'm3-btn-tonal'
-                        }
-                        whileTap={{ scale: 0.96 }}
-                        transition={M3_SPRING_EXPRESSIVE}
+                        className="m3-segmented-btn"
+                        data-active={settings.cardTrigger === opt.id}
                         onClick={() => {
-                          void updateSettings({ hoverDelayMs: preset.ms }).then(setSettings);
+                          void updateSettings({ cardTrigger: opt.id }).then(setSettings);
                         }}
                       >
-                        {preset.label} · {preset.ms}ms
-                      </motion.button>
+                        {settings.cardTrigger === opt.id && (
+                          <motion.span
+                            layoutId="options-card-trigger-pill"
+                            className="m3-segmented-pill"
+                            transition={M3_SPRING_EXPRESSIVE}
+                          />
+                        )}
+                        <span>{opt.label}</span>
+                      </button>
                     ))}
                   </div>
                 </div>
+
+                <div className="m3-card">
+                  <div className={layout.cardTitle}>词卡出场动效</div>
+                  <div className={layout.cardSub}>
+                    选择词卡弹出和收起时的过渡风格，不喜欢动画可直接选瞬间直出
+                  </div>
+                  <div
+                    className="m3-segmented"
+                    style={{ gridTemplateColumns: 'repeat(4, 1fr)', marginBottom: 0 }}
+                  >
+                    {(
+                      [
+                        { id: 'fade', label: '柔和浮现' },
+                        { id: 'spring', label: '灵动弹跳' },
+                        { id: 'reveal', label: '顺势展开' },
+                        { id: 'none', label: '瞬间直出' },
+                      ] as Array<{ id: CardAnimationStyle; label: string }>
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className="m3-segmented-btn"
+                        data-active={settings.cardAnimation === opt.id}
+                        onClick={() => {
+                          void updateSettings({ cardAnimation: opt.id }).then(setSettings);
+                        }}
+                      >
+                        {settings.cardAnimation === opt.id && (
+                          <motion.span
+                            layoutId="options-card-animation-pill"
+                            className="m3-segmented-pill"
+                            transition={M3_SPRING_EXPRESSIVE}
+                          />
+                        )}
+                        <span>{opt.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {settings.cardTrigger !== 'click' && (
+                  <div className="m3-card">
+                    <div className={layout.cardTitle}>词卡悬浮延迟</div>
+                    <div className={layout.cardSub}>
+                      设置光标停留在目标单词或短语上多久后弹出词卡，调高可减少划过时误触
+                    </div>
+                    <div className={controls.sliderRow}>
+                      <input
+                        type="range"
+                        className={controls.slider}
+                        min={0}
+                        max={1000}
+                        step={20}
+                        value={settings.hoverDelayMs}
+                        onChange={(e) => {
+                          void updateSettings({
+                            hoverDelayMs: Number(e.target.value),
+                          }).then(setSettings);
+                        }}
+                      />
+                      <span style={{ minWidth: 58, textAlign: 'right' }}>
+                        {settings.hoverDelayMs === 0 ? '立即' : `${settings.hoverDelayMs} ms`}
+                      </span>
+                    </div>
+                    <div className={panels.presetRow} style={{ marginTop: 12, marginBottom: 0 }}>
+                      {[
+                        { label: '立即', ms: 0 },
+                        { label: '灵敏', ms: 120 },
+                        { label: '适中', ms: 300 },
+                        { label: '防误触', ms: 500 },
+                      ].map((preset) => (
+                        <motion.button
+                          key={preset.ms}
+                          type="button"
+                          className={
+                            settings.hoverDelayMs === preset.ms ? 'm3-btn-filled' : 'm3-btn-tonal'
+                          }
+                          whileTap={{ scale: 0.96 }}
+                          transition={M3_SPRING_EXPRESSIVE}
+                          onClick={() => {
+                            void updateSettings({ hoverDelayMs: preset.ms }).then(setSettings);
+                          }}
+                        >
+                          {preset.label} · {preset.ms}ms
+                        </motion.button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </motion.div>
           )}

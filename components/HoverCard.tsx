@@ -1,13 +1,13 @@
 import HOVER_CARD_CSS from './HoverCard.css?inline';
 import { AnimatePresence, motion } from 'motion/react';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   M3_EASE_DECELERATE,
   M3_SPRING_EXPRESSIVE,
   M3_SPRING_SPATIAL,
   M3_TRANSITION_EXIT,
 } from '../lib/motion';
-import type { GlossaryScope, LookupResult } from '../lib/types';
+import type { CardAnimationStyle, GlossaryScope, LookupResult } from '../lib/types';
 import { CheckCircleIcon, CloseIcon, EditIcon, SparklesIcon } from './Icons';
 
 export interface AnchorRect {
@@ -21,9 +21,11 @@ export interface AnchorRect {
 interface HoverCardProps {
   visible: boolean;
   loading: boolean;
+  cardKey?: string | number;
   anchor: AnchorRect | null;
   result: LookupResult | null;
   themeVars: Record<string, string>;
+  animationStyle?: CardAnimationStyle;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
   onMarkKnown: (id: string, kind: 'word' | 'phrase') => void;
@@ -49,12 +51,35 @@ const QUICK_POS_OPTIONS = [
   { value: 'conj.', label: 'conj.' },
 ];
 
+function computeCardCoords(
+  anchor: AnchorRect,
+  cardHeight: number,
+): { left: number; top: number; above: boolean } {
+  const cardWidth = 264;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const margin = 10;
+
+  let left = anchor.left + anchor.width / 2 - cardWidth / 2;
+  left = Math.max(margin, Math.min(vw - cardWidth - margin, left));
+
+  const spaceBelow = vh - anchor.bottom - margin;
+  const above = spaceBelow < cardHeight && anchor.top > cardHeight + margin;
+  const top = above
+    ? Math.max(margin, anchor.top - cardHeight - 8)
+    : Math.min(vh - cardHeight - margin, anchor.bottom + 8);
+
+  return { left, top, above };
+}
+
 export function HoverCard({
   visible,
   loading,
+  cardKey = 0,
   anchor,
   result,
   themeVars,
+  animationStyle = 'fade',
   onMouseEnter,
   onMouseLeave,
   onMarkKnown,
@@ -66,11 +91,7 @@ export function HoverCard({
   const [editPos, setEditPos] = useState('');
   const [editScope, setEditScope] = useState<GlossaryScope>('global');
   const [saving, setSaving] = useState(false);
-  const [coords, setCoords] = useState<{ left: number; top: number; above: boolean }>({
-    left: 12,
-    top: 12,
-    above: false,
-  });
+  const [measuredHeight, setMeasuredHeight] = useState(186);
 
   useEffect(() => {
     setEditing(false);
@@ -115,59 +136,76 @@ export function HoverCard({
     }
   };
 
-  useEffect(() => {
-    if (!anchor) return;
-    const cardWidth = 264;
-    const cardHeight = cardRef.current?.offsetHeight ?? 186;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const margin = 10;
+  useLayoutEffect(() => {
+    if (!visible || !anchor) return;
+    const h = cardRef.current?.offsetHeight;
+    if (h && h > 0 && h !== measuredHeight) {
+      setMeasuredHeight(h);
+    }
+  }, [visible, anchor, result, loading, editing, measuredHeight]);
 
-    let left = anchor.left + anchor.width / 2 - cardWidth / 2;
-    left = Math.max(margin, Math.min(vw - cardWidth - margin, left));
+  const coords = anchor ? computeCardCoords(anchor, measuredHeight) : null;
 
-    const spaceBelow = vh - anchor.bottom - margin;
-    const above = spaceBelow < cardHeight && anchor.top > cardHeight + margin;
-    const top = above
-      ? Math.max(margin, anchor.top - cardHeight - 8)
-      : Math.min(vh - cardHeight - margin, anchor.bottom + 8);
-
-    setCoords({ left, top, above });
-  }, [anchor, result, loading, editing]);
+  const motionSpec = (() => {
+    const above = coords?.above ?? false;
+    if (animationStyle === 'none') {
+      return {
+        initial: false as const,
+        animate: { opacity: 1 },
+        exit: { opacity: 0, transition: { duration: 0 } },
+        transition: { duration: 0 },
+        origin: 'center',
+      };
+    }
+    if (animationStyle === 'spring') {
+      return {
+        initial: { opacity: 0, scale: 0.92, y: above ? 8 : -8 },
+        animate: { opacity: 1, scale: 1, y: 0 },
+        exit: { opacity: 0, scale: 0.95, y: above ? 5 : -5, transition: M3_TRANSITION_EXIT },
+        transition: M3_SPRING_SPATIAL,
+        origin: above ? 'bottom center' : 'top center',
+      };
+    }
+    if (animationStyle === 'reveal') {
+      return {
+        initial: { opacity: 0, scaleY: 0.84, scaleX: 0.96 },
+        animate: { opacity: 1, scaleY: 1, scaleX: 1 },
+        exit: { opacity: 0, scaleY: 0.9, scaleX: 0.98, transition: M3_TRANSITION_EXIT },
+        transition: { duration: 0.18, ease: M3_EASE_DECELERATE },
+        origin: above ? 'bottom center' : 'top center',
+      };
+    }
+    return {
+      initial: { opacity: 0, y: above ? 5 : -5 },
+      animate: { opacity: 1, y: 0 },
+      exit: { opacity: 0, y: above ? 4 : -4, transition: M3_TRANSITION_EXIT },
+      transition: { duration: 0.16, ease: M3_EASE_DECELERATE },
+      origin: 'center',
+    };
+  })();
 
   return (
     <div style={themeVars as CSSProperties}>
       <AnimatePresence>
-        {visible && anchor && (
+        {visible && anchor && coords && (
           <motion.div
+            key={cardKey}
             ref={cardRef}
             className="pt-card"
+            style={{
+              left: coords.left,
+              top: coords.top,
+              transformOrigin: motionSpec.origin,
+            }}
             onMouseEnter={onMouseEnter}
             onMouseLeave={() => {
               if (!editing) onMouseLeave();
             }}
-          initial={{
-            opacity: 0,
-            scale: 0.92,
-            y: coords.above ? 6 : -6,
-            left: coords.left,
-            top: coords.top,
-          }}
-          animate={{
-            opacity: 1,
-            scale: 1,
-            y: 0,
-            left: coords.left,
-            top: coords.top,
-          }}
-          exit={{
-            opacity: 0,
-            scale: 0.94,
-            y: coords.above ? 5 : -5,
-            transition: M3_TRANSITION_EXIT,
-          }}
-          transition={M3_SPRING_SPATIAL}
-        >
+            initial={motionSpec.initial}
+            animate={motionSpec.animate}
+            exit={motionSpec.exit}
+            transition={motionSpec.transition}
+          >
           {loading || !result ? (
             <div className="pt-loading">
               <div className="pt-skeleton" style={{ width: '46%', height: 17 }} />
