@@ -1,5 +1,10 @@
 import phraseRules from '../data/phrase-rules.json';
-import { findDerivationalRoot, matchesSelectedTags, resolveLemma } from './ecdict';
+import {
+  findDerivationalRoot,
+  findMorphologicalBase,
+  matchesSelectedTags,
+  resolveLemma,
+} from './ecdict';
 import type {
   DictData,
   ExamTag,
@@ -450,34 +455,55 @@ export function analyzeTextSpans(
       const tk = tokens[i];
       if (!tk || tk.raw.length < 2) continue;
       const lemma = resolveLemma(dict, tk.lower);
+      const baseLemma = findMorphologicalBase(dict, tk.lower);
       if (
         options.ignoredWords?.has(tk.lower) ||
-        (lemma && options.ignoredWords?.has(lemma))
+        (lemma && options.ignoredWords?.has(lemma)) ||
+        (baseLemma && options.ignoredWords?.has(baseLemma))
       ) {
         continue;
       }
       const isCustom = Boolean(
-        options.customWords?.has(tk.lower) || (lemma && options.customWords?.has(lemma)),
+        options.customWords?.has(tk.lower) ||
+          (lemma && options.customWords?.has(lemma)) ||
+          (baseLemma && options.customWords?.has(baseLemma)),
       );
       if (isCustom) {
-        if (options.knownWords.has(tk.lower) || (lemma && options.knownWords.has(lemma))) continue;
+        if (
+          options.knownWords.has(tk.lower) ||
+          (lemma && options.knownWords.has(lemma)) ||
+          (baseLemma && options.knownWords.has(baseLemma))
+        ) {
+          continue;
+        }
         spans.push({
           kind: 'word',
           start: tk.start,
           end: tk.end,
-          id: lemma ?? tk.lower,
+          id: lemma ?? baseLemma ?? tk.lower,
         });
         continue;
       }
-      if (!lemma || options.selectedTags.length === 0) continue;
-      if (options.knownWords.has(lemma) || options.knownWords.has(tk.lower)) continue;
-      if (!matchesSelectedTags(dict, lemma, options.selectedTags)) continue;
+      const effectiveLemma = lemma ?? baseLemma;
+      if (!effectiveLemma || options.selectedTags.length === 0) continue;
+      if (
+        options.knownWords.has(tk.lower) ||
+        (lemma && options.knownWords.has(lemma)) ||
+        (baseLemma && options.knownWords.has(baseLemma))
+      ) {
+        continue;
+      }
+      const matchesDirect = Boolean(lemma && matchesSelectedTags(dict, lemma, options.selectedTags));
+      const matchesBase = Boolean(
+        !matchesDirect && baseLemma && matchesSelectedTags(dict, baseLemma, options.selectedTags),
+      );
+      if (!matchesDirect && !matchesBase) continue;
 
       spans.push({
         kind: 'word',
         start: tk.start,
         end: tk.end,
-        id: lemma,
+        id: matchesDirect && lemma ? lemma : (baseLemma ?? effectiveLemma),
       });
     }
   }
@@ -625,24 +651,33 @@ export function explodeTextToChips(
     if (options.broadMode ? !validBroadToken : !validStrictToken) continue;
 
     const lemma = resolveLemma(dict, tk.lower);
+    const baseLemma = findMorphologicalBase(dict, tk.lower);
     const isIgnored = Boolean(
-      options.ignoredWords?.has(tk.lower) || (lemma && options.ignoredWords?.has(lemma)),
+      options.ignoredWords?.has(tk.lower) ||
+        (lemma && options.ignoredWords?.has(lemma)) ||
+        (baseLemma && options.ignoredWords?.has(baseLemma)),
     );
     const isCustom =
       !isIgnored &&
-      Boolean(options.customWords?.has(tk.lower) || (lemma && options.customWords?.has(lemma)));
-    const hasDict = isCustom || Boolean(lemma || findDerivationalRoot(dict, tk.lower));
+      Boolean(
+        options.customWords?.has(tk.lower) ||
+          (lemma && options.customWords?.has(lemma)) ||
+          (baseLemma && options.customWords?.has(baseLemma)),
+      );
+    const hasDict = isCustom || Boolean(lemma || baseLemma || findDerivationalRoot(dict, tk.lower));
     if (!options.broadMode && !hasDict) continue;
 
+    const isKnown = Boolean(
+      options.knownWords.has(tk.lower) ||
+        (lemma && options.knownWords.has(lemma)) ||
+        (baseLemma && options.knownWords.has(baseLemma)),
+    );
+    const matchesTag = Boolean(
+      (lemma && matchesSelectedTags(dict, lemma, options.selectedTags)) ||
+        (baseLemma && matchesSelectedTags(dict, baseLemma, options.selectedTags)),
+    );
     const isCommon = !isCustom && COMMON_FUNCTION_WORDS.has(tk.lower);
-    const isTarget =
-      !isIgnored &&
-      (isCustom ||
-        (Boolean(lemma) &&
-          !isCommon &&
-          !options.knownWords.has(lemma as string) &&
-          !options.knownWords.has(tk.lower) &&
-          matchesSelectedTags(dict, lemma as string, options.selectedTags)));
+    const isTarget = !isIgnored && (isCustom || (!isCommon && !isKnown && matchesTag));
 
     wordChips.push({
       start: tk.start,
@@ -650,7 +685,7 @@ export function explodeTextToChips(
         id: `w-${tk.start}-${tk.lower}`,
         kind: 'word',
         text: tk.raw,
-        lookupKey: lemma ?? tk.lower,
+        lookupKey: lemma ?? baseLemma ?? tk.lower,
         isTarget,
         isCommon,
         hasDict,

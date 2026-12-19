@@ -1,4 +1,5 @@
 import derivationsData from '../data/derivations.json';
+import phraseRules from '../data/phrase-rules.json';
 import { DOMAIN_ECDICT_TAGS } from './domain';
 import type { DictData, DomainId, ExamTag, SenseItem } from './types';
 
@@ -6,6 +7,7 @@ const POS_MAP: Record<string, string> = derivationsData.posMap;
 const POS_DISPLAY_LABELS: Record<string, string> = derivationsData.posDisplayLabels;
 const DERIV_PREFIXES: string[] = derivationsData.derivPrefixes;
 const DERIV_SUFFIXES = derivationsData.derivSuffixes as Array<[string, string[]]>;
+const IRREGULAR_VERB_LEMMAS: Record<string, string> = phraseRules.irregularVerbLemmas;
 
 const PURE_STUB_LINE_REGEX =
   /^([a-zA-Z][a-zA-Z-]*)\s*的(?:名词|动词)?(?:复数|过去式|过去分词|现在分词|第三人称单数|三单|比较级|最高级|所有格|变形)(?:(?:和|及|、|与|或)?(?:名词|动词)?(?:复数|过去式|过去分词|现在分词|第三人称单数|三单|比较级|最高级|所有格|变形|形式))*$/;
@@ -148,6 +150,11 @@ export function findMorphologicalBase(dict: DictData, rawWord: string): string |
         if (resolved && resolved !== lower && dict.entries[resolved]) return resolved;
       }
     }
+  }
+
+  const irregularBase = IRREGULAR_VERB_LEMMAS[lower];
+  if (irregularBase && irregularBase !== lower && dict.entries[irregularBase]) {
+    return irregularBase;
   }
 
   const candidates: string[] = [];
