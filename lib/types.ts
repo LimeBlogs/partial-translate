@@ -198,8 +198,8 @@ export const DOMAIN_LABELS: Record<DomainId, string> = {
 };
 
 export const SEED_PRESETS: Array<{ name: string; hex: string }> = [
-  { name: '紫罗兰', hex: '#6750A4' },
   { name: '深海蓝', hex: '#0B57D0' },
+  { name: '紫罗兰', hex: '#6750A4' },
   { name: '青瓷绿', hex: '#006A6A' },
   { name: '森林绿', hex: '#386A20' },
   { name: '琥珀金', hex: '#825500' },
@@ -255,7 +255,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   knownPhrases: [],
   themeMode: 'auto',
   colorSource: 'seed',
-  seedColor: '#6750A4',
+  seedColor: '#0B57D0',
   underlineOpacity: 0.42,
   hoverDelayMs: 120,
 };

@@ -165,7 +165,7 @@ export default function App() {
   const [counts, setCounts] = useState<DictCountsResponse | null>(null);
   const [domainInput, setDomainInput] = useState('');
   const [knownSearch, setKnownSearch] = useState('');
-  const [primaryHex, setPrimaryHex] = useState('#6750A4');
+  const [primaryHex, setPrimaryHex] = useState('#0B57D0');
   const [privacyLang, setPrivacyLang] = useState<'zh' | 'en'>('zh');
 
   useEffect(() => {

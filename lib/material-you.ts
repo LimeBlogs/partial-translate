@@ -55,7 +55,7 @@ function safeArgbFromHex(hex: string): number {
   if (/^#[0-9a-fA-F]{6}$/.test(cleaned)) {
     return argbFromHex(cleaned);
   }
-  return argbFromHex('#6750A4');
+  return argbFromHex('#0B57D0');
 }
 
 export function generateM3Tokens(seedHex: string, isDark: boolean): M3ColorTokens {

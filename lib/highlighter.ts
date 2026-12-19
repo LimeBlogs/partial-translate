@@ -58,7 +58,7 @@ let inlineRubySheet: CSSStyleSheet | null = null;
 
 function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '');
-  if (clean.length !== 6) return `rgba(103, 80, 164, ${alpha})`;
+  if (clean.length !== 6) return `rgba(11, 87, 208, ${alpha})`;
   const r = Number.parseInt(clean.slice(0, 2), 16);
   const g = Number.parseInt(clean.slice(2, 4), 16);
   const b = Number.parseInt(clean.slice(4, 6), 16);
