@@ -104,7 +104,7 @@ body {
   height: 10px;
   border-radius: 999px;
   display: inline-block;
-  border: 1px solid rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .popup-theme-stack {

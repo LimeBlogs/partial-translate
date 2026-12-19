@@ -61,6 +61,12 @@ function safeArgbFromHex(hex: string): number {
 export function generateM3Tokens(seedHex: string, isDark: boolean): M3ColorTokens {
   const hct = Hct.fromInt(safeArgbFromHex(seedHex));
   const scheme = new SchemeTonalSpot(hct, isDark, 0.0, '2025');
+  const tintedOutline = hexFromArgb(
+    Hct.from(hct.hue, Math.min(22, Math.max(12, hct.chroma * 0.35)), isDark ? 60 : 52).toInt(),
+  );
+  const tintedOutlineVariant = hexFromArgb(
+    Hct.from(hct.hue, Math.min(20, Math.max(12, hct.chroma * 0.32)), isDark ? 34 : 83).toInt(),
+  );
 
   return {
     primary: hexFromArgb(scheme.primary),
@@ -86,8 +92,8 @@ export function generateM3Tokens(seedHex: string, isDark: boolean): M3ColorToken
     surfaceContainer: hexFromArgb(scheme.surfaceContainer),
     surfaceContainerHigh: hexFromArgb(scheme.surfaceContainerHigh),
     surfaceContainerHighest: hexFromArgb(scheme.surfaceContainerHighest),
-    outline: hexFromArgb(scheme.outline),
-    outlineVariant: hexFromArgb(scheme.outlineVariant),
+    outline: tintedOutline,
+    outlineVariant: tintedOutlineVariant,
     inverseSurface: hexFromArgb(scheme.inverseSurface),
     inverseOnSurface: hexFromArgb(scheme.inverseOnSurface),
     inversePrimary: hexFromArgb(scheme.inversePrimary),
