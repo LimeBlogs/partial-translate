@@ -410,16 +410,12 @@ export function parseGlossaryText(rawText: string): GlossaryEntry[] {
 }
 
 export function serializeGlossaryToJson(glossary: CustomGlossary): string {
-  return JSON.stringify(
-    {
-      name: glossary.name,
-      scope: glossary.scope,
-      domains: glossary.domains,
-      entries: glossary.entries,
-    },
-    null,
-    2,
-  );
+  return JSON.stringify({
+    name: glossary.name,
+    scope: glossary.scope,
+    domains: glossary.domains,
+    entries: glossary.entries,
+  });
 }
 
 function escapeCsvField(value: string): string {
