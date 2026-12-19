@@ -1,0 +1,116 @@
+.sliderRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.slider {
+  flex: 1;
+  accent-color: var(--md-sys-color-primary);
+  cursor: pointer;
+}
+
+.inputRow {
+  display: flex;
+  gap: 10px;
+}
+
+.input {
+  flex: 1;
+  border: 1.5px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  border-radius: 16px;
+  padding: 10px 14px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.input:focus {
+  border-color: var(--md-sys-color-primary);
+}
+
+.select {
+  height: 41px;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: 1.5px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  font-family: inherit;
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.select:focus {
+  border-color: var(--md-sys-color-primary);
+}
+
+.searchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.searchWrap svg {
+  position: absolute;
+  left: 14px;
+  color: var(--md-sys-color-on-surface-variant);
+  pointer-events: none;
+}
+
+.searchWrap .input {
+  padding-left: 40px;
+}
+
+.listStack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.listItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--md-sys-color-surface-container);
+  border: none;
+}
+
+.listItemText {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.iconBtn {
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 160ms, color 160ms;
+}
+
+.iconBtn:hover {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.emptyState {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+

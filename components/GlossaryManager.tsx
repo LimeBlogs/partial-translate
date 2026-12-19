@@ -28,6 +28,9 @@ import {
 import type { FetchRemoteGlossaryResponse } from '../lib/messages';
 import { M3_EASE_DECELERATE, M3_SPRING_EXPRESSIVE } from '../lib/motion';
 import type { CustomGlossary, GlossaryKind, GlossaryScope } from '../lib/types';
+import controls from '../entrypoints/options/styles/controls.module.css';
+import layout from '../entrypoints/options/styles/layout.module.css';
+import styles from './GlossaryManager.module.css';
 
 const POS_OPTIONS = [
   { value: '', label: '通用' },
@@ -323,14 +326,14 @@ export function GlossaryManager() {
             exit={{ opacity: 0, x: -16 }}
             transition={{ duration: 0.2, ease: M3_EASE_DECELERATE }}
           >
-            <div className="glossary-page-header">
+            <div className={styles.pageHeader}>
               <div>
-                <h1 className="options-heading">自定义词表</h1>
-                <p className="options-desc">
+                <h1 className={layout.heading}>自定义词表</h1>
+                <p className={`${layout.desc} ${styles.headerDesc}`}>
                   越靠上的词表优先级越高，指定网站专属词表优先于全网通用。
                 </p>
               </div>
-              <div className="glossary-header-actions">
+              <div className={styles.headerActions}>
                 <motion.button
                   type="button"
                   className="m3-btn-tonal"
@@ -361,22 +364,22 @@ export function GlossaryManager() {
               </div>
             </div>
 
-            {statusMsg && <div className="glossary-toast">{statusMsg}</div>}
+            {statusMsg && <div className={styles.toast}>{statusMsg}</div>}
 
             <AnimatePresence>
               {showCreate && (
                 <motion.div
-                  className="m3-card glossary-create-card"
+                  className={`m3-card ${styles.createCard}`}
                   initial={{ opacity: 0, y: -8, scale: 0.985 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -8, scale: 0.985 }}
                   transition={M3_SPRING_EXPRESSIVE}
                 >
-                  <div className="glossary-create-head">
+                  <div className={styles.createHead}>
                     <span className="m3-card-title" style={{ marginBottom: 0 }}>
                       添加词表
                     </span>
-                    <div className="m3-segmented glossary-segment">
+                    <div className={`m3-segmented ${styles.segment}`}>
                       {(
                         [
                           { id: 'remote', label: '远程订阅' },
@@ -403,10 +406,10 @@ export function GlossaryManager() {
                     </div>
                   </div>
 
-                  <div className="glossary-form-grid">
+                  <div className={styles.formGrid}>
                     <input
                       type="text"
-                      className="m3-input"
+                      className={controls.input}
                       placeholder={
                         createKind === 'remote'
                           ? '词表名称，例如 AI 论文术语'
@@ -418,15 +421,15 @@ export function GlossaryManager() {
                     {createKind === 'remote' && (
                       <input
                         type="url"
-                        className="m3-input"
+                        className={controls.input}
                         placeholder="远程地址，支持 JSON 或 CSV，例如 https://example.com/glossary.json"
                         value={newUrl}
                         onChange={(e) => setNewUrl(e.target.value)}
                       />
                     )}
-                    <div className="glossary-field-row">
-                      <span className="glossary-field-label">生效范围</span>
-                      <div className="m3-segmented glossary-segment">
+                    <div className={styles.fieldRow}>
+                      <span className={styles.fieldLabel}>生效范围</span>
+                      <div className={`m3-segmented ${styles.segment}`}>
                         {(
                           [
                             { id: 'global', label: '全网通用' },
@@ -455,13 +458,13 @@ export function GlossaryManager() {
                     {newScope === 'domains' && (
                       <input
                         type="text"
-                        className="m3-input"
+                        className={controls.input}
                         placeholder="输入域名，多个用逗号分隔，例如 github.com, arxiv.org"
                         value={newDomainsText}
                         onChange={(e) => setNewDomainsText(e.target.value)}
                       />
                     )}
-                    <div className="glossary-form-actions">
+                    <div className={styles.formActions}>
                       <button
                         type="button"
                         className="m3-btn-tonal"
@@ -484,29 +487,29 @@ export function GlossaryManager() {
 
             {glossaries.length === 0 ? (
               <div className="m3-card">
-                <div className="empty-state">
+                <div className={controls.emptyState}>
                   还没有自定义词表，点击右上角「添加词表」或「导入」即可开始。
                 </div>
               </div>
             ) : (
-              <div className="glossary-list">
+              <div className={styles.list}>
                 {glossaries.map((glossary, index) => {
                   const isSyncing = syncingId === glossary.id;
                   return (
                     <motion.div
                       key={glossary.id}
                       layout
-                      className="m3-card glossary-summary-card"
+                      className={`m3-card ${styles.summaryCard}`}
                       transition={M3_SPRING_EXPRESSIVE}
                     >
-                      <div className="glossary-item-head">
+                      <div className={styles.itemHead}>
                         {glossaries.length > 1 && (
-                          <div className="glossary-priority-col">
-                            <span className="glossary-rank">#{index + 1}</span>
-                            <div className="glossary-move-btns">
+                          <div className={styles.priorityCol}>
+                            <span className={styles.rank}>#{index + 1}</span>
+                            <div className={styles.moveBtns}>
                               <button
                                 type="button"
-                                className="icon-btn-sm"
+                                className={styles.iconBtnSm}
                                 title="提高优先级"
                                 disabled={index === 0}
                                 onClick={() => void moveGlossary(index, -1)}
@@ -515,7 +518,7 @@ export function GlossaryManager() {
                               </button>
                               <button
                                 type="button"
-                                className="icon-btn-sm"
+                                className={styles.iconBtnSm}
                                 title="降低优先级"
                                 disabled={index === glossaries.length - 1}
                                 onClick={() => void moveGlossary(index, 1)}
@@ -528,21 +531,21 @@ export function GlossaryManager() {
 
                         <button
                           type="button"
-                          className="glossary-summary-btn"
+                          className={styles.summaryBtn}
                           onClick={() => {
                             setSelectedId(glossary.id);
                             setShowSettings(false);
                             setEntrySearch('');
                           }}
                         >
-                          <div className="glossary-item-title-row">
-                            <span className="glossary-item-name">{glossary.name}</span>
+                          <div className={styles.titleRow}>
+                            <span className={styles.itemName}>{glossary.name}</span>
                             <span
-                              className={`glossary-kind-pill ${glossary.kind === 'remote' ? 'remote' : 'local'}`}
+                              className={`${styles.kindPill} ${glossary.kind === 'remote' ? styles.kindRemote : styles.kindLocal}`}
                             >
                               {glossary.kind === 'remote' ? '远程订阅' : '本地'}
                             </span>
-                            <span className="glossary-scope-pill">
+                            <span className={styles.scopePill}>
                               {glossary.scope === 'global'
                                 ? '全网'
                                 : glossary.domains.length > 0
@@ -550,29 +553,29 @@ export function GlossaryManager() {
                                   : '未设网站'}
                             </span>
                           </div>
-                          <div className="glossary-item-meta">
+                          <div className={styles.itemMeta}>
                             <span>{glossary.entries.length} 条词条</span>
                             {glossary.kind === 'remote' && (
                               <span>上次拉取 {formatSyncTime(glossary.lastSyncedAt)}</span>
                             )}
                             {glossary.lastError && (
-                              <span className="glossary-error-text">{glossary.lastError}</span>
+                              <span className={styles.errorText}>{glossary.lastError}</span>
                             )}
                           </div>
                         </button>
 
-                        <div className="glossary-item-actions">
+                        <div className={styles.itemActions}>
                           {glossary.kind === 'remote' && glossary.url && (
                             <button
                               type="button"
-                              className="icon-btn"
+                              className={controls.iconBtn}
                               title="立即拉取"
                               disabled={isSyncing}
                               onClick={() => void syncRemoteGlossary(glossary.id, glossary.url!)}
                             >
                               <RefreshIcon
                                 size={17}
-                                className={isSyncing ? 'spin-icon' : undefined}
+                                className={isSyncing ? styles.spinIcon : undefined}
                               />
                             </button>
                           )}
@@ -584,7 +587,7 @@ export function GlossaryManager() {
                           />
                           <button
                             type="button"
-                            className="icon-btn"
+                            className={controls.iconBtn}
                             title="进入词表"
                             onClick={() => {
                               setSelectedId(glossary.id);
@@ -610,10 +613,10 @@ export function GlossaryManager() {
             exit={{ opacity: 0, x: 18 }}
             transition={{ duration: 0.2, ease: M3_EASE_DECELERATE }}
           >
-            <div className="glossary-detail-topbar">
+            <div className={styles.detailTopbar}>
               <button
                 type="button"
-                className="glossary-back-btn"
+                className={styles.backBtn}
                 onClick={() => {
                   setSelectedId(null);
                   setShowSettings(false);
@@ -625,7 +628,7 @@ export function GlossaryManager() {
               </button>
               <button
                 type="button"
-                className={`m3-btn-tonal ${showSettings ? 'glossary-btn-active' : ''}`}
+                className={`m3-btn-tonal ${showSettings ? styles.btnActive : ''}`}
                 onClick={() => setShowSettings((v) => !v)}
               >
                 <SettingsIcon size={15} />
@@ -633,18 +636,18 @@ export function GlossaryManager() {
               </button>
             </div>
 
-            <div className="glossary-detail-hero">
+            <div className={styles.detailHero}>
               <div>
-                <div className="glossary-detail-title-row">
-                  <h1 className="options-heading" style={{ marginBottom: 0 }}>
+                <div className={styles.detailTitleRow}>
+                  <h1 className={layout.heading} style={{ marginBottom: 0 }}>
                     {selectedGlossary.name}
                   </h1>
                   <span
-                    className={`glossary-kind-pill ${selectedGlossary.kind === 'remote' ? 'remote' : 'local'}`}
+                    className={`${styles.kindPill} ${selectedGlossary.kind === 'remote' ? styles.kindRemote : styles.kindLocal}`}
                   >
                     {selectedGlossary.kind === 'remote' ? '远程订阅' : '本地词表'}
                   </span>
-                  <span className="glossary-scope-pill">
+                  <span className={styles.scopePill}>
                     {selectedGlossary.scope === 'global'
                       ? '全网通用'
                       : selectedGlossary.domains.length > 0
@@ -652,7 +655,7 @@ export function GlossaryManager() {
                         : '未设网站'}
                   </span>
                 </div>
-                <p className="options-desc" style={{ marginTop: 6, marginBottom: 0 }}>
+                <p className={layout.desc} style={{ marginTop: 6, marginBottom: 0 }}>
                   共 {selectedGlossary.entries.length} 条词条
                   {selectedGlossary.kind === 'remote'
                     ? ` · 上次拉取 ${formatSyncTime(selectedGlossary.lastSyncedAt)}`
@@ -667,24 +670,24 @@ export function GlossaryManager() {
               />
             </div>
 
-            {statusMsg && <div className="glossary-toast">{statusMsg}</div>}
+            {statusMsg && <div className={styles.toast}>{statusMsg}</div>}
 
             <AnimatePresence>
               {showSettings && (
                 <motion.div
-                  className="m3-card glossary-settings-card"
+                  className={`m3-card ${styles.settingsCard}`}
                   initial={{ opacity: 0, y: -6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={M3_SPRING_EXPRESSIVE}
                 >
                   <div className="m3-card-title">词表设置</div>
-                  <div className="glossary-form-grid">
-                    <div className="glossary-field-row">
-                      <span className="glossary-field-label">名称</span>
+                  <div className={styles.formGrid}>
+                    <div className={styles.fieldRow}>
+                      <span className={styles.fieldLabel}>名称</span>
                       <input
                         type="text"
-                        className="m3-input"
+                        className={controls.input}
                         value={selectedGlossary.name}
                         placeholder="词表名称"
                         onChange={(e) =>
@@ -696,9 +699,9 @@ export function GlossaryManager() {
                       />
                     </div>
 
-                    <div className="glossary-field-row">
-                      <span className="glossary-field-label">生效范围</span>
-                      <div className="m3-segmented glossary-segment">
+                    <div className={styles.fieldRow}>
+                      <span className={styles.fieldLabel}>生效范围</span>
+                      <div className={`m3-segmented ${styles.segment}`}>
                         {(
                           [
                             { id: 'global', label: '全网通用' },
@@ -731,9 +734,9 @@ export function GlossaryManager() {
                     </div>
 
                     {selectedGlossary.scope === 'domains' && (
-                      <div className="glossary-domains-box">
+                      <div className={styles.domainsBox}>
                         <form
-                          className="input-row"
+                          className={controls.inputRow}
                           onSubmit={(e) => {
                             e.preventDefault();
                             void addDomainToGlossary(selectedGlossary.id);
@@ -741,7 +744,7 @@ export function GlossaryManager() {
                         >
                           <input
                             type="text"
-                            className="m3-input"
+                            className={controls.input}
                             placeholder="添加生效域名，例如 arxiv.org"
                             value={domainInput}
                             onChange={(e) => setDomainInput(e.target.value)}
@@ -751,9 +754,9 @@ export function GlossaryManager() {
                           </button>
                         </form>
                         {selectedGlossary.domains.length > 0 && (
-                          <div className="glossary-domain-chips">
+                          <div className={styles.domainChips}>
                             {selectedGlossary.domains.map((d) => (
-                              <span key={d} className="glossary-domain-chip">
+                              <span key={d} className={styles.domainChip}>
                                 {d}
                                 <button
                                   type="button"
@@ -770,8 +773,8 @@ export function GlossaryManager() {
                       </div>
                     )}
 
-                    <div className="glossary-settings-footer">
-                      <div className="glossary-export-btns">
+                    <div className={styles.settingsFooter}>
+                      <div className={styles.exportBtns}>
                         <button
                           type="button"
                           className="m3-btn-tonal"
@@ -803,7 +806,7 @@ export function GlossaryManager() {
                       </div>
                       <button
                         type="button"
-                        className="glossary-danger-btn"
+                        className={styles.dangerBtn}
                         onClick={() => void deleteGlossary(selectedGlossary.id)}
                       >
                         <DeleteIcon size={15} />
@@ -818,10 +821,10 @@ export function GlossaryManager() {
             {selectedGlossary.kind === 'remote' ? (
               <div className="m3-card">
                 <div className="m3-card-title">订阅地址</div>
-                <div className="input-row">
+                <div className={controls.inputRow}>
                   <input
                     type="url"
-                    className="m3-input"
+                    className={controls.input}
                     value={selectedGlossary.url ?? ''}
                     placeholder="远程词表 URL，支持 JSON 或 CSV"
                     onChange={(e) =>
@@ -841,20 +844,20 @@ export function GlossaryManager() {
                   >
                     <RefreshIcon
                       size={15}
-                      className={syncingId === selectedGlossary.id ? 'spin-icon' : undefined}
+                      className={syncingId === selectedGlossary.id ? styles.spinIcon : undefined}
                     />
                     <span>{syncingId === selectedGlossary.id ? '拉取中' : '立即拉取'}</span>
                   </button>
                 </div>
                 {selectedGlossary.lastError && (
-                  <div className="glossary-error-banner">{selectedGlossary.lastError}</div>
+                  <div className={styles.errorBanner}>{selectedGlossary.lastError}</div>
                 )}
               </div>
             ) : (
               <div className="m3-card">
                 <div className="m3-card-title">新增词条</div>
                 <form
-                  className="glossary-add-entry-row"
+                  className={styles.addEntryRow}
                   onSubmit={(e) => {
                     e.preventDefault();
                     void addEntryToGlossary(selectedGlossary.id);
@@ -862,13 +865,13 @@ export function GlossaryManager() {
                 >
                   <input
                     type="text"
-                    className="m3-input glossary-term-input"
+                    className={`${controls.input} ${styles.termInput}`}
                     placeholder="单词或短语"
                     value={entryTerm}
                     onChange={(e) => setEntryTerm(e.target.value)}
                   />
                   <select
-                    className="m3-select"
+                    className={controls.select}
                     value={entryPos}
                     onChange={(e) => setEntryPos(e.target.value)}
                   >
@@ -880,7 +883,7 @@ export function GlossaryManager() {
                   </select>
                   <input
                     type="text"
-                    className="m3-input"
+                    className={controls.input}
                     placeholder="中文释义"
                     value={entryMeaning}
                     onChange={(e) => setEntryMeaning(e.target.value)}
@@ -897,12 +900,12 @@ export function GlossaryManager() {
             )}
 
             <div className="m3-card">
-              <div className="glossary-entries-header">
-                <div className="search-wrap">
+              <div className={styles.entriesHeader}>
+                <div className={controls.searchWrap}>
                   <SearchIcon size={17} />
                   <input
                     type="text"
-                    className="m3-input"
+                    className={controls.input}
                     placeholder="搜索词条或释义"
                     value={entrySearch}
                     onChange={(e) => setEntrySearch(e.target.value)}
@@ -911,7 +914,7 @@ export function GlossaryManager() {
               </div>
 
               {filteredEntries.length === 0 ? (
-                <div className="empty-state">
+                <div className={controls.emptyState}>
                   {selectedGlossary.entries.length === 0
                     ? selectedGlossary.kind === 'remote'
                       ? '尚未拉取到词条，点击上方「立即拉取」同步远程内容。'
@@ -919,15 +922,15 @@ export function GlossaryManager() {
                     : '没有找到匹配的词条。'}
                 </div>
               ) : (
-                <div className="glossary-entries-list">
+                <div className={styles.entriesList}>
                   {filteredEntries.slice(0, 120).map((entry) => (
-                    <div key={entry.term} className="glossary-entry-row">
-                      <div className="glossary-entry-main">
-                        <span className="glossary-entry-term">{entry.term}</span>
-                        <div className="glossary-entry-senses">
+                    <div key={entry.term} className={styles.entryRow}>
+                      <div className={styles.entryMain}>
+                        <span className={styles.entryTerm}>{entry.term}</span>
+                        <div className={styles.entrySenses}>
                           {entry.senses.map((s, idx) => (
-                            <span key={`${s.pos ?? ''}-${idx}`} className="glossary-sense-item">
-                              {s.pos && <em className="glossary-sense-pos">{s.pos}</em>}
+                            <span key={`${s.pos ?? ''}-${idx}`} className={styles.senseItem}>
+                              {s.pos && <em className={styles.sensePos}>{s.pos}</em>}
                               <span>{s.meaning}</span>
                             </span>
                           ))}
@@ -936,7 +939,7 @@ export function GlossaryManager() {
                       {selectedGlossary.kind === 'local' && (
                         <button
                           type="button"
-                          className="icon-btn-sm"
+                          className={styles.iconBtnSm}
                           title="删除词条"
                           onClick={() => void removeEntry(selectedGlossary.id, entry.term)}
                         >
@@ -946,7 +949,7 @@ export function GlossaryManager() {
                     </div>
                   ))}
                   {filteredEntries.length > 120 && (
-                    <div className="glossary-more-hint">
+                    <div className={styles.moreHint}>
                       仅展示前 120 条，共 {filteredEntries.length} 条，可用搜索框快速定位。
                     </div>
                   )}

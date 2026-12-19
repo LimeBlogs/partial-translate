@@ -20,6 +20,10 @@ import {
 import { M3Switch } from '../../components/M3Switch';
 import { applyM3TokensToElement } from '../../lib/material-you';
 import type { DictCountsResponse } from '../../lib/messages';
+import about from './styles/about.module.css';
+import controls from './styles/controls.module.css';
+import layout from './styles/layout.module.css';
+import panels from './styles/panels.module.css';
 import { M3_EASE_DECELERATE, M3_SPRING_EXPRESSIVE } from '../../lib/motion';
 import {
   getSettings,
@@ -275,18 +279,18 @@ export default function App() {
   };
 
   return (
-    <div className="options-layout">
-      <header className="options-topbar">
-        <div className="options-brand">
-          <div className="options-brand-icon">
+    <div className={layout.layout}>
+      <header className={layout.topbar}>
+        <div className={layout.brand}>
+          <div className={layout.brandIcon}>
             <TranslateIcon size={22} />
           </div>
-          <div className="options-brand-title">局部翻译</div>
+          <div className={layout.brandTitle}>局部翻译</div>
         </div>
-        <span className="about-version">v{appVersion}</span>
+        <span className={about.version}>v{appVersion}</span>
       </header>
 
-      <main className="options-main">
+      <main className={layout.main}>
         <AnimatePresence mode="wait" custom={tabDirection}>
           {activeTab === 'vocab' && (
             <motion.div
@@ -298,12 +302,12 @@ export default function App() {
               exit="exit"
               transition={pageTransition.transition}
             >
-              <h1 className="options-heading">词库等级</h1>
-              <p className="options-desc">
+              <h1 className={layout.heading}>词库等级</h1>
+              <p className={layout.desc}>
                 勾选你想在网页上自动高亮的词库范围，系统会自动匹配。
               </p>
 
-              <div className="options-stack">
+              <div className={layout.stack}>
                 <div
                   className="m3-card"
                   style={{
@@ -314,8 +318,8 @@ export default function App() {
                   }}
                 >
                   <div>
-                    <div className="options-card-title">短语匹配</div>
-                    <div className="options-card-sub" style={{ marginBottom: 0 }}>
+                    <div className={layout.cardTitle}>短语匹配</div>
+                    <div className={layout.cardSub} style={{ marginBottom: 0 }}>
                       以虚线标出并展示例句和短语内目标词。
                     </div>
                   </div>
@@ -338,8 +342,8 @@ export default function App() {
                   }}
                 >
                   <div>
-                    <div className="options-card-title">划词翻译与大爆炸</div>
-                    <div className="options-card-sub" style={{ marginBottom: 0 }}>
+                    <div className={layout.cardTitle}>划词翻译与大爆炸</div>
+                    <div className={layout.cardSub} style={{ marginBottom: 0 }}>
                       选中英文后在右下角显示图标，鼠标悬浮自动大爆炸，过滤无关数字与符号并逐个查义。
                     </div>
                   </div>
@@ -362,8 +366,8 @@ export default function App() {
                   }}
                 >
                   <div>
-                    <div className="options-card-title">悬浮标注模式</div>
-                    <div className="options-card-sub" style={{ marginBottom: 0 }}>
+                    <div className={layout.cardTitle}>悬浮标注模式</div>
+                    <div className={layout.cardSub} style={{ marginBottom: 0 }}>
                       开启后在可视区域内的目标词和短语正上方直接悬浮显示词性与简短中文，独立隔离不破坏原网页布局。
                     </div>
                   </div>
@@ -386,8 +390,8 @@ export default function App() {
                     }}
                   >
                     <div>
-                      <div className="options-card-title">必应网络释义</div>
-                      <div className="options-card-sub" style={{ marginBottom: 0 }}>
+                      <div className={layout.cardTitle}>必应网络释义</div>
+                      <div className={layout.cardSub} style={{ marginBottom: 0 }}>
                         仅在大爆炸卡片下滑或查到离线冷门词时，按需联网获取必应词典的网络释义与语境说明。
                       </div>
                     </div>
@@ -422,10 +426,10 @@ export default function App() {
                           }}
                         >
                           <div>
-                            <div className="options-card-title" style={{ fontSize: 14 }}>
+                            <div className={layout.cardTitle} style={{ fontSize: 14 }}>
                               大爆炸宽泛模式
                             </div>
-                            <div className="options-card-sub" style={{ marginBottom: 0 }}>
+                            <div className={layout.cardSub} style={{ marginBottom: 0 }}>
                               开启后不再限制离线词典必须收录，冷门词、专有名词及 GPT-4、Web3 等也能一起炸开查义；关闭则只保留本地词典能查到的词。
                             </div>
                           </div>
@@ -443,8 +447,8 @@ export default function App() {
                 </div>
 
                 <div className="m3-card">
-                  <div className="options-card-title">语境词性引擎</div>
-                  <div className="options-card-sub">
+                  <div className={layout.cardTitle}>语境词性引擎</div>
+                  <div className={layout.cardSub}>
                     按需加载当前所选引擎，在后台单实例离线运行，切换后立即生效
                   </div>
                   <div className="m3-segmented" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
@@ -477,9 +481,9 @@ export default function App() {
                 </div>
 
                 <div className="m3-card">
-                  <div className="options-card-title">快速方案</div>
-                  <div className="options-card-sub">一键切换常用学习阶段</div>
-                  <div className="preset-row">
+                  <div className={layout.cardTitle}>快速方案</div>
+                  <div className={layout.cardSub}>一键切换常用学习阶段</div>
+                  <div className={panels.presetRow}>
                     <motion.button
                       type="button"
                       className="m3-btn-tonal"
@@ -506,25 +510,25 @@ export default function App() {
                     </motion.button>
                   </div>
 
-                  <div className="tag-grid">
+                  <div className={panels.tagGrid}>
                     {EXAM_TAG_META.map((item) => {
                       const selected = settings.selectedTags.includes(item.id);
                       return (
                         <motion.button
                           key={item.id}
                           type="button"
-                          className="tag-card"
+                          className={panels.tagCard}
                           data-selected={selected}
                           whileHover={{ scale: 1.015 }}
                           whileTap={{ scale: 0.97 }}
                           transition={M3_SPRING_EXPRESSIVE}
                           onClick={() => toggleTag(item.id)}
                         >
-                          <div className="tag-card-top">
+                          <div className={panels.tagCardTop}>
                             <span>{item.label}</span>
                             {selected && <CheckCircleIcon size={18} />}
                           </div>
-                          <div className="tag-card-count">
+                          <div className={panels.tagCardCount}>
                             {counts ? `约 ${counts[item.id].toLocaleString()} 词` : item.short}
                           </div>
                         </motion.button>
@@ -546,15 +550,15 @@ export default function App() {
               exit="exit"
               transition={pageTransition.transition}
             >
-              <h1 className="options-heading">外观与主题</h1>
-              <p className="options-desc">
+              <h1 className={layout.heading}>外观与主题</h1>
+              <p className={layout.desc}>
                 支持自定义种子色或自动跟随当前网页的主色调。
               </p>
 
-              <div className="options-stack">
+              <div className={layout.stack}>
                 <div className="m3-card">
-                  <div className="options-card-title">明暗模式</div>
-                  <div className="options-card-sub">控制弹窗、设置页与网页悬浮卡片的深浅色</div>
+                  <div className={layout.cardTitle}>明暗模式</div>
+                  <div className={layout.cardSub}>控制弹窗、设置页与网页悬浮卡片的深浅色</div>
                   <div className="m3-segmented" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
                     {(
                       [
@@ -587,8 +591,8 @@ export default function App() {
                 </div>
 
                 <div className="m3-card">
-                  <div className="options-card-title">取色来源</div>
-                  <div className="options-card-sub">
+                  <div className={layout.cardTitle}>取色来源</div>
+                  <div className={layout.cardSub}>
                     选择固定使用你喜欢的种子色，或者让悬浮卡片和下划线自动融入每个网页自身的配色
                   </div>
                   <div
@@ -622,7 +626,7 @@ export default function App() {
                     ))}
                   </div>
 
-                  <div className="color-picker-row">
+                  <div className={panels.colorPickerRow}>
                     <div className="m3-swatches">
                       {SEED_PRESETS.map((preset) => (
                         <motion.button
@@ -647,7 +651,7 @@ export default function App() {
                       ))}
                     </div>
 
-                    <label className="color-input-pill">
+                    <label className={panels.colorInputPill}>
                       <input
                         type="color"
                         value={settings.seedColor}
@@ -664,14 +668,14 @@ export default function App() {
                 </div>
 
                 <div className="m3-card">
-                  <div className="options-card-title">下划线淡雅程度</div>
-                  <div className="options-card-sub">
+                  <div className={layout.cardTitle}>下划线淡雅程度</div>
+                  <div className={layout.cardSub}>
                     实线为目标单词，虚线为固定短语，调节透明度避免干扰阅读
                   </div>
-                  <div className="slider-row">
+                  <div className={controls.sliderRow}>
                     <input
                       type="range"
-                      className="m3-slider"
+                      className={controls.slider}
                       min={0.2}
                       max={0.8}
                       step={0.02}
@@ -685,7 +689,7 @@ export default function App() {
                     <span>{Math.round(settings.underlineOpacity * 100)}%</span>
                   </div>
 
-                  <div className="preview-box">
+                  <div className={panels.previewBox}>
                     The Linux{' '}
                     <span
                       style={{
@@ -727,14 +731,14 @@ export default function App() {
                 </div>
 
                 <div className="m3-card">
-                  <div className="options-card-title">词卡悬浮延迟</div>
-                  <div className="options-card-sub">
+                  <div className={layout.cardTitle}>词卡悬浮延迟</div>
+                  <div className={layout.cardSub}>
                     设置光标停留在目标单词或短语上多久后弹出词卡，调高可减少划过时误触
                   </div>
-                  <div className="slider-row">
+                  <div className={controls.sliderRow}>
                     <input
                       type="range"
-                      className="m3-slider"
+                      className={controls.slider}
                       min={0}
                       max={1000}
                       step={20}
@@ -749,7 +753,7 @@ export default function App() {
                       {settings.hoverDelayMs === 0 ? '立即' : `${settings.hoverDelayMs} ms`}
                     </span>
                   </div>
-                  <div className="preset-row" style={{ marginTop: 12, marginBottom: 0 }}>
+                  <div className={panels.presetRow} style={{ marginTop: 12, marginBottom: 0 }}>
                     {[
                       { label: '立即', ms: 0 },
                       { label: '灵敏', ms: 120 },
@@ -801,14 +805,14 @@ export default function App() {
               exit="exit"
               transition={pageTransition.transition}
             >
-              <h1 className="options-heading">网站黑名单</h1>
-              <p className="options-desc">
+              <h1 className={layout.heading}>网站黑名单</h1>
+              <p className={layout.desc}>
                 加入黑名单的网站将自动关闭高亮和悬浮翻译，子域名也会一并跳过。
               </p>
 
               <div className="m3-card">
                 <form
-                  className="input-row"
+                  className={controls.inputRow}
                   onSubmit={(e) => {
                     e.preventDefault();
                     void addBlacklistDomain();
@@ -816,7 +820,7 @@ export default function App() {
                 >
                   <input
                     type="text"
-                    className="m3-input"
+                    className={controls.input}
                     placeholder="输入域名，例如 github.com"
                     value={domainInput}
                     onChange={(e) => setDomainInput(e.target.value)}
@@ -833,24 +837,24 @@ export default function App() {
                 </form>
 
                 {settings.blacklist.length === 0 ? (
-                  <div className="empty-state">黑名单目前是空的，所有网页默认都会开启局部翻译。</div>
+                  <div className={controls.emptyState}>黑名单目前是空的，所有网页默认都会开启局部翻译。</div>
                 ) : (
-                  <div className="list-stack">
+                  <div className={controls.listStack}>
                     <AnimatePresence>
                       {settings.blacklist.map((host) => (
                         <motion.div
                           key={host}
                           layout
-                          className="list-item"
+                          className={controls.listItem}
                           initial={{ opacity: 0, scale: 0.96 }}
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.94 }}
                           transition={M3_SPRING_EXPRESSIVE}
                         >
-                          <span className="list-item-text">{host}</span>
+                          <span className={controls.listItemText}>{host}</span>
                           <button
                             type="button"
-                            className="icon-btn"
+                            className={controls.iconBtn}
                             title="移出黑名单"
                             onClick={() => removeBlacklistDomain(host)}
                           >
@@ -875,18 +879,18 @@ export default function App() {
               exit="exit"
               transition={pageTransition.transition}
             >
-              <h1 className="options-heading">已认识词库</h1>
-              <p className="options-desc">
+              <h1 className={layout.heading}>已认识词库</h1>
+              <p className={layout.desc}>
                 你在悬浮卡片上点过“已认识”的单词和短语会收在这里，不再于网页中标出。
               </p>
 
               <div className="m3-card">
-                <div className="input-row">
-                  <div className="search-wrap">
+                <div className={controls.inputRow}>
+                  <div className={controls.searchWrap}>
                     <SearchIcon size={18} />
                     <input
                       type="text"
-                      className="m3-input"
+                      className={controls.input}
                       placeholder="搜索已认识的单词或短语"
                       value={knownSearch}
                       onChange={(e) => setKnownSearch(e.target.value)}
@@ -905,19 +909,19 @@ export default function App() {
                 </div>
 
                 {filteredKnown.length === 0 ? (
-                  <div className="empty-state">
+                  <div className={controls.emptyState}>
                     {totalKnownCount === 0
                       ? '还没有标记过已认识的单词或短语。'
                       : '没有找到匹配的结果。'}
                   </div>
                 ) : (
-                  <div className="known-grid">
+                  <div className={panels.knownGrid}>
                     <AnimatePresence>
                       {filteredKnown.map((item) => (
                         <motion.span
                           key={`${item.kind}-${item.text}`}
                           layout
-                          className="known-chip"
+                          className={panels.knownChip}
                           initial={{ opacity: 0, scale: 0.9 }}
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.85 }}
@@ -926,7 +930,7 @@ export default function App() {
                           <span>{item.kind === 'phrase' ? `短语 · ${item.text}` : item.text}</span>
                           <button
                             type="button"
-                            className="known-chip-remove"
+                            className={panels.knownChipRemove}
                             title="恢复高亮"
                             onClick={() => removeKnownItem(item.text, item.kind)}
                           >
@@ -950,31 +954,31 @@ export default function App() {
               exit="exit"
               transition={pageTransition.transition}
             >
-              <h1 className="options-heading">关于</h1>
-              <p className="options-desc">本地离线运行，不上传任何网页内容。</p>
+              <h1 className={layout.heading}>关于</h1>
+              <p className={layout.desc}>本地离线运行，不上传任何网页内容。</p>
 
-              <div className="options-stack">
+              <div className={layout.stack}>
                 <div className="m3-card">
-                  <div className="about-hero">
-                    <div className="about-hero-icon">
+                  <div className={about.hero}>
+                    <div className={about.heroIcon}>
                       <TranslateIcon size={26} />
                     </div>
                     <div>
-                      <div className="about-hero-head">
-                        <span className="options-card-title" style={{ marginBottom: 0 }}>
+                      <div className={about.heroHead}>
+                        <span className={layout.cardTitle} style={{ marginBottom: 0 }}>
                           局部翻译
                         </span>
-                        <span className="about-version">v{appVersion}</span>
+                        <span className={about.version}>v{appVersion}</span>
                       </div>
-                      <p className="about-hero-text">
+                      <p className={about.heroText}>
                         阅读英文网页时标出目标单词与固定短语，悬浮即可查看当前语境最可能的释义。
                       </p>
-                      <div className="about-links-row">
+                      <div className={about.linksRow}>
                         <a
                           href={REPO_URL}
                           target="_blank"
                           rel="noreferrer"
-                          className="about-link-chip"
+                          className={about.linkChip}
                         >
                           <span>GitHub · LimeBlogs/partial-translate</span>
                           <OpenExternalIcon size={12} />
@@ -985,22 +989,22 @@ export default function App() {
                 </div>
 
                 <div className="m3-card">
-                  <div className="privacy-head">
+                  <div className={about.privacyHead}>
                     <div>
-                      <div className="options-card-title" style={{ marginBottom: 2 }}>
+                      <div className={layout.cardTitle} style={{ marginBottom: 2 }}>
                         隐私政策 / Privacy Policy
                       </div>
                       <a
                         href={PRIVACY_URL}
                         target="_blank"
                         rel="noreferrer"
-                        className="privacy-ext-link"
+                        className={about.privacyExtLink}
                       >
                         <span>在 GitHub 查看完整文档</span>
                         <OpenExternalIcon size={12} />
                       </a>
                     </div>
-                    <div className="m3-segmented privacy-lang-switch" role="tablist">
+                    <div className={`m3-segmented ${about.privacyLangSwitch}`} role="tablist">
                       {(
                         [
                           { id: 'zh', label: '中文' },
@@ -1027,52 +1031,52 @@ export default function App() {
                     </div>
                   </div>
 
-                  <p className="privacy-intro">{PRIVACY_SECTIONS[privacyLang].intro}</p>
-                  <div className="privacy-list">
+                  <p className={about.privacyIntro}>{PRIVACY_SECTIONS[privacyLang].intro}</p>
+                  <div className={about.privacyList}>
                     {PRIVACY_SECTIONS[privacyLang].items.map((item) => (
-                      <div key={item.title} className="privacy-item">
-                        <div className="privacy-item-title">{item.title}</div>
-                        <div className="privacy-item-body">{item.body}</div>
+                      <div key={item.title} className={about.privacyItem}>
+                        <div className={about.privacyItemTitle}>{item.title}</div>
+                        <div className={about.privacyItemBody}>{item.body}</div>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 <div className="m3-card">
-                  <div className="options-card-title">开源致谢</div>
-                  <div className="credit-list">
+                  <div className={layout.cardTitle}>开源致谢</div>
+                  <div className={about.creditList}>
                     {CORE_CREDITS.map((item) => (
                       <motion.a
                         key={item.name}
                         href={item.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="credit-row"
+                        className={about.creditRow}
                         whileTap={{ scale: 0.99 }}
                         transition={M3_SPRING_EXPRESSIVE}
                       >
-                        <div className="credit-row-main">
-                          <span className="credit-name">
+                        <div className={about.creditRowMain}>
+                          <span className={about.creditName}>
                             <span>{item.name}</span>
                             <OpenExternalIcon size={12} />
                           </span>
-                          <span className="credit-desc">{item.desc}</span>
+                          <span className={about.creditDesc}>{item.desc}</span>
                         </div>
-                        <span className="credit-license">{item.license}</span>
+                        <span className={about.creditLicense}>{item.license}</span>
                       </motion.a>
                     ))}
                   </div>
 
-                  <div className="credit-stack-bar">
-                    <span className="credit-stack-label">基于</span>
-                    <div className="credit-stack-chips">
+                  <div className={about.creditStackBar}>
+                    <span className={about.creditStackLabel}>基于</span>
+                    <div className={about.creditStackChips}>
                       {STACK_CREDITS.map((item) => (
                         <a
                           key={item.name}
                           href={item.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="credit-stack-chip"
+                          className={about.creditStackChip}
                         >
                           {item.name}
                         </a>
@@ -1086,9 +1090,9 @@ export default function App() {
         </AnimatePresence>
       </main>
 
-      <div className="options-dock-wrap">
+      <div className={layout.dockWrap}>
         <motion.nav
-          className="options-dock"
+          className={layout.dock}
           initial={{ opacity: 0, y: 24, scale: 0.94 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={M3_SPRING_EXPRESSIVE}
@@ -1099,7 +1103,7 @@ export default function App() {
               type="button"
               title={item.label}
               aria-label={item.label}
-              className="options-dock-item"
+              className={layout.dockItem}
               data-active={activeTab === item.id}
               whileHover={{ y: -2, scale: 1.06 }}
               whileTap={{ scale: 0.92 }}
@@ -1109,13 +1113,13 @@ export default function App() {
               {activeTab === item.id && (
                 <motion.span
                   layoutId="options-dock-pill"
-                  className="options-dock-pill"
+                  className={layout.dockPill}
                   transition={M3_SPRING_EXPRESSIVE}
                 />
               )}
               {item.icon}
               {typeof item.badge === 'number' && item.badge > 0 && (
-                <span className="options-dock-badge">
+                <span className={layout.dockBadge}>
                   {item.badge > 99 ? '99+' : item.badge}
                 </span>
               )}
