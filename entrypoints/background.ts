@@ -14,6 +14,7 @@ import {
 import {
   GLOSSARY_STORAGE_KEY,
   collectActiveGlossaryTerms,
+  glossaryHasMultiPosMatch,
   loadGlossaries,
   lookupGlossaryMatch,
   parseGlossaryText,
@@ -33,7 +34,12 @@ import type {
   RuntimeRequest,
   UpsertGlossaryEntryResponse,
 } from '../lib/messages';
-import { detectPosInSentence, detectPosWithPerceptron, releaseWinkNlp } from '../lib/nlp';
+import {
+  clearPosSentenceCaches,
+  detectPosInSentence,
+  detectPosWithPerceptron,
+  releaseWinkNlp,
+} from '../lib/nlp';
 import type { PerceptronModelData } from '../lib/perceptron';
 import {
   analyzeTextSpans,
@@ -47,6 +53,7 @@ import {
   type BingWebResult,
   type CustomGlossary,
   type DictData,
+  type DomainId,
   type InnerWordItem,
   type PhraseData,
   type PhraseTranslationItem,
@@ -117,6 +124,116 @@ async function ensureGlossaries(): Promise<CustomGlossary[]> {
   return cachedGlossaries;
 }
 
+interface ResolvedWordContext {
+  lemma: string;
+  phonetic: string;
+  tags: string[];
+  detectedPos: string;
+  senses: SenseItem[];
+  bestSense: SenseItem | undefined;
+  lemmaPosSet: Set<string>;
+}
+
+async function resolveContextualWord(params: {
+  dict: DictData;
+  glossaries: CustomGlossary[];
+  word: string;
+  lemmaHint: string;
+  sentence: string;
+  charOffset?: number;
+  domain: DomainId;
+  hostname?: string;
+  allowDerivationalFallback?: boolean;
+}): Promise<ResolvedWordContext | null> {
+  const {
+    dict,
+    glossaries,
+    word,
+    lemmaHint,
+    sentence,
+    charOffset,
+    domain,
+    hostname,
+    allowDerivationalFallback,
+  } = params;
+
+  const directLemma =
+    resolveLemma(dict, lemmaHint) ??
+    resolveLemma(dict, word) ??
+    (allowDerivationalFallback ? findDerivationalRoot(dict, word) : null);
+  const directEntry = directLemma ? dict.entries[directLemma] : undefined;
+
+  const baseLemma = findMorphologicalBase(dict, word);
+  const baseEntry = baseLemma ? dict.entries[baseLemma] : undefined;
+
+  const directPosSet = directEntry
+    ? new Set(parseTranslationLines(directEntry[1]).map((item) => item.pos))
+    : new Set<string>();
+  const combinedPosSet = new Set(directPosSet);
+  const basePosSet = baseEntry
+    ? new Set(parseTranslationLines(baseEntry[1]).map((item) => item.pos))
+    : null;
+  if (basePosSet) {
+    for (const p of basePosSet) combinedPosSet.add(p);
+  }
+
+  const glossaryCandidates = [word, baseLemma ?? '', directLemma ?? '', lemmaHint];
+  const concretePos = Array.from(combinedPosSet).filter((p) => p !== 'other');
+  const needsNlpForCustom = glossaryHasMultiPosMatch(glossaries, hostname, glossaryCandidates);
+
+  let detectedPos: string;
+  if (concretePos.length === 1 && !needsNlpForCustom && concretePos[0]) {
+    detectedPos = concretePos[0];
+  } else {
+    detectedPos = await detectContextPos(
+      sentence,
+      word,
+      baseLemma ?? directLemma ?? lemmaHint,
+      combinedPosSet.size > 0 ? combinedPosSet : undefined,
+      charOffset,
+    );
+  }
+
+  const customMatch = lookupGlossaryMatch(glossaries, hostname, glossaryCandidates, detectedPos);
+  if (!directEntry && !customMatch) return null;
+
+  const preferBase =
+    Boolean(directEntry && baseLemma && baseEntry && basePosSet) &&
+    (isInflectedStubTranslation(directEntry![1]) ||
+      (detectedPos !== 'other' &&
+        !directPosSet.has(detectedPos) &&
+        Boolean(basePosSet?.has(detectedPos))));
+
+  const lemma =
+    preferBase && baseLemma
+      ? baseLemma
+      : (directLemma ?? customMatch?.entry.term.toLowerCase() ?? word.toLowerCase());
+  const entry = preferBase && baseEntry ? baseEntry : directEntry;
+
+  const phonetic = entry ? entry[0] : '';
+  const translation = entry ? entry[1] : '';
+  const tagStr = entry ? entry[2] : '';
+  const dictSenses: SenseItem[] = translation ? rankSenses(translation, detectedPos, domain) : [];
+  let senses: SenseItem[] = dictSenses;
+  if (customMatch && customMatch.senses.length > 0) {
+    const demoted = dictSenses.map((s) => ({ ...s, isBest: false }));
+    senses = [...customMatch.senses, ...demoted];
+  }
+
+  const tags = tagStr ? tagStr.split(' ').filter(Boolean) : [];
+  const lemmaPosSet = preferBase && basePosSet ? basePosSet : directPosSet;
+
+  return {
+    lemma,
+    phonetic,
+    tags,
+    detectedPos,
+    senses,
+    bestSense: senses[0],
+    lemmaPosSet,
+  };
+}
+
 async function broadcastToTabs(message: unknown): Promise<void> {
   const tabs = await browser.tabs.query({});
   await Promise.allSettled(
@@ -131,6 +248,7 @@ export default defineBackground(() => {
     const prevEngine = cachedSettings?.posEngine;
     cachedSettings = next;
     if (prevEngine && prevEngine !== next.posEngine) {
+      clearPosSentenceCaches();
       if (next.posEngine === 'wink') {
         perceptronModelPromise = null;
       } else {
@@ -236,61 +354,24 @@ export default defineBackground(() => {
             continue;
           }
 
-          const directLemma = resolveLemma(dict, item.key) ?? resolveLemma(dict, item.text);
-          const directEntry = directLemma ? dict.entries[directLemma] : undefined;
-          const baseLemma = findMorphologicalBase(dict, item.text);
-          const baseEntry = baseLemma ? dict.entries[baseLemma] : undefined;
-
-          const directPosSet = directEntry
-            ? new Set(parseTranslationLines(directEntry[1]).map((s) => s.pos))
-            : new Set<string>();
-          const combinedPosSet = new Set(directPosSet);
-          const basePosSet = baseEntry
-            ? new Set(parseTranslationLines(baseEntry[1]).map((s) => s.pos))
-            : null;
-          if (basePosSet) {
-            for (const p of basePosSet) combinedPosSet.add(p);
-          }
-
-          const detectedPos = await detectContextPos(
-            item.sentence,
-            item.text,
-            baseLemma ?? directLemma ?? item.key,
-            combinedPosSet.size > 0 ? combinedPosSet : undefined,
-            item.charOffset,
-          );
-
-          const customWord = lookupGlossaryMatch(
+          const resolved = await resolveContextualWord({
+            dict,
             glossaries,
-            msg.hostname,
-            [item.text, baseLemma ?? '', directLemma ?? '', item.key],
-            detectedPos,
-          );
-          if (customWord && customWord.senses[0]) {
-            const topCustom = customWord.senses[0];
-            results[item.id] = {
-              pos: topCustom.posLabel === '词表' ? '' : topCustom.posLabel,
-              gloss: extractShortGloss(topCustom.meaning, 7),
-            };
-            continue;
-          }
-
-          if (!directEntry) continue;
-
-          const preferBase =
-            Boolean(baseLemma && baseEntry && basePosSet) &&
-            (isInflectedStubTranslation(directEntry[1]) ||
-              (detectedPos !== 'other' &&
-                !directPosSet.has(detectedPos) &&
-                Boolean(basePosSet?.has(detectedPos))));
-
-          const entry = preferBase && baseEntry ? baseEntry : directEntry;
-          const senses = rankSenses(entry[1], detectedPos, msg.domain);
-          const best = senses[0];
+            word: item.text,
+            lemmaHint: item.key,
+            sentence: item.sentence,
+            charOffset: item.charOffset,
+            domain: msg.domain,
+            hostname: msg.hostname,
+          });
+          const best = resolved?.bestSense;
           if (!best) continue;
 
           results[item.id] = {
-            pos: best.posLabel || (best.domainTag ? `[${best.domainTag}]` : ''),
+            pos:
+              best.posLabel === '词表'
+                ? ''
+                : best.posLabel || (best.domainTag ? `[${best.domainTag}]` : ''),
             gloss: extractShortGloss(best.meaning, 7),
           };
         }
@@ -330,71 +411,21 @@ export default defineBackground(() => {
     if (msg.type === 'LOOKUP_CONTEXT') {
       return (async (): Promise<LookupContextResponse> => {
         const [dict, glossaries] = await Promise.all([loadDict(), ensureGlossaries()]);
-        const directLemma =
-          resolveLemma(dict, msg.lemma) ??
-          resolveLemma(dict, msg.word) ??
-          findDerivationalRoot(dict, msg.word);
-        const directEntry = directLemma ? dict.entries[directLemma] : undefined;
-
-        const baseLemma = findMorphologicalBase(dict, msg.word);
-        const baseEntry = baseLemma ? dict.entries[baseLemma] : undefined;
-
-        const directPosSet = directEntry
-          ? new Set(parseTranslationLines(directEntry[1]).map((item) => item.pos))
-          : new Set<string>();
-        const combinedPosSet = new Set(directPosSet);
-        const basePosSet = baseEntry
-          ? new Set(parseTranslationLines(baseEntry[1]).map((item) => item.pos))
-          : null;
-        if (basePosSet) {
-          for (const p of basePosSet) combinedPosSet.add(p);
-        }
-
-        const detectedPos = await detectContextPos(
-          msg.sentence,
-          msg.word,
-          baseLemma ?? directLemma ?? msg.lemma,
-          combinedPosSet.size > 0 ? combinedPosSet : undefined,
-          msg.charOffset,
-        );
-
-        const customMatch = lookupGlossaryMatch(
+        const resolved = await resolveContextualWord({
+          dict,
           glossaries,
-          msg.hostname,
-          [msg.word, baseLemma ?? '', directLemma ?? '', msg.lemma],
-          detectedPos,
-        );
+          word: msg.word,
+          lemmaHint: msg.lemma,
+          sentence: msg.sentence,
+          charOffset: msg.charOffset,
+          domain: msg.domain,
+          hostname: msg.hostname,
+          allowDerivationalFallback: true,
+        });
+        if (!resolved) return null;
 
-        if (!directEntry && !customMatch) return null;
-
-        const preferBase =
-          Boolean(directEntry && baseLemma && baseEntry && basePosSet) &&
-          (isInflectedStubTranslation(directEntry![1]) ||
-            (detectedPos !== 'other' &&
-              !directPosSet.has(detectedPos) &&
-              Boolean(basePosSet?.has(detectedPos))));
-
-        const lemma =
-          preferBase && baseLemma
-            ? baseLemma
-            : (directLemma ?? customMatch?.entry.term.toLowerCase() ?? msg.word.toLowerCase());
-        const entry = preferBase && baseEntry ? baseEntry : directEntry;
-
-        const phonetic = entry ? entry[0] : '';
-        const translation = entry ? entry[1] : '';
-        const tagStr = entry ? entry[2] : '';
-        const dictSenses: SenseItem[] = translation
-          ? rankSenses(translation, detectedPos, msg.domain)
-          : [];
-        let senses: SenseItem[] = dictSenses;
-        if (customMatch && customMatch.senses.length > 0) {
-          const demoted = dictSenses.map((s) => ({ ...s, isBest: false }));
-          senses = [...customMatch.senses, ...demoted];
-        }
-
-        const tags = tagStr ? tagStr.split(' ').filter(Boolean) : [];
+        const { lemma, phonetic, tags, detectedPos, senses, lemmaPosSet } = resolved;
         const rawEntry = dict.entries[msg.word.toLowerCase()];
-        const lemmaPosSet = preferBase && basePosSet ? basePosSet : directPosSet;
         const inflectionLabel = detectInflectionLabel(
           msg.word,
           lemma,
@@ -464,51 +495,35 @@ export default defineBackground(() => {
         for (const rawWord of rawWords) {
           const lower = rawWord.toLowerCase();
           const lemma = resolveLemma(dict, lower);
-          if (!lemma || seenLemmas.has(lemma)) continue;
-          if (knownWords.has(lemma) || knownWords.has(lower)) continue;
-          if (!matchesSelectedTags(dict, lemma, settings.selectedTags)) continue;
-
-          const directEntry = dict.entries[lemma];
-          if (!directEntry) continue;
-          seenLemmas.add(lemma);
-
-          const baseLemma = findMorphologicalBase(dict, rawWord);
-          const baseEntry = baseLemma ? dict.entries[baseLemma] : undefined;
-          const directPosSet = new Set(parseTranslationLines(directEntry[1]).map((item) => item.pos));
-          const basePosSet = baseEntry
-            ? new Set(parseTranslationLines(baseEntry[1]).map((item) => item.pos))
-            : null;
-          const combinedPosSet = new Set(directPosSet);
-          if (basePosSet) {
-            for (const p of basePosSet) combinedPosSet.add(p);
+          const customInner = lookupGlossaryMatch(glossaries, msg.hostname, [lower, lemma ?? ''], 'other');
+          const keyId = lemma ?? lower;
+          if (seenLemmas.has(keyId)) continue;
+          if (knownWords.has(keyId) || knownWords.has(lower)) continue;
+          if (!customInner && (!lemma || !matchesSelectedTags(dict, lemma, settings.selectedTags))) {
+            continue;
           }
+          seenLemmas.add(keyId);
 
-          const detectedPos = await detectContextPos(
-            msg.sentence,
-            rawWord,
-            baseLemma ?? lemma,
-            combinedPosSet,
-          );
-
-          const preferBase =
-            Boolean(baseLemma && baseEntry && basePosSet) &&
-            (isInflectedStubTranslation(directEntry[1]) ||
-              (detectedPos !== 'other' &&
-                !directPosSet.has(detectedPos) &&
-                Boolean(basePosSet?.has(detectedPos))));
-
-          const resolvedEntry = preferBase && baseEntry ? baseEntry : directEntry;
-          const resolvedLemma = preferBase && baseLemma ? baseLemma : lemma;
-          const [phonetic, translation] = resolvedEntry;
-          const senses = rankSenses(translation, detectedPos, msg.domain);
-          const best = senses[0];
-          if (!best) continue;
+          const resolved = await resolveContextualWord({
+            dict,
+            glossaries,
+            word: rawWord,
+            lemmaHint: keyId,
+            sentence: msg.sentence,
+            domain: msg.domain,
+            hostname: msg.hostname,
+          });
+          const best = resolved?.bestSense;
+          if (!resolved || !best) continue;
 
           innerWords.push({
             word: rawWord,
-            lemma: resolvedLemma,
-            phonetic,
-            posLabel: best.posLabel || (best.domainTag ? `[${best.domainTag}]` : ''),
+            lemma: resolved.lemma,
+            phonetic: resolved.phonetic,
+            posLabel:
+              best.posLabel === '词表'
+                ? '词表'
+                : best.posLabel || (best.domainTag ? `[${best.domainTag}]` : ''),
             meaning: best.meaning,
           });
         }

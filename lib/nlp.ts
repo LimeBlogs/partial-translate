@@ -286,6 +286,23 @@ function findTargetTokenIndex(
   return -1;
 }
 
+const SENTENCE_CACHE_LIMIT = 120;
+const winkSentenceCache = new Map<string, { texts: string[]; poses: string[] }>();
+const perceptronSentenceCache = new Map<string, { texts: string[]; tags: string[] }>();
+
+function setBoundedCache<T>(cache: Map<string, T>, key: string, value: T): void {
+  if (cache.size >= SENTENCE_CACHE_LIMIT) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, value);
+}
+
+export function clearPosSentenceCaches(): void {
+  winkSentenceCache.clear();
+  perceptronSentenceCache.clear();
+}
+
 export function detectPosInSentence(
   sentence: string,
   targetWord: string,
@@ -296,12 +313,19 @@ export function detectPosInSentence(
   const cleanSentence = sentence.trim().slice(0, 600);
   if (!cleanSentence) return 'other';
 
-  const nlp = getWinkNlp();
-  const doc = nlp.readDoc(cleanSentence);
-  const tokens = doc.tokens();
-  const texts = tokens.out(nlp.its.value) as string[];
-  const poses = tokens.out(nlp.its.pos) as string[];
+  let cached = winkSentenceCache.get(cleanSentence);
+  if (!cached) {
+    const nlp = getWinkNlp();
+    const doc = nlp.readDoc(cleanSentence);
+    const tokens = doc.tokens();
+    cached = {
+      texts: tokens.out(nlp.its.value) as string[],
+      poses: tokens.out(nlp.its.pos) as string[],
+    };
+    setBoundedCache(winkSentenceCache, cleanSentence, cached);
+  }
 
+  const { texts, poses } = cached;
   const lowerTarget = targetWord.toLowerCase();
   const lowerLemma = lemma.toLowerCase();
 
@@ -331,10 +355,18 @@ export function detectPosWithPerceptron(
   const cleanSentence = sentence.trim().slice(0, 600);
   if (!cleanSentence) return 'other';
 
-  const tokenItems = tokenizeSentence(cleanSentence);
-  if (tokenItems.length === 0) return constrainToAllowedPos('other', allowedPos);
+  let cached = perceptronSentenceCache.get(cleanSentence);
+  if (!cached) {
+    const tokenItems = tokenizeSentence(cleanSentence);
+    const texts = tokenItems.map((item) => item.text);
+    const tags = texts.length > 0 ? tagTokensWithPerceptron(perceptronModel, texts) : [];
+    cached = { texts, tags };
+    setBoundedCache(perceptronSentenceCache, cleanSentence, cached);
+  }
 
-  const texts = tokenItems.map((item) => item.text);
+  const { texts, tags } = cached;
+  if (texts.length === 0) return constrainToAllowedPos('other', allowedPos);
+
   const lowerTarget = targetWord.toLowerCase();
   const lowerLemma = lemma.toLowerCase();
 
@@ -348,7 +380,6 @@ export function detectPosWithPerceptron(
 
   if (targetIdx === -1) return constrainToAllowedPos('other', allowedPos);
 
-  const predictedTags = tagTokensWithPerceptron(perceptronModel, texts);
-  const rawPos = predictedTags[targetIdx] ?? 'other';
+  const rawPos = tags[targetIdx] ?? 'other';
   return constrainToAllowedPos(rawPos, allowedPos);
 }

@@ -108,6 +108,7 @@ export default defineContentScript({
     let showTimer: number | null = null;
     let hideTimer: number | null = null;
     let lookupSeq = 0;
+    let hoverResultCache = new WeakMap<HTMLElement, LookupResult>();
 
     let selectionText = '';
     let selectionContextSentence = '';
@@ -129,7 +130,7 @@ export default defineContentScript({
 
     let rubyObserver: IntersectionObserver | null = null;
     let rubyObservedSpans = new WeakSet<HTMLElement>();
-    const rubyGlossMap = new WeakMap<HTMLElement, RubyGloss>();
+    let rubyGlossMap = new WeakMap<HTMLElement, RubyGloss>();
     const rubyPendingSpans = new WeakSet<HTMLElement>();
     const rubyQueue = new Set<HTMLElement>();
     const rubySpanIds = new WeakMap<HTMLElement, string>();
@@ -549,6 +550,7 @@ export default defineContentScript({
                 hostname: window.location.hostname,
               });
               if (activeSpan && activeSpan.isConnected) {
+                hoverResultCache.delete(activeSpan);
                 rubyGlossMap.delete(activeSpan);
                 const existingSlot = activeSpan.querySelector(':scope > span.pt-ruby-slot');
                 if (existingSlot) existingSlot.remove();
@@ -657,6 +659,17 @@ export default defineContentScript({
         width: rect.width,
         height: rect.height,
       };
+
+      const cached = hoverResultCache.get(span);
+      if (cached) {
+        lookupSeq += 1;
+        cardVisible = true;
+        cardLoading = false;
+        cardResult = cached;
+        renderOverlay();
+        return;
+      }
+
       cardVisible = true;
       cardLoading = true;
       renderOverlay();
@@ -684,6 +697,10 @@ export default defineContentScript({
           domain: currentDomain,
           hostname: window.location.hostname,
         })) as LookupContextResponse;
+      }
+
+      if (res) {
+        hoverResultCache.set(span, res);
       }
 
       if (seq !== lookupSeq || !cardVisible) return;
@@ -951,12 +968,23 @@ export default defineContentScript({
       }
 
       if (msg.type === 'WORD_MARKED_KNOWN') {
+        hoverResultCache = new WeakMap<HTMLElement, LookupResult>();
         highlighter.unmarkLemma(msg.lemma);
         return undefined;
       }
 
       if (msg.type === 'PHRASE_MARKED_KNOWN') {
+        hoverResultCache = new WeakMap<HTMLElement, LookupResult>();
         highlighter.unmarkPhrase(msg.key);
+        return undefined;
+      }
+
+      if (msg.type === 'SETTINGS_UPDATED') {
+        hoverResultCache = new WeakMap<HTMLElement, LookupResult>();
+        rubyGlossMap = new WeakMap<HTMLElement, RubyGloss>();
+        if (settings) {
+          void applyState(settings, true);
+        }
         return undefined;
       }
 
@@ -984,6 +1012,7 @@ export default defineContentScript({
 
     onSettingsChanged((next) => {
       const prev = settings;
+      const engineChanged = Boolean(prev && prev.posEngine !== next.posEngine);
       const contentChanged =
         !prev ||
         prev.selectedTags.join(',') !== next.selectedTags.join(',') ||
@@ -992,7 +1021,11 @@ export default defineContentScript({
         prev.phraseEnabled !== next.phraseEnabled ||
         prev.enabled !== next.enabled ||
         prev.blacklist.join(',') !== next.blacklist.join(',');
-      void applyState(next, contentChanged);
+      if (contentChanged || engineChanged) {
+        hoverResultCache = new WeakMap<HTMLElement, LookupResult>();
+        rubyGlossMap = new WeakMap<HTMLElement, RubyGloss>();
+      }
+      void applyState(next, contentChanged || engineChanged);
     });
 
     void (async () => {

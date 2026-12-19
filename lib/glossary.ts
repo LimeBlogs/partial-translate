@@ -146,6 +146,54 @@ function buildGlossarySenses(
   return items;
 }
 
+const glossaryEntryIndexCache = new WeakMap<CustomGlossary, Map<string, GlossaryEntry>>();
+
+function getGlossaryEntryMap(glossary: CustomGlossary): Map<string, GlossaryEntry> {
+  let map = glossaryEntryIndexCache.get(glossary);
+  if (!map) {
+    map = new Map<string, GlossaryEntry>();
+    for (const item of glossary.entries) {
+      const key = normalizeGlossaryTerm(item.term).toLowerCase();
+      if (key && !map.has(key)) {
+        map.set(key, item);
+      }
+    }
+    glossaryEntryIndexCache.set(glossary, map);
+  }
+  return map;
+}
+
+export function glossaryHasMultiPosMatch(
+  glossaries: CustomGlossary[],
+  hostname: string | undefined,
+  candidates: string[],
+): boolean {
+  const normalized = Array.from(
+    new Set(candidates.map((c) => normalizeGlossaryTerm(c).toLowerCase()).filter(Boolean)),
+  );
+  if (normalized.length === 0) return false;
+
+  const active = getOrderedActiveGlossaries(glossaries, hostname);
+  for (const glossary of active) {
+    const entryMap = getGlossaryEntryMap(glossary);
+    for (const candidate of normalized) {
+      const entry = entryMap.get(candidate);
+      if (entry && entry.senses.length > 0) {
+        const distinctPos = new Set(
+          entry.senses
+            .map((s) => {
+              const label = normalizeGlossaryPos(s.pos);
+              return label ? (POS_MAP[label] ?? 'other') : 'other';
+            })
+            .filter((p) => p !== 'other'),
+        );
+        return distinctPos.size > 1;
+      }
+    }
+  }
+  return false;
+}
+
 export function lookupGlossaryMatch(
   glossaries: CustomGlossary[],
   hostname: string | undefined,
@@ -159,10 +207,9 @@ export function lookupGlossaryMatch(
 
   const active = getOrderedActiveGlossaries(glossaries, hostname);
   for (const glossary of active) {
+    const entryMap = getGlossaryEntryMap(glossary);
     for (const candidate of normalized) {
-      const entry = glossary.entries.find(
-        (item) => normalizeGlossaryTerm(item.term).toLowerCase() === candidate,
-      );
+      const entry = entryMap.get(candidate);
       if (entry && entry.senses.length > 0) {
         const senses = buildGlossarySenses(entry, glossary.name, detectedPos);
         if (senses.length > 0) {
