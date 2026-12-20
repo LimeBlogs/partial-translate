@@ -382,66 +382,77 @@ export default function App() {
                       ariaLabel="悬浮标注模式开关"
                     />
                   </div>
-                  {settings.rubyMode && (
-                    <div
-                      style={{
-                        marginTop: 14,
-                        paddingTop: 14,
-                        borderTop: '1px solid var(--md-sys-color-outline-variant)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 12,
-                        flexWrap: 'wrap',
-                      }}
-                    >
-                      <div>
-                        <div className={layout.cardTitle} style={{ fontSize: 13.5, marginBottom: 2 }}>
-                          渲染方案
-                        </div>
-                        <div className={layout.cardSub} style={{ marginBottom: 0, fontSize: 12.5 }}>
-                          {settings.rubyRenderMode === 'light'
-                            ? '轻量模式内存占用极低，适合刷 X、信息流与长文章'
-                            : 'Shadow DOM 样式更稳，复杂排版站点不易串样式'}
-                        </div>
-                      </div>
-                      <div
-                        className="m3-segmented"
-                        style={{
-                          gridTemplateColumns: 'repeat(2, 1fr)',
-                          marginBottom: 0,
-                          width: 'auto',
-                          minWidth: 210,
-                        }}
+                  <AnimatePresence initial={false}>
+                    {settings.rubyMode && (
+                      <motion.div
+                        key="ruby-render-mode-sub"
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.24, ease: M3_EASE_DECELERATE }}
+                        style={{ overflow: 'hidden' }}
                       >
-                        {(
-                          [
-                            { id: 'shadow', label: 'Shadow DOM' },
-                            { id: 'light', label: '轻量模式' },
-                          ] as Array<{ id: RubyRenderMode; label: string }>
-                        ).map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            className="m3-segmented-btn"
-                            data-active={settings.rubyRenderMode === opt.id}
-                            onClick={() => {
-                              void updateSettings({ rubyRenderMode: opt.id }).then(setSettings);
+                        <div
+                          style={{
+                            marginTop: 14,
+                            paddingTop: 14,
+                            borderTop: '1px solid var(--md-sys-color-outline-variant)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 12,
+                            flexWrap: 'wrap',
+                          }}
+                        >
+                          <div>
+                            <div className={layout.cardTitle} style={{ fontSize: 13.5, marginBottom: 2 }}>
+                              渲染方案
+                            </div>
+                            <div className={layout.cardSub} style={{ marginBottom: 0, fontSize: 12.5 }}>
+                              {settings.rubyRenderMode === 'light'
+                                ? '轻量模式内存占用极低，适合刷 X、信息流与长文章'
+                                : 'Shadow DOM 样式更稳，复杂排版站点不易串样式'}
+                            </div>
+                          </div>
+                          <div
+                            className="m3-segmented"
+                            style={{
+                              gridTemplateColumns: 'repeat(2, 1fr)',
+                              marginBottom: 0,
+                              width: 'auto',
+                              minWidth: 210,
                             }}
                           >
-                            {settings.rubyRenderMode === opt.id && (
-                              <motion.span
-                                layoutId="options-ruby-render-pill"
-                                className="m3-segmented-pill"
-                                transition={M3_SPRING_EXPRESSIVE}
-                              />
-                            )}
-                            <span>{opt.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                            {(
+                              [
+                                { id: 'shadow', label: 'Shadow DOM' },
+                                { id: 'light', label: '轻量模式' },
+                              ] as Array<{ id: RubyRenderMode; label: string }>
+                            ).map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                className="m3-segmented-btn"
+                                data-active={settings.rubyRenderMode === opt.id}
+                                onClick={() => {
+                                  void updateSettings({ rubyRenderMode: opt.id }).then(setSettings);
+                                }}
+                              >
+                                {settings.rubyRenderMode === opt.id && (
+                                  <motion.span
+                                    layoutId="options-ruby-render-pill"
+                                    className="m3-segmented-pill"
+                                    transition={M3_SPRING_EXPRESSIVE}
+                                  />
+                                )}
+                                <span>{opt.label}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
 
                 <div
