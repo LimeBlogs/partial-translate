@@ -37,6 +37,10 @@ function hydrateSettings(raw: Partial<UserSettings> | undefined): UserSettings {
       typeof raw?.rubyMode === 'boolean'
         ? raw.rubyMode
         : DEFAULT_SETTINGS.rubyMode,
+    rubyRenderMode:
+      raw?.rubyRenderMode === 'light' || raw?.rubyRenderMode === 'shadow'
+        ? raw.rubyRenderMode
+        : DEFAULT_SETTINGS.rubyRenderMode,
     focusMode:
       typeof raw?.focusMode === 'boolean'
         ? raw.focusMode

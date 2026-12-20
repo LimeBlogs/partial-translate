@@ -1,5 +1,6 @@
 import phraseRules from '../data/phrase-rules.json';
 import type { AnalyzeTextsResponse } from './messages';
+import type { RubyRenderMode } from './types';
 
 const COMMON_FUNCTION_WORDS = new Set<string>(phraseRules.commonFunctionWords);
 
@@ -106,7 +107,32 @@ export function injectHighlightStyles(primaryHex: string, opacity: number): void
       line-height: 1 !important;
       white-space: nowrap;
       z-index: 1;
-      transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1);
+      transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    pt-ruby.pt-ruby-slot {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2.5px;
+      color: inherit;
+      font-family: 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
+      font-size: 10px;
+      font-style: normal;
+      font-weight: 400;
+      text-decoration: none;
+      text-transform: none;
+      letter-spacing: 0.01em;
+      line-height: 1.1 !important;
+      opacity: var(--pt-ruby-opacity, 0.44);
+    }
+    pt-ruby.pt-ruby-slot[data-pt-pos]::before {
+      content: attr(data-pt-pos);
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--pt-ruby-accent, currentColor);
+      opacity: 0.85;
+    }
+    pt-ruby.pt-ruby-slot::after {
+      content: attr(data-pt-gloss);
     }
     .pt-ruby-collided > .pt-ruby-slot {
       opacity: 0;
@@ -172,49 +198,6 @@ const RUBY_CONTAINER_TAGS = new Set(['P', 'LI', 'BLOCKQUOTE', 'DD', 'FIGCAPTION'
 const RUBY_BOUNDARY_TAGS = new Set(['ARTICLE', 'SECTION', 'MAIN', 'BODY', 'HTML', 'FORM', 'TABLE']);
 const RUBY_LAYOUT_CHILD_SELECTOR =
   'nav, header, aside, footer, article, section, main, [role="navigation"], [role="menu"]';
-
-const INLINE_RUBY_CSS = `
-  :host {
-    display: inline-block;
-    pointer-events: none;
-    user-select: none;
-    color: inherit;
-    font-family: 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
-    font-style: normal;
-    font-weight: 400;
-    text-decoration: none;
-    text-transform: none;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-  }
-  .r {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 2.5px;
-    font-size: 10px;
-    line-height: 1.1;
-    color: inherit;
-    opacity: var(--pt-ruby-opacity, 0.44);
-    transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1);
-    animation: r-in 200ms cubic-bezier(0.05, 0.7, 0.1, 1);
-  }
-  .p {
-    font-size: 9px;
-    font-weight: 600;
-    color: var(--pt-ruby-accent, currentColor);
-    opacity: 0.85;
-  }
-  @keyframes r-in {
-    from {
-      opacity: 0;
-      transform: translateY(2px);
-    }
-    to {
-      opacity: var(--pt-ruby-opacity, 0.44);
-      transform: translateY(0);
-    }
-  }
-`;
 
 const RUBY_SKIP_CHROME_SELECTOR =
   'nav, aside, header, footer, button, [role="navigation"], [role="menu"], [role="menubar"], [role="toolbar"], [role="button"], .Layout-sidebar, .BorderGrid-cell';
@@ -296,7 +279,7 @@ function resolveRubyCollisionsInContainer(container: HTMLElement): void {
 
   const boxes: RubyBox[] = [];
   for (const host of hosts) {
-    const slot = host.querySelector<HTMLElement>(':scope > span.pt-ruby-slot');
+    const slot = host.querySelector<HTMLElement>(':scope > .pt-ruby-slot');
     if (!slot) continue;
     const slotRect = slot.getBoundingClientRect();
     if (slotRect.width === 0 || slotRect.height === 0) continue;
@@ -409,9 +392,53 @@ export function canAttachInlineRuby(span: HTMLElement): boolean {
   return true;
 }
 
+const SHADOW_RUBY_CSS = `
+  :host {
+    display: inline-block;
+    pointer-events: none;
+    user-select: none;
+    color: inherit;
+    font-family: 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
+    font-style: normal;
+    font-weight: 400;
+    text-decoration: none;
+    text-transform: none;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .r {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 2.5px;
+    font-size: 10px;
+    line-height: 1.1;
+    color: inherit;
+    opacity: var(--pt-ruby-opacity, 0.44);
+    transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1);
+    animation: r-in 200ms cubic-bezier(0.05, 0.7, 0.1, 1);
+  }
+  .p {
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--pt-ruby-accent, currentColor);
+    opacity: 0.85;
+  }
+  @keyframes r-in {
+    from {
+      opacity: 0;
+      transform: translateY(2px);
+    }
+    to {
+      opacity: var(--pt-ruby-opacity, 0.44);
+      transform: translateY(0);
+    }
+  }
+`;
+
 export function attachInlineRuby(
   span: HTMLElement,
   gloss: { pos: string; gloss: string },
+  renderMode: RubyRenderMode = 'shadow',
 ): void {
   if (!canAttachInlineRuby(span)) return;
   const container = findRubyContainer(span);
@@ -421,54 +448,73 @@ export function attachInlineRuby(
   const rects = span.getClientRects();
   const rect = rects[0] ?? span.getBoundingClientRect();
   const headroom = getRubyTopHeadroom(span, rect);
-  let slot = span.querySelector<HTMLSpanElement>(':scope > span.pt-ruby-slot');
+  let slot = span.querySelector<HTMLElement>(':scope > .pt-ruby-slot');
   if (!slot) {
     span.classList.add('pt-has-ruby');
-    slot = document.createElement('span');
-    slot.className = 'pt-ruby-slot';
-    if (headroom < 11) {
-      slot.style.bottom = 'calc(100% - 3px)';
-    }
-    slot.setAttribute('data-pt-ignore', 'true');
-    slot.setAttribute('aria-hidden', 'true');
-    const shadow = slot.attachShadow({ mode: 'open' });
-    let appliedAdopted = false;
-    try {
-      if ('adoptedStyleSheets' in shadow && typeof CSSStyleSheet === 'function') {
-        if (!inlineRubySheet) {
-          inlineRubySheet = new CSSStyleSheet();
-          inlineRubySheet.replaceSync(INLINE_RUBY_CSS);
-        }
-        shadow.adoptedStyleSheets = [inlineRubySheet];
-        appliedAdopted = true;
+    if (renderMode === 'shadow') {
+      slot = document.createElement('span');
+      slot.className = 'pt-ruby-slot';
+      if (headroom < 11) {
+        slot.style.bottom = 'calc(100% - 3px)';
       }
-    } catch {
-      appliedAdopted = false;
+      slot.setAttribute('data-pt-ignore', 'true');
+      slot.setAttribute('aria-hidden', 'true');
+      const shadow = slot.attachShadow({ mode: 'open' });
+      let appliedAdopted = false;
+      try {
+        if ('adoptedStyleSheets' in shadow && typeof CSSStyleSheet === 'function') {
+          if (!inlineRubySheet) {
+            inlineRubySheet = new CSSStyleSheet();
+            inlineRubySheet.replaceSync(SHADOW_RUBY_CSS);
+          }
+          shadow.adoptedStyleSheets = [inlineRubySheet];
+          appliedAdopted = true;
+        }
+      } catch {
+        appliedAdopted = false;
+      }
+      if (!appliedAdopted) {
+        const style = document.createElement('style');
+        style.textContent = SHADOW_RUBY_CSS;
+        shadow.appendChild(style);
+      }
+      const wrap = document.createElement('span');
+      wrap.className = 'r';
+      if (gloss.pos) {
+        const posEl = document.createElement('span');
+        posEl.className = 'p';
+        posEl.textContent = gloss.pos;
+        wrap.appendChild(posEl);
+      }
+      const textEl = document.createElement('span');
+      textEl.textContent = gloss.gloss;
+      wrap.appendChild(textEl);
+      shadow.appendChild(wrap);
+    } else {
+      slot = document.createElement('pt-ruby');
+      slot.className = 'pt-ruby-slot';
+      if (headroom < 11) {
+        slot.style.bottom = 'calc(100% - 3px)';
+      }
+      slot.setAttribute('data-pt-ignore', 'true');
+      slot.setAttribute('aria-hidden', 'true');
+      if (gloss.pos) {
+        slot.setAttribute('data-pt-pos', gloss.pos);
+      }
+      slot.setAttribute('data-pt-gloss', gloss.gloss);
     }
-    if (!appliedAdopted) {
-      const style = document.createElement('style');
-      style.textContent = INLINE_RUBY_CSS;
-      shadow.appendChild(style);
-    }
-    const wrap = document.createElement('span');
-    wrap.className = 'r';
-    if (gloss.pos) {
-      const posEl = document.createElement('span');
-      posEl.className = 'p';
-      posEl.textContent = gloss.pos;
-      wrap.appendChild(posEl);
-    }
-    const textEl = document.createElement('span');
-    textEl.textContent = gloss.gloss;
-    wrap.appendChild(textEl);
-    shadow.appendChild(wrap);
     span.appendChild(slot);
   }
   scheduleRubyCollisionCheck(container ?? span.parentElement);
 }
 
 export function clearAllInlineRubies(): void {
-  const slots = document.querySelectorAll('span.pt-ruby-slot');
+  if (collisionRafId !== null) {
+    window.cancelAnimationFrame(collisionRafId);
+    collisionRafId = null;
+  }
+  pendingCollisionContainers.clear();
+  const slots = document.querySelectorAll('.pt-ruby-slot');
   for (const slot of slots) {
     slot.remove();
   }
@@ -703,7 +749,10 @@ export class PageHighlighter {
     return this.phraseCount;
   }
 
-  async highlightRoots(roots: Node[]): Promise<number> {
+  async highlightRoots(
+    roots: Node[],
+    onMarksCreated?: (marks: HTMLElement[]) => void,
+  ): Promise<number> {
     const textNodes: Text[] = [];
     for (const root of roots) {
       if (!root.isConnected || this.isInsideProtectedContainer(root)) continue;
@@ -730,6 +779,7 @@ export class PageHighlighter {
       })) as AnalyzeTextsResponse | undefined;
 
       const allSpans = res?.spans ?? [];
+      const createdMarks: HTMLElement[] = [];
 
       for (let i = 0; i < batchNodes.length; i += 1) {
         const node = batchNodes[i];
@@ -742,6 +792,7 @@ export class PageHighlighter {
         const fragment = document.createDocumentFragment();
         let lastIndex = 0;
         let changed = false;
+        const nodeMarks: HTMLElement[] = [];
 
         for (const item of spans) {
           if (item.start < lastIndex || item.end > text.length || item.start >= item.end) {
@@ -764,6 +815,7 @@ export class PageHighlighter {
           }
           span.textContent = sliceText;
           fragment.appendChild(span);
+          nodeMarks.push(span);
           lastIndex = item.end;
           changed = true;
         }
@@ -776,11 +828,16 @@ export class PageHighlighter {
             this.mutatingDom = true;
             try {
               node.parentNode?.replaceChild(fragment, node);
+              for (const m of nodeMarks) createdMarks.push(m);
             } finally {
               this.mutatingDom = false;
             }
           }
         }
+      }
+
+      if (onMarksCreated && createdMarks.length > 0) {
+        onMarksCreated(createdMarks);
       }
     }
 

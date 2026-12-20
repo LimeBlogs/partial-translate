@@ -28,11 +28,14 @@ export type CardAnimationStyle = 'fade' | 'spring' | 'reveal' | 'none';
 
 export type CardTriggerMode = 'hover' | 'alt-hover' | 'ctrl-hover' | 'click';
 
+export type RubyRenderMode = 'light' | 'shadow';
+
 export interface UserSettings {
   enabled: boolean;
   phraseEnabled: boolean;
   selectionEnabled: boolean;
   rubyMode: boolean;
+  rubyRenderMode: RubyRenderMode;
   focusMode: boolean;
   bingWebEnabled: boolean;
   bigBangBroadMode: boolean;
@@ -245,6 +248,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   phraseEnabled: true,
   selectionEnabled: true,
   rubyMode: false,
+  rubyRenderMode: 'shadow',
   focusMode: false,
   bingWebEnabled: true,
   bigBangBroadMode: true,

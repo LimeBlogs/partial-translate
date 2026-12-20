@@ -133,7 +133,7 @@ export default defineContentScript({
     let rubyObserver: IntersectionObserver | null = null;
     let rubyObservedSpans = new WeakSet<HTMLElement>();
     let rubyGlossMap = new WeakMap<HTMLElement, RubyGloss>();
-    const rubyPendingSpans = new WeakSet<HTMLElement>();
+    let rubyPendingSpans = new WeakSet<HTMLElement>();
     const rubyQueue = new Set<HTMLElement>();
     const rubySpanIds = new WeakMap<HTMLElement, string>();
     let rubyIdCounter = 0;
@@ -234,7 +234,7 @@ export default defineContentScript({
       for (const span of batchSpans) {
         const cached = rubyGlossMap.get(span);
         if (cached) {
-          attachInlineRuby(span, cached);
+          attachInlineRuby(span, cached, settings.rubyRenderMode);
           continue;
         }
         if (rubyPendingSpans.has(span)) continue;
@@ -273,7 +273,7 @@ export default defineContentScript({
             if (found) {
               rubyGlossMap.set(span, found);
               if (settings?.rubyMode && settings.enabled) {
-                attachInlineRuby(span, found);
+                attachInlineRuby(span, found, settings.rubyRenderMode);
               }
             }
           }
@@ -289,7 +289,7 @@ export default defineContentScript({
       if (!canAttachInlineRuby(span)) return;
       const cached = rubyGlossMap.get(span);
       if (cached) {
-        attachInlineRuby(span, cached);
+        attachInlineRuby(span, cached, settings?.rubyRenderMode ?? 'shadow');
         return;
       }
       if (rubyPendingSpans.has(span)) return;
@@ -308,8 +308,14 @@ export default defineContentScript({
       rubyObserver = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
+            const span = entry.target as HTMLElement;
+            if (!span.isConnected) {
+              rubyObserver?.unobserve(span);
+              rubyQueue.delete(span);
+              continue;
+            }
             if (entry.isIntersecting) {
-              const span = entry.target as HTMLElement;
+              rubyObserver?.unobserve(span);
               queueSpanForRuby(span);
             }
           }
@@ -318,18 +324,41 @@ export default defineContentScript({
       );
     }
 
-    function observeAllMarksForRuby(): void {
+    function observeMarksForRuby(marks: Iterable<HTMLElement>): void {
       if (!settings?.rubyMode || !settings.enabled) return;
       ensureRubyObserver();
-      syncRubyLineSpacing(true);
+      for (const mark of marks) {
+        if (!mark.isConnected || rubyObservedSpans.has(mark)) continue;
+        rubyObservedSpans.add(mark);
+        rubyObserver?.observe(mark);
+      }
+    }
+
+    function observeAllMarksForRuby(): void {
+      if (!settings?.rubyMode || !settings.enabled) return;
       const marks = document.querySelectorAll<HTMLElement>(
         'span.pt-word-mark, span.pt-phrase-mark',
       );
+      observeMarksForRuby(marks);
+    }
+
+    function releaseRemovedMarks(node: Node): void {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const el = node as HTMLElement;
+      if (el.classList.contains('pt-word-mark') || el.classList.contains('pt-phrase-mark')) {
+        rubyObserver?.unobserve(el);
+        rubyQueue.delete(el);
+        if (activeSpan === el) hideHoverCardNow();
+        if (hoveredSpan === el) hoveredSpan = null;
+        return;
+      }
+      if (!rubyObserver && rubyQueue.size === 0) return;
+      const marks = el.querySelectorAll<HTMLElement>('span.pt-word-mark, span.pt-phrase-mark');
       for (const mark of marks) {
-        if (!rubyObservedSpans.has(mark)) {
-          rubyObservedSpans.add(mark);
-          rubyObserver?.observe(mark);
-        }
+        rubyObserver?.unobserve(mark);
+        rubyQueue.delete(mark);
+        if (activeSpan === mark) hideHoverCardNow();
+        if (hoveredSpan === mark) hoveredSpan = null;
       }
     }
 
@@ -343,6 +372,7 @@ export default defineContentScript({
         rubyBatchTimer = null;
       }
       rubyObservedSpans = new WeakSet<HTMLElement>();
+      rubyPendingSpans = new WeakSet<HTMLElement>();
       rubyQueue.clear();
       syncRubyLineSpacing(false);
     }
@@ -569,7 +599,7 @@ export default defineContentScript({
               if (activeSpan && activeSpan.isConnected) {
                 hoverResultCache.delete(activeSpan);
                 rubyGlossMap.delete(activeSpan);
-                const existingSlot = activeSpan.querySelector(':scope > span.pt-ruby-slot');
+                const existingSlot = activeSpan.querySelector(':scope > .pt-ruby-slot');
                 if (existingSlot) existingSlot.remove();
                 activeSpan.classList.remove('pt-has-ruby');
                 if (settings?.rubyMode && settings.enabled) {
@@ -956,7 +986,7 @@ export default defineContentScript({
           for (const removed of mutation.removedNodes) {
             if (nodeContainsOwnMark(removed)) {
               removedOurMark = true;
-              break;
+              releaseRemovedMarks(removed);
             }
           }
 
@@ -983,14 +1013,24 @@ export default defineContentScript({
           window.clearTimeout(mutationTimer);
         }
         mutationTimer = window.setTimeout(() => {
-          const roots = Array.from(pendingNodes).filter(
+          const candidates = Array.from(pendingNodes).filter(
             (n) => n.isConnected && !highlighter.isInsideProtectedContainer(n),
           );
           pendingNodes.clear();
+          if (candidates.length === 0) return;
+          const candidateSet = new Set(candidates);
+          const roots = candidates.filter((node) => {
+            let parent = node.parentNode;
+            while (parent) {
+              if (candidateSet.has(parent)) return false;
+              parent = parent.parentNode;
+            }
+            return true;
+          });
           if (roots.length === 0) return;
-          void highlighter.highlightRoots(roots).then(() => {
+          void highlighter.highlightRoots(roots, (marks) => {
             if (settings?.rubyMode) {
-              observeAllMarksForRuby();
+              observeMarksForRuby(marks);
             }
           });
         }, 260);
@@ -1135,6 +1175,7 @@ export default defineContentScript({
     onSettingsChanged((next) => {
       const prev = settings;
       const engineChanged = Boolean(prev && prev.posEngine !== next.posEngine);
+      const rubyModeRenderChanged = Boolean(prev && prev.rubyRenderMode !== next.rubyRenderMode);
       const contentChanged =
         !prev ||
         prev.selectedTags.join(',') !== next.selectedTags.join(',') ||
@@ -1146,6 +1187,9 @@ export default defineContentScript({
       if (contentChanged || engineChanged) {
         hoverResultCache = new WeakMap<HTMLElement, LookupResult>();
         rubyGlossMap = new WeakMap<HTMLElement, RubyGloss>();
+      }
+      if (rubyModeRenderChanged) {
+        stopRubyMode();
       }
       void applyState(next, contentChanged || engineChanged);
     });
