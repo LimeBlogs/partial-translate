@@ -344,6 +344,82 @@ export function detectPosInSentence(
   return refinePosWithSyntax(texts, poses, targetIdx, mapped, allowedPos);
 }
 
+const SUBORDINATING_CONJ = new Set([
+  'if',
+  'when',
+  'while',
+  'because',
+  'although',
+  'though',
+  'unless',
+  'until',
+  'before',
+  'after',
+  'since',
+  'once',
+  'whether',
+  'whenever',
+  'whereas',
+]);
+
+function refinePerceptronClauseVerb(
+  texts: string[],
+  tags: string[],
+  targetIdx: number,
+  rawPos: string,
+  allowedPos?: Set<string>,
+): string {
+  if (rawPos !== 'n') return rawPos;
+  if (allowedPos && !allowedPos.has('v')) return rawPos;
+
+  let start = targetIdx;
+  while (start > 0) {
+    const prevWord = (texts[start - 1] ?? '').toLowerCase();
+    if (CLAUSE_BOUNDARY_PUNCT.has(prevWord) || SUBORDINATING_CONJ.has(prevWord)) {
+      break;
+    }
+    start -= 1;
+  }
+
+  let end = targetIdx;
+  while (end < texts.length - 1) {
+    const nextWord = (texts[end + 1] ?? '').toLowerCase();
+    if (CLAUSE_BOUNDARY_PUNCT.has(nextWord) || SUBORDINATING_CONJ.has(nextWord)) {
+      break;
+    }
+    end += 1;
+  }
+
+  for (let i = start; i <= end; i += 1) {
+    if (i !== targetIdx && tags[i] === 'v') {
+      return rawPos;
+    }
+  }
+
+  if (targetIdx <= start || targetIdx >= end) return rawPos;
+
+  const prevTag = tags[targetIdx - 1] ?? '';
+  const prevLower = (texts[targetIdx - 1] ?? '').toLowerCase();
+  if (prevTag !== 'n' && prevTag !== 'pron' && !SUBJECT_PRONOUNS.has(prevLower)) {
+    return rawPos;
+  }
+
+  const targetLower = (texts[targetIdx] ?? '').toLowerCase();
+  const looksFiniteVerb =
+    targetLower.endsWith('s') ||
+    targetLower.endsWith('ed') ||
+    SUBJECT_PRONOUNS.has(prevLower);
+  if (!looksFiniteVerb) return rawPos;
+
+  const nextTag = tags[targetIdx + 1] ?? '';
+  const nextLower = (texts[targetIdx + 1] ?? '').toLowerCase();
+  if (nextTag === 'adj' || nextTag === 'adv' || OBJECT_STARTERS.has(nextLower)) {
+    return 'v';
+  }
+
+  return rawPos;
+}
+
 export function detectPosWithPerceptron(
   perceptronModel: PerceptronModelData,
   sentence: string,
@@ -381,5 +457,6 @@ export function detectPosWithPerceptron(
   if (targetIdx === -1) return constrainToAllowedPos('other', allowedPos);
 
   const rawPos = tags[targetIdx] ?? 'other';
-  return constrainToAllowedPos(rawPos, allowedPos);
+  const refined = refinePerceptronClauseVerb(texts, tags, targetIdx, rawPos, allowedPos);
+  return constrainToAllowedPos(refined, allowedPos);
 }
