@@ -113,6 +113,8 @@ function getCandidateLemmas(dict: DictData, lower: string): string[] {
   const result = new Set<string>([lower]);
   const resolved = resolveLemma(dict, lower);
   if (resolved) result.add(resolved);
+  const morphBase = findMorphologicalBase(dict, lower);
+  if (morphBase) result.add(morphBase);
   const irregular = IRREGULAR_VERB_LEMMAS[lower];
   if (irregular) result.add(irregular);
   return Array.from(result);
