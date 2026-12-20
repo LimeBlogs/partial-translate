@@ -467,6 +467,7 @@ export default defineContentScript({
 
     async function handleTriggerExplode(): Promise<void> {
       if (!selectionText || bigBang.mode !== 'trigger') return;
+      window.getSelection()?.removeAllRanges();
       cardVisible = false;
       bigBang = {
         ...bigBang,
