@@ -40,11 +40,27 @@ jobs:
       - name: Build and zip Firefox extension
         run: npm run zip:firefox
 
-      - name: Upload build artifacts
+      - name: Upload Chrome extension artifact
         uses: actions/upload-artifact@v4
         with:
-          name: partial-translate-packages
-          path: .output/*.zip
+          name: chrome-extension
+          path: .output/*-chrome.zip
+          include-hidden-files: true
+          if-no-files-found: error
+
+      - name: Upload Firefox extension artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: firefox-extension
+          path: .output/*-firefox.zip
+          include-hidden-files: true
+          if-no-files-found: error
+
+      - name: Upload Firefox sources artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: firefox-sources
+          path: .output/*-sources.zip
           include-hidden-files: true
           if-no-files-found: error
 
