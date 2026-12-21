@@ -5,8 +5,9 @@ export default defineConfig({
   manifest: ({ browser }) => {
     const isFirefox = browser === 'firefox';
     return {
-      name: '局部翻译',
-      description: '网页局部高亮目标英语单词，悬浮显示当前语境最可能的词义，完整 Material You 设计与动效',
+      default_locale: 'zh_CN',
+      name: '__MSG_extName__',
+      description: '__MSG_extDescription__',
       homepage_url: 'https://github.com/LimeBlogs/partial-translate',
       permissions: isFirefox
         ? ['storage', 'tabs', 'https://*/*', 'http://*/*']
