@@ -81,6 +81,17 @@ export function hydrateSettings(raw: Partial<UserSettings> | undefined): UserSet
       typeof raw?.strictHoverOnly === 'boolean'
         ? raw.strictHoverOnly
         : DEFAULT_SETTINGS.strictHoverOnly,
+    quickSearchEnabled:
+      typeof raw?.quickSearchEnabled === 'boolean'
+        ? raw.quickSearchEnabled
+        : DEFAULT_SETTINGS.quickSearchEnabled,
+    quickSearchShortcut:
+      raw?.quickSearchShortcut === 'ctrl-space' ||
+      raw?.quickSearchShortcut === 'alt-space' ||
+      raw?.quickSearchShortcut === 'ctrl-shift-k' ||
+      raw?.quickSearchShortcut === 'alt-q'
+        ? raw.quickSearchShortcut
+        : DEFAULT_SETTINGS.quickSearchShortcut,
     hoverDelayMs:
       typeof raw?.hoverDelayMs === 'number' && Number.isFinite(raw.hoverDelayMs)
         ? Math.max(0, Math.min(1500, Math.round(raw.hoverDelayMs)))

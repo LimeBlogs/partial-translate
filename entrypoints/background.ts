@@ -32,6 +32,7 @@ import type {
   LookupRubyBatchResponse,
   MarkKnownResponse,
   RuntimeRequest,
+  SearchDictionaryResponse,
   UpsertGlossaryEntryResponse,
 } from '../lib/messages';
 import {
@@ -47,6 +48,11 @@ import {
   explodeTextToChips,
   type PhraseIndex,
 } from '../lib/phrases';
+import {
+  buildQuickSearchIndex,
+  searchAllSources,
+  type QuickSearchIndex,
+} from '../lib/quick-search';
 import { getSettings, onSettingsChanged, updateSettings } from '../lib/storage';
 import {
   DOMAIN_LABELS,
@@ -64,6 +70,7 @@ import {
 
 let dictPromise: Promise<DictData> | null = null;
 let phraseIndexPromise: Promise<PhraseIndex> | null = null;
+let quickSearchIndexPromise: Promise<QuickSearchIndex> | null = null;
 let perceptronModelPromise: Promise<PerceptronModelData> | null = null;
 let cachedSettings: UserSettings | null = null;
 let cachedGlossaries: CustomGlossary[] | null = null;
@@ -108,6 +115,15 @@ function loadPhraseIndex(): Promise<PhraseIndex> {
     ]).then(([dict, phraseData]) => buildPhraseIndex(phraseData, dict));
   }
   return phraseIndexPromise;
+}
+
+function loadQuickSearchIndex(): Promise<QuickSearchIndex> {
+  if (!quickSearchIndexPromise) {
+    quickSearchIndexPromise = Promise.all([loadDict(), loadPhraseIndex()]).then(
+      ([dict, phraseIndex]) => buildQuickSearchIndex(dict, phraseIndex),
+    );
+  }
+  return quickSearchIndexPromise;
 }
 
 async function ensureSettings(): Promise<UserSettings> {
@@ -600,6 +616,29 @@ export default defineBackground(() => {
       return (async (): Promise<DictCountsResponse> => {
         const dict = await loadDict();
         return dict.counts;
+      })();
+    }
+
+    if (msg.type === 'SEARCH_DICTIONARY') {
+      return (async (): Promise<SearchDictionaryResponse> => {
+        const q = msg.query.trim();
+        if (!q) return { items: [] };
+        const [dict, phraseIndex, searchIndex, glossaries] = await Promise.all([
+          loadDict(),
+          loadPhraseIndex(),
+          loadQuickSearchIndex(),
+          ensureGlossaries(),
+        ]);
+        const items = searchAllSources({
+          query: q,
+          dict,
+          phraseIndex,
+          searchIndex,
+          glossaries,
+          hostname: msg.hostname,
+          limit: msg.limit ?? 24,
+        });
+        return { items };
       })();
     }
 

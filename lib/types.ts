@@ -30,6 +30,8 @@ export type CardTriggerMode = 'hover' | 'alt-hover' | 'ctrl-hover' | 'click';
 
 export type RubyRenderMode = 'light' | 'shadow';
 
+export type QuickSearchShortcut = 'ctrl-space' | 'alt-space' | 'ctrl-shift-k' | 'alt-q';
+
 export interface UserSettings {
   enabled: boolean;
   phraseEnabled: boolean;
@@ -43,6 +45,8 @@ export interface UserSettings {
   cardAnimation: CardAnimationStyle;
   cardTrigger: CardTriggerMode;
   strictHoverOnly: boolean;
+  quickSearchEnabled: boolean;
+  quickSearchShortcut: QuickSearchShortcut;
   selectedTags: ExamTag[];
   blacklist: string[];
   knownWords: string[];
@@ -243,6 +247,39 @@ export interface BingWebResult {
   entries: BingWebEntry[];
 }
 
+export interface QuickSearchSense {
+  posLabel: string;
+  domainTag: string | null;
+  meaning: string;
+  glossaryName?: string;
+}
+
+export interface QuickSearchExample {
+  en: string;
+  cn: string;
+  phrase?: string;
+}
+
+export interface QuickSearchRelatedWord {
+  word: string;
+  phonetic: string;
+  posLabel: string;
+  meaning: string;
+}
+
+export interface QuickSearchItem {
+  id: string;
+  kind: 'word' | 'phrase' | 'glossary';
+  term: string;
+  phonetic: string;
+  inflectedFrom?: string;
+  tags: string[];
+  senses: QuickSearchSense[];
+  rootWord?: RootWordInfo;
+  derivedWords: QuickSearchRelatedWord[];
+  examples: QuickSearchExample[];
+}
+
 export const DEFAULT_SETTINGS: UserSettings = {
   enabled: true,
   phraseEnabled: true,
@@ -256,6 +293,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   cardAnimation: 'fade',
   cardTrigger: 'hover',
   strictHoverOnly: false,
+  quickSearchEnabled: true,
+  quickSearchShortcut: 'ctrl-space',
   selectedTags: ['cet6', 'ky', 'toefl', 'ielts', 'gre', 'adv'],
   blacklist: [],
   knownWords: [],

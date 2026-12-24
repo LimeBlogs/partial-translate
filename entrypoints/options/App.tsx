@@ -54,6 +54,7 @@ import {
   type ColorSource,
   type ExamTag,
   type PosEngine,
+  type QuickSearchShortcut,
   type RubyRenderMode,
   type ThemeMode,
   type UserSettings,
@@ -964,6 +965,66 @@ export default function App() {
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div className="m3-card">
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 16,
+                      marginBottom: settings.quickSearchEnabled ? 16 : 0,
+                    }}
+                  >
+                    <div>
+                      <div className={layout.cardTitle}>快捷查词面板</div>
+                      <div className={layout.cardSub} style={{ marginBottom: 0 }}>
+                        在任意网页按快捷键唤出搜索框，实时查英文单词、短语或用中文反查
+                      </div>
+                    </div>
+                    <M3Switch
+                      checked={settings.quickSearchEnabled}
+                      onChange={(quickSearchEnabled) => {
+                        void updateSettings({ quickSearchEnabled }).then(setSettings);
+                      }}
+                      ariaLabel="快捷查词面板开关"
+                    />
+                  </div>
+                  {settings.quickSearchEnabled && (
+                    <div
+                      className="m3-segmented"
+                      style={{ gridTemplateColumns: 'repeat(4, 1fr)', marginBottom: 0 }}
+                    >
+                      {(
+                        [
+                          { id: 'ctrl-space', label: 'Ctrl + 空格' },
+                          { id: 'alt-space', label: 'Alt + 空格' },
+                          { id: 'ctrl-shift-k', label: 'Ctrl + Shift + K' },
+                          { id: 'alt-q', label: 'Alt + Q' },
+                        ] as Array<{ id: QuickSearchShortcut; label: string }>
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          className="m3-segmented-btn"
+                          data-active={settings.quickSearchShortcut === opt.id}
+                          onClick={() => {
+                            void updateSettings({ quickSearchShortcut: opt.id }).then(setSettings);
+                          }}
+                        >
+                          {settings.quickSearchShortcut === opt.id && (
+                            <motion.span
+                              layoutId="options-quick-search-shortcut-pill"
+                              className="m3-segmented-pill"
+                              transition={M3_SPRING_EXPRESSIVE}
+                            />
+                          )}
+                          <span>{opt.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="m3-card">

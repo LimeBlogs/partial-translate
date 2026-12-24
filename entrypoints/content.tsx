@@ -1,6 +1,7 @@
 import { createRoot, type Root } from 'react-dom/client';
 import { BIG_BANG_CSS, BigBangCard, type BigBangState } from '../components/BigBangCard';
 import { HOVER_CARD_CSS, HoverCard, type AnchorRect } from '../components/HoverCard';
+import { QUICK_SEARCH_CSS, QuickSearchModal } from '../components/QuickSearchModal';
 import { detectPageDomain } from '../lib/domain';
 import { collectActiveGlossaryTerms, loadGlossaries } from '../lib/glossary';
 import {
@@ -26,6 +27,7 @@ import type {
   LookupRubyBatchResponse,
   PageStatusResponse,
   RubyBatchItem,
+  SearchDictionaryResponse,
   TabRequest,
 } from '../lib/messages';
 import { extractPageAccentColor } from '../lib/page-color';
@@ -35,6 +37,8 @@ import {
   type DomainId,
   type ExplodeChip,
   type LookupResult,
+  type QuickSearchItem,
+  type QuickSearchShortcut,
   type RubyGloss,
   type UserSettings,
 } from '../lib/types';
@@ -119,6 +123,8 @@ export default defineContentScript({
     let bigBangSeq = 0;
     let bingSeq = 0;
     let isPointerDown = false;
+    let quickSearchOpen = false;
+    let quickSearchRestoreFocus: HTMLElement | null = null;
     let bigBang: BigBangState = {
       mode: 'idle',
       anchor: null,
@@ -172,7 +178,7 @@ export default defineContentScript({
         try {
           if ('adoptedStyleSheets' in shadowRootRef && typeof CSSStyleSheet === 'function') {
             overlayBaseSheet = new CSSStyleSheet();
-            overlayBaseSheet.replaceSync(`${HOVER_CARD_CSS}\n${BIG_BANG_CSS}`);
+            overlayBaseSheet.replaceSync(`${HOVER_CARD_CSS}\n${BIG_BANG_CSS}\n${QUICK_SEARCH_CSS}`);
             overlayThemeSheet = new CSSStyleSheet();
             shadowRootRef.adoptedStyleSheets = [overlayBaseSheet, overlayThemeSheet];
             appliedAdopted = true;
@@ -183,7 +189,7 @@ export default defineContentScript({
 
         if (!appliedAdopted) {
           const style = document.createElement('style');
-          style.textContent = `${HOVER_CARD_CSS}\n${BIG_BANG_CSS}`;
+          style.textContent = `${HOVER_CARD_CSS}\n${BIG_BANG_CSS}\n${QUICK_SEARCH_CSS}`;
           shadowRootRef.appendChild(style);
         }
 
@@ -543,6 +549,67 @@ export default defineContentScript({
       }
     }
 
+    async function runQuickSearch(query: string): Promise<QuickSearchItem[]> {
+      const res = (await browser.runtime.sendMessage({
+        type: 'SEARCH_DICTIONARY',
+        query,
+        hostname: window.location.hostname,
+      })) as SearchDictionaryResponse | undefined;
+      return res?.items ?? [];
+    }
+
+    function openQuickSearch(): void {
+      if (quickSearchOpen) return;
+      ensureOverlay();
+      hideHoverCardNow();
+      closeBigBang();
+      const active = document.activeElement;
+      quickSearchRestoreFocus =
+        active instanceof HTMLElement && active !== document.body ? active : null;
+      quickSearchOpen = true;
+      renderOverlay();
+    }
+
+    function closeQuickSearch(): void {
+      if (!quickSearchOpen) return;
+      quickSearchOpen = false;
+      renderOverlay();
+      const restore = quickSearchRestoreFocus;
+      quickSearchRestoreFocus = null;
+      if (restore && restore.isConnected) {
+        restore.focus({ preventScroll: true });
+      }
+    }
+
+    function toggleQuickSearch(): void {
+      if (quickSearchOpen) {
+        closeQuickSearch();
+      } else {
+        openQuickSearch();
+      }
+    }
+
+    function matchesQuickSearchShortcut(
+      event: KeyboardEvent,
+      shortcut: QuickSearchShortcut,
+    ): boolean {
+      const isSpace = event.code === 'Space' || event.key === ' ';
+      switch (shortcut) {
+        case 'ctrl-space':
+          return (
+            event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey && isSpace
+          );
+        case 'alt-space':
+          return (
+            event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey && isSpace
+          );
+        case 'ctrl-shift-k':
+          return event.ctrlKey && event.shiftKey && !event.altKey && event.code === 'KeyK';
+        case 'alt-q':
+          return event.altKey && !event.ctrlKey && !event.shiftKey && event.code === 'KeyQ';
+      }
+    }
+
     function renderOverlay(): void {
       if (!reactRoot) return;
       const hostRect = shadowHost?.getBoundingClientRect();
@@ -650,6 +717,12 @@ export default defineContentScript({
               renderOverlay();
             }}
             onClose={closeBigBang}
+          />
+          <QuickSearchModal
+            open={quickSearchOpen}
+            themeVars={currentThemeVars}
+            onSearch={runQuickSearch}
+            onClose={closeQuickSearch}
           />
         </>,
       );
@@ -919,6 +992,26 @@ export default defineContentScript({
     }
 
     function handleKeyDown(event: KeyboardEvent): void {
+      if (
+        settings &&
+        settings.enabled &&
+        settings.quickSearchEnabled &&
+        !isHostBlacklisted(window.location.hostname, settings.blacklist) &&
+        matchesQuickSearchShortcut(event, settings.quickSearchShortcut)
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) {
+          toggleQuickSearch();
+        }
+        return;
+      }
+      if (quickSearchOpen) {
+        if (event.key === 'Escape') {
+          closeQuickSearch();
+        }
+        return;
+      }
       if (event.key === 'Escape') {
         if (cardVisible) hideHoverCardNow();
         if (bigBang.mode !== 'idle') closeBigBang();
@@ -1073,6 +1166,9 @@ export default defineContentScript({
 
       if (!settings.enabled || blacklisted || !settings.selectionEnabled) {
         closeBigBang();
+      }
+      if (!settings.enabled || blacklisted || !settings.quickSearchEnabled) {
+        closeQuickSearch();
       }
 
       if (!detectedPageColor) {

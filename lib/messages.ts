@@ -8,6 +8,7 @@ import type {
   LookupResult,
   PageStatus,
   PhraseLookupResult,
+  QuickSearchItem,
   RubyGloss,
   TextMarkSpan,
   WordLookupResult,
@@ -52,6 +53,7 @@ export type RuntimeRequest =
   | { type: 'MARK_KNOWN'; lemma: string }
   | { type: 'MARK_PHRASE_KNOWN'; key: string }
   | { type: 'GET_DICT_COUNTS' }
+  | { type: 'SEARCH_DICTIONARY'; query: string; hostname?: string; limit?: number }
   | { type: 'FETCH_REMOTE_GLOSSARY'; id: string; url: string }
   | {
       type: 'UPSERT_GLOSSARY_ENTRY';
@@ -77,6 +79,10 @@ export interface FetchRemoteGlossaryResponse {
 
 export interface UpsertGlossaryEntryResponse {
   ok: boolean;
+}
+
+export interface SearchDictionaryResponse {
+  items: QuickSearchItem[];
 }
 
 export interface AnalyzeTextsResponse {
