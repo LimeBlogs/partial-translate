@@ -112,10 +112,10 @@ export function injectHighlightStyles(primaryHex: string, opacity: number): void
     pt-ruby.pt-ruby-slot {
       display: inline-flex;
       align-items: baseline;
-      gap: 2.5px;
+      gap: 0.24em;
       color: inherit;
       font-family: 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
-      font-size: 10px;
+      font-size: clamp(9.5px, 0.58em, 20px);
       font-style: normal;
       font-weight: 400;
       text-decoration: none;
@@ -126,7 +126,7 @@ export function injectHighlightStyles(primaryHex: string, opacity: number): void
     }
     pt-ruby.pt-ruby-slot[data-pt-pos]::before {
       content: attr(data-pt-pos);
-      font-size: 9px;
+      font-size: 0.88em;
       font-weight: 600;
       color: var(--pt-ruby-accent, currentColor);
       opacity: 0.85;
@@ -194,7 +194,20 @@ export function injectHighlightStyles(primaryHex: string, opacity: number): void
   styleEl.textContent = cssText;
 }
 
-const RUBY_CONTAINER_TAGS = new Set(['P', 'LI', 'BLOCKQUOTE', 'DD', 'FIGCAPTION', 'TD']);
+const RUBY_CONTAINER_TAGS = new Set([
+  'P',
+  'LI',
+  'BLOCKQUOTE',
+  'DD',
+  'FIGCAPTION',
+  'TD',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+]);
 const RUBY_BOUNDARY_TAGS = new Set(['ARTICLE', 'SECTION', 'MAIN', 'BODY', 'HTML', 'FORM', 'TABLE']);
 const RUBY_LAYOUT_CHILD_SELECTOR =
   'nav, header, aside, footer, article, section, main, [role="navigation"], [role="menu"]';
@@ -274,6 +287,7 @@ function resolveRubyCollisionsInContainer(container: HTMLElement): void {
     left: number;
     right: number;
     top: number;
+    height: number;
     priority: number;
   }
 
@@ -295,6 +309,7 @@ function resolveRubyCollisionsInContainer(container: HTMLElement): void {
       left: slotRect.left,
       right: slotRect.right,
       top: slotRect.top,
+      height: slotRect.height,
       priority,
     });
   }
@@ -304,7 +319,8 @@ function resolveRubyCollisionsInContainer(container: HTMLElement): void {
     let placed = false;
     for (const line of lines) {
       const first = line[0];
-      if (first && Math.abs(box.top - first.top) < 10) {
+      const tolerance = Math.max(10, box.height * 0.85);
+      if (first && Math.abs(box.top - first.top) < tolerance) {
         line.push(box);
         placed = true;
         break;
@@ -352,6 +368,10 @@ function scheduleRubyCollisionCheck(container: HTMLElement | null): void {
   });
 }
 
+function computeRubyFontSize(baseFontSize: number): number {
+  return Math.max(9.5, Math.min(20, baseFontSize * 0.58));
+}
+
 export function canAttachInlineRuby(span: HTMLElement): boolean {
   if (!span.isConnected) return false;
   if (span.closest(RUBY_SKIP_CHROME_SELECTOR)) return false;
@@ -370,6 +390,7 @@ export function canAttachInlineRuby(span: HTMLElement): boolean {
   const parentStyle = window.getComputedStyle(span.parentElement ?? span);
   if (parentStyle.pointerEvents === 'none') return false;
   const fontSize = Number.parseFloat(parentStyle.fontSize) || 14;
+  const rubySize = computeRubyFontSize(fontSize);
   const lineHeight = Number.parseFloat(parentStyle.lineHeight);
   const container = findRubyContainer(span);
 
@@ -379,12 +400,12 @@ export function canAttachInlineRuby(span: HTMLElement): boolean {
     const currentLh = Number.isFinite(lineHeight) ? lineHeight : fontSize * 1.4;
     effectiveHeadroom += Math.max(0, (fontSize * 2.25 - currentLh) / 2);
   }
-  if (effectiveHeadroom < 7) {
+  if (effectiveHeadroom < rubySize * 0.72) {
     return false;
   }
 
   if (!container) {
-    if (Number.isFinite(lineHeight) && lineHeight - fontSize < 8) {
+    if (Number.isFinite(lineHeight) && lineHeight - fontSize < rubySize * 0.85) {
       return false;
     }
   }
@@ -409,8 +430,8 @@ const SHADOW_RUBY_CSS = `
   .r {
     display: inline-flex;
     align-items: baseline;
-    gap: 2.5px;
-    font-size: 10px;
+    gap: 0.24em;
+    font-size: clamp(9.5px, 0.58em, 20px);
     line-height: 1.1;
     color: inherit;
     opacity: var(--pt-ruby-opacity, 0.44);
@@ -418,7 +439,7 @@ const SHADOW_RUBY_CSS = `
     animation: r-in 200ms cubic-bezier(0.05, 0.7, 0.1, 1);
   }
   .p {
-    font-size: 9px;
+    font-size: 0.88em;
     font-weight: 600;
     color: var(--pt-ruby-accent, currentColor);
     opacity: 0.85;
@@ -445,6 +466,9 @@ export function attachInlineRuby(
   if (container) {
     container.classList.add('pt-ruby-line');
   }
+  const parentFontSize =
+    Number.parseFloat(window.getComputedStyle(span.parentElement ?? span).fontSize) || 14;
+  const rubySize = computeRubyFontSize(parentFontSize);
   const rects = span.getClientRects();
   const rect = rects[0] ?? span.getBoundingClientRect();
   const headroom = getRubyTopHeadroom(span, rect);
@@ -454,8 +478,8 @@ export function attachInlineRuby(
     if (renderMode === 'shadow') {
       slot = document.createElement('span');
       slot.className = 'pt-ruby-slot';
-      if (headroom < 11) {
-        slot.style.bottom = 'calc(100% - 3px)';
+      if (headroom < rubySize * 1.12) {
+        slot.style.bottom = 'calc(100% - 0.25em)';
       }
       slot.setAttribute('data-pt-ignore', 'true');
       slot.setAttribute('aria-hidden', 'true');
@@ -493,8 +517,8 @@ export function attachInlineRuby(
     } else {
       slot = document.createElement('pt-ruby');
       slot.className = 'pt-ruby-slot';
-      if (headroom < 11) {
-        slot.style.bottom = 'calc(100% - 3px)';
+      if (headroom < rubySize * 1.12) {
+        slot.style.bottom = 'calc(100% - 0.25em)';
       }
       slot.setAttribute('data-pt-ignore', 'true');
       slot.setAttribute('aria-hidden', 'true');
