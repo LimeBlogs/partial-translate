@@ -6,7 +6,7 @@ import {
 } from './types';
 
 const STORAGE_KEY = 'pt_settings_v1';
-const VALID_EXAM_TAGS = new Set<string>(Object.keys(EXAM_TAG_META));
+const VALID_EXAM_TAGS = new Set<string>(EXAM_TAG_META.map((item) => item.id));
 
 export function normalizeHostname(input: string): string {
   return input
