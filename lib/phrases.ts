@@ -552,6 +552,14 @@ export function explodeTextToChips(
   const chips: ExplodeChip[] = [];
   const usedTokenIndices = new Set<number>();
 
+  if (options.ignoredPhrases && options.ignoredPhrases.size > 0 && tokens.length >= 2) {
+    const ignoredMap = new Map<string, string>();
+    for (const p of options.ignoredPhrases) {
+      ignoredMap.set(p, p);
+    }
+    matchCustomPhrasesOnTokens(tokens, ignoredMap, new Set<string>(), usedTokenIndices);
+  }
+
   if (options.customPhrases && options.customPhrases.size > 0 && tokens.length >= 2) {
     const customHits = matchCustomPhrasesOnTokens(
       tokens,
@@ -659,13 +667,12 @@ export function explodeTextToChips(
         (lemma && options.ignoredWords?.has(lemma)) ||
         (baseLemma && options.ignoredWords?.has(baseLemma)),
     );
-    const isCustom =
-      !isIgnored &&
-      Boolean(
-        options.customWords?.has(tk.lower) ||
-          (lemma && options.customWords?.has(lemma)) ||
-          (baseLemma && options.customWords?.has(baseLemma)),
-      );
+    if (isIgnored) continue;
+    const isCustom = Boolean(
+      options.customWords?.has(tk.lower) ||
+        (lemma && options.customWords?.has(lemma)) ||
+        (baseLemma && options.customWords?.has(baseLemma)),
+    );
     const hasDict = isCustom || Boolean(lemma || baseLemma || findDerivationalRoot(dict, tk.lower));
     if (!options.broadMode && !hasDict) continue;
 
@@ -679,7 +686,7 @@ export function explodeTextToChips(
         (baseLemma && matchesSelectedTags(dict, baseLemma, options.selectedTags)),
     );
     const isCommon = !isCustom && COMMON_FUNCTION_WORDS.has(tk.lower);
-    const isTarget = !isIgnored && (isCustom || (!isCommon && !isKnown && matchesTag));
+    const isTarget = isCustom || (!isCommon && !isKnown && matchesTag);
 
     wordChips.push({
       start: tk.start,

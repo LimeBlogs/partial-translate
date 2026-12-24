@@ -58,11 +58,11 @@ export function detectInflectionLabel(
   if (lower === base) return undefined;
 
   const isVerb =
-    detectedPos === 'verb' ||
-    (detectedPos === 'other' && Boolean(lemmaPosSet?.has('verb') && !lemmaPosSet?.has('noun')));
+    detectedPos === 'v' ||
+    (detectedPos === 'other' && Boolean(lemmaPosSet?.has('v') && !lemmaPosSet?.has('n')));
   const isNoun =
-    detectedPos === 'noun' ||
-    (detectedPos === 'other' && Boolean(lemmaPosSet?.has('noun') && !lemmaPosSet?.has('verb')));
+    detectedPos === 'n' ||
+    (detectedPos === 'other' && Boolean(lemmaPosSet?.has('n') && !lemmaPosSet?.has('v')));
 
   if (directTranslation) {
     const hasPastAndPp = /过去式(?:和|及|、|与)过去分词/.test(directTranslation);

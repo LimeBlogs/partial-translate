@@ -1,6 +1,6 @@
 import BIG_BANG_CSS from './BigBangCard.css?inline';
 import { AnimatePresence, motion } from 'motion/react';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   M3_EASE_DECELERATE,
   M3_SPRING_EXPRESSIVE,
@@ -28,6 +28,7 @@ export interface BigBangState {
 
 interface BigBangCardProps {
   state: BigBangState;
+  hostOffset?: { x: number; y: number };
   bingWebEnabled: boolean;
   themeVars: Record<string, string>;
   onTriggerClick: () => void;
@@ -41,8 +42,45 @@ interface BigBangCardProps {
 
 export { BIG_BANG_CSS };
 
+function computeFabCoords(anchor: AnchorRect): { left: number; top: number } {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const margin = 12;
+  const fabSize = 32;
+  const left = Math.max(
+    margin,
+    Math.min(vw - fabSize - margin, anchor.left + anchor.width + 4),
+  );
+  const top =
+    vh - anchor.bottom > fabSize + 10
+      ? anchor.bottom + 4
+      : Math.max(margin, anchor.top - fabSize - 4);
+  return { left, top };
+}
+
+function computeBigBangCoords(
+  anchor: AnchorRect,
+  cardH: number,
+): { left: number; top: number; above: boolean } {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const margin = 12;
+  const cardW = 368;
+  const left = Math.max(
+    margin,
+    Math.min(vw - cardW - margin, anchor.left + anchor.width / 2 - cardW / 2),
+  );
+  const spaceBelow = vh - anchor.bottom - margin;
+  const above = spaceBelow < cardH && anchor.top > cardH + margin;
+  const top = above
+    ? Math.max(margin, anchor.top - cardH - 10)
+    : Math.min(vh - cardH - margin, anchor.bottom + 10);
+  return { left, top, above };
+}
+
 export function BigBangCard({
   state,
+  hostOffset = { x: 0, y: 0 },
   bingWebEnabled,
   themeVars,
   onTriggerClick,
@@ -65,12 +103,7 @@ export function BigBangCard({
   } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [dragPos, setDragPos] = useState<{ left: number; top: number } | null>(null);
-  const [fabPos, setFabPos] = useState<{ left: number; top: number }>({ left: 16, top: 16 });
-  const [cardPos, setCardPos] = useState<{ left: number; top: number; above: boolean }>({
-    left: 16,
-    top: 16,
-    above: false,
-  });
+  const [measuredHeight, setMeasuredHeight] = useState(320);
 
   function clearHoverTimer() {
     if (hoverTimerRef.current !== null) {
@@ -124,37 +157,18 @@ export function BigBangCard({
     };
   }, [dragging]);
 
-  useEffect(() => {
-    if (!state.anchor) return;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const margin = 12;
+  useLayoutEffect(() => {
+    if (state.mode !== 'exploded' || !state.anchor) return;
+    const h = cardRef.current?.offsetHeight;
+    if (h && h > 0 && h !== measuredHeight) {
+      setMeasuredHeight(h);
+    }
+  }, [state.anchor, state.mode, state.chips.length, state.detail, state.detailLoading, measuredHeight]);
 
-    const fabSize = 32;
-    const fLeft = Math.max(
-      margin,
-      Math.min(vw - fabSize - margin, state.anchor.left + state.anchor.width + 4),
-    );
-    const fTop =
-      vh - state.anchor.bottom > fabSize + 10
-        ? state.anchor.bottom + 4
-        : Math.max(margin, state.anchor.top - fabSize - 4);
-    setFabPos({ left: fLeft, top: fTop });
-
-    const cardW = 368;
-    const cardH = cardRef.current?.offsetHeight ?? 320;
-    const cLeft = Math.max(
-      margin,
-      Math.min(vw - cardW - margin, state.anchor.left + state.anchor.width / 2 - cardW / 2),
-    );
-    const spaceBelow = vh - state.anchor.bottom - margin;
-    const above = spaceBelow < cardH && state.anchor.top > cardH + margin;
-    const cTop = above
-      ? Math.max(margin, state.anchor.top - cardH - 10)
-      : Math.min(vh - cardH - margin, state.anchor.bottom + 10);
-    setCardPos({ left: cLeft, top: cTop, above });
-  }, [state.anchor, state.mode, state.chips.length, state.detail, state.detailLoading]);
-
+  const fabPos = state.anchor ? computeFabCoords(state.anchor) : { left: 16, top: 16 };
+  const cardPos = state.anchor
+    ? computeBigBangCoords(state.anchor, measuredHeight)
+    : { left: 16, top: 16, above: false };
   const activeChip = state.chips.find((c) => c.id === state.activeChipId) ?? null;
   const activeQueryWord = state.subWord ?? activeChip?.text ?? '';
   const resolvedLeft = dragPos ? dragPos.left : cardPos.left;
@@ -204,7 +218,7 @@ export function BigBangCard({
             type="button"
             aria-label="展开大爆炸拆词"
             className="pt-bb-fab"
-            style={{ left: fabPos.left, top: fabPos.top }}
+            style={{ left: fabPos.left - hostOffset.x, top: fabPos.top - hostOffset.y }}
             initial={{ opacity: 0, scale: 0.65, y: 4 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.78, transition: M3_TRANSITION_EXIT }}
@@ -240,19 +254,19 @@ export function BigBangCard({
             key="bb-card"
             ref={cardRef}
             className="pt-bb-card"
+            style={{
+              left: resolvedLeft - hostOffset.x,
+              top: resolvedTop - hostOffset.y,
+            }}
             initial={{
               opacity: 0,
               scale: 0.9,
               y: cardPos.above ? 8 : -8,
-              left: cardPos.left,
-              top: cardPos.top,
             }}
             animate={{
               opacity: 1,
               scale: 1,
               y: 0,
-              left: resolvedLeft,
-              top: resolvedTop,
             }}
             exit={{
               opacity: 0,

@@ -2,6 +2,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { BIG_BANG_CSS, BigBangCard, type BigBangState } from '../components/BigBangCard';
 import { HOVER_CARD_CSS, HoverCard, type AnchorRect } from '../components/HoverCard';
 import { detectPageDomain } from '../lib/domain';
+import { collectActiveGlossaryTerms, loadGlossaries } from '../lib/glossary';
 import {
   attachInlineRuby,
   canAttachInlineRuby,
@@ -611,6 +612,7 @@ export default defineContentScript({
           />
           <BigBangCard
             state={bigBang}
+            hostOffset={hostOffset}
             bingWebEnabled={Boolean(settings?.bingWebEnabled)}
             themeVars={currentThemeVars}
             onTriggerClick={() => {
@@ -1059,7 +1061,14 @@ export default defineContentScript({
     async function applyState(nextSettings: UserSettings, fullRehighlight: boolean): Promise<void> {
       settings = nextSettings;
       const blacklisted = isHostBlacklisted(window.location.hostname, settings.blacklist);
-      const hasHighlightTargets = settings.selectedTags.length > 0 || settings.phraseEnabled;
+      let hasCustomTargets = false;
+      if (settings.enabled && !blacklisted && settings.selectedTags.length === 0 && !settings.phraseEnabled) {
+        const glossaries = await loadGlossaries();
+        const customTerms = collectActiveGlossaryTerms(glossaries, window.location.hostname);
+        hasCustomTargets = customTerms.words.size > 0 || customTerms.phrases.size > 0;
+      }
+      const hasHighlightTargets =
+        settings.selectedTags.length > 0 || settings.phraseEnabled || hasCustomTargets;
       const shouldHighlight = settings.enabled && !blacklisted && hasHighlightTargets;
 
       if (!settings.enabled || blacklisted || !settings.selectionEnabled) {
