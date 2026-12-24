@@ -1,6 +1,12 @@
-import { DEFAULT_SETTINGS, type UserSettings } from './types';
+import {
+  DEFAULT_SETTINGS,
+  EXAM_TAG_META,
+  type ExamTag,
+  type UserSettings,
+} from './types';
 
 const STORAGE_KEY = 'pt_settings_v1';
+const VALID_EXAM_TAGS = new Set<string>(Object.keys(EXAM_TAG_META));
 
 export function normalizeHostname(input: string): string {
   return input
@@ -21,7 +27,7 @@ export function isHostBlacklisted(hostname: string, blacklist: string[]): boolea
   });
 }
 
-function hydrateSettings(raw: Partial<UserSettings> | undefined): UserSettings {
+export function hydrateSettings(raw: Partial<UserSettings> | undefined): UserSettings {
   return {
     ...DEFAULT_SETTINGS,
     ...raw,
@@ -80,14 +86,24 @@ function hydrateSettings(raw: Partial<UserSettings> | undefined): UserSettings {
         ? Math.max(0, Math.min(1500, Math.round(raw.hoverDelayMs)))
         : DEFAULT_SETTINGS.hoverDelayMs,
     selectedTags: Array.isArray(raw?.selectedTags)
-      ? raw.selectedTags
+      ? raw.selectedTags.filter((t): t is ExamTag => typeof t === 'string' && VALID_EXAM_TAGS.has(t))
       : DEFAULT_SETTINGS.selectedTags,
-    blacklist: Array.isArray(raw?.blacklist) ? raw.blacklist : DEFAULT_SETTINGS.blacklist,
-    knownWords: Array.isArray(raw?.knownWords) ? raw.knownWords : DEFAULT_SETTINGS.knownWords,
+    blacklist: Array.isArray(raw?.blacklist)
+      ? raw.blacklist.filter((x): x is string => typeof x === 'string')
+      : DEFAULT_SETTINGS.blacklist,
+    knownWords: Array.isArray(raw?.knownWords)
+      ? raw.knownWords.filter((x): x is string => typeof x === 'string')
+      : DEFAULT_SETTINGS.knownWords,
     knownPhrases: Array.isArray(raw?.knownPhrases)
-      ? raw.knownPhrases
+      ? raw.knownPhrases.filter((x): x is string => typeof x === 'string')
       : DEFAULT_SETTINGS.knownPhrases,
   };
+}
+
+export async function replaceSettings(nextRaw: Partial<UserSettings>): Promise<UserSettings> {
+  const next = hydrateSettings(nextRaw);
+  await browser.storage.local.set({ [STORAGE_KEY]: next });
+  return next;
 }
 
 export async function getSettings(): Promise<UserSettings> {

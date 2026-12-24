@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { GlossaryManager } from '../../components/GlossaryManager';
 import {
   AddIcon,
@@ -8,6 +8,7 @@ import {
   BookIcon,
   CheckCircleIcon,
   DeleteIcon,
+  DownloadIcon,
   InfoIcon,
   ListAltIcon,
   MoonIcon,
@@ -16,8 +17,15 @@ import {
   SearchIcon,
   SunIcon,
   TranslateIcon,
+  UploadIcon,
 } from '../../components/Icons';
 import { M3Switch } from '../../components/M3Switch';
+import {
+  exportFullBackup,
+  importFullBackup,
+  type BackupRestoreMode,
+} from '../../lib/backup';
+import { GLOSSARY_STORAGE_KEY, loadGlossaries } from '../../lib/glossary';
 import { applyM3TokensToElement } from '../../lib/material-you';
 import type { DictCountsResponse } from '../../lib/messages';
 import about from './styles/about.module.css';
@@ -168,10 +176,28 @@ export default function App() {
   const [knownSearch, setKnownSearch] = useState('');
   const [primaryHex, setPrimaryHex] = useState('#0B57D0');
   const [privacyLang, setPrivacyLang] = useState<'zh' | 'en'>('zh');
+  const [glossaryCount, setGlossaryCount] = useState<number>(1);
+  const [restoreMode, setRestoreMode] = useState<BackupRestoreMode>('merge');
+  const [backupNotice, setBackupNotice] = useState<{ text: string; isError?: boolean } | null>(
+    null,
+  );
+  const backupFileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     void getSettings().then(setSettings);
     const unsub = onSettingsChanged(setSettings);
+    void loadGlossaries().then((list) => setGlossaryCount(list.length));
+
+    const storageListener = (
+      changes: Record<string, { newValue?: unknown }>,
+      areaName: string,
+    ) => {
+      if (areaName === 'local' && changes[GLOSSARY_STORAGE_KEY]) {
+        const list = changes[GLOSSARY_STORAGE_KEY].newValue;
+        if (Array.isArray(list)) setGlossaryCount(list.length);
+      }
+    };
+    browser.storage.onChanged.addListener(storageListener);
 
     void browser.runtime
       .sendMessage({ type: 'GET_DICT_COUNTS' })
@@ -180,7 +206,10 @@ export default function App() {
       })
       .catch(() => { });
 
-    return unsub;
+    return () => {
+      unsub();
+      browser.storage.onChanged.removeListener(storageListener);
+    };
   }, []);
 
   useEffect(() => {
@@ -255,6 +284,43 @@ export default function App() {
 
   const totalKnownCount = settings.knownWords.length + settings.knownPhrases.length;
   const appVersion = browser.runtime.getManifest().version || '0.0.0';
+
+  async function handleExportBackup() {
+    try {
+      const json = await exportFullBackup(appVersion);
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const dateTag = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `partial-translate-backup-${dateTag}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setBackupNotice({ text: '已导出完整备份文件' });
+    } catch {
+      setBackupNotice({ text: '导出备份失败', isError: true });
+    }
+  }
+
+  async function handleImportBackup(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      const res = await importFullBackup(raw, restoreMode);
+      setSettings(res.settings);
+      setGlossaryCount(res.glossaries.length);
+      setBackupNotice({ text: res.summary });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '导入备份失败';
+      setBackupNotice({ text: msg, isError: true });
+    }
+  }
 
   const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'vocab', label: '词库等级', icon: <BookIcon size={20} />, badge: settings.selectedTags.length },
@@ -1190,6 +1256,94 @@ export default function App() {
                       </div>
                     </div>
                   </div>
+                </div>
+
+                <div className="m3-card">
+                  <div className={about.backupHead}>
+                    <div>
+                      <div className={layout.cardTitle} style={{ marginBottom: 4 }}>
+                        数据备份与恢复
+                      </div>
+                      <div className={layout.cardSub} style={{ marginBottom: 0 }}>
+                        一键打包或恢复偏好设置、已认识词库、网站黑名单与全部自定义词表
+                      </div>
+                    </div>
+                    <div className={`m3-segmented ${about.backupModeSwitch}`}>
+                      {(
+                        [
+                          { id: 'merge', label: '合并恢复' },
+                          { id: 'overwrite', label: '完全覆盖' },
+                        ] as Array<{ id: BackupRestoreMode; label: string }>
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          className="m3-segmented-btn"
+                          data-active={restoreMode === opt.id}
+                          onClick={() => setRestoreMode(opt.id)}
+                        >
+                          {restoreMode === opt.id && (
+                            <motion.span
+                              layoutId="options-backup-mode-pill"
+                              className="m3-segmented-pill"
+                              transition={M3_SPRING_EXPRESSIVE}
+                            />
+                          )}
+                          <span>{opt.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className={about.backupStats}>
+                    <span className={about.backupStatChip}>
+                      已认识 {totalKnownCount} 条
+                    </span>
+                    <span className={about.backupStatChip}>
+                      黑名单 {settings.blacklist.length} 个
+                    </span>
+                    <span className={about.backupStatChip}>
+                      自定义词表 {glossaryCount} 份
+                    </span>
+                  </div>
+
+                  <div className={about.backupActions}>
+                    <motion.button
+                      type="button"
+                      className="m3-btn-filled"
+                      whileTap={{ scale: 0.96 }}
+                      transition={M3_SPRING_EXPRESSIVE}
+                      onClick={() => void handleExportBackup()}
+                    >
+                      <DownloadIcon size={16} />
+                      <span>导出完整备份</span>
+                    </motion.button>
+                    <motion.button
+                      type="button"
+                      className="m3-btn-tonal"
+                      whileTap={{ scale: 0.96 }}
+                      transition={M3_SPRING_EXPRESSIVE}
+                      onClick={() => backupFileRef.current?.click()}
+                    >
+                      <UploadIcon size={16} />
+                      <span>从备份恢复</span>
+                    </motion.button>
+                    <input
+                      ref={backupFileRef}
+                      type="file"
+                      accept=".json"
+                      style={{ display: 'none' }}
+                      onChange={(e) => void handleImportBackup(e)}
+                    />
+                  </div>
+
+                  {backupNotice && (
+                    <div
+                      className={`${about.backupNotice} ${backupNotice.isError ? about.backupNoticeError : ''}`}
+                    >
+                      {backupNotice.text}
+                    </div>
+                  )}
                 </div>
 
                 <div className="m3-card">
