@@ -1,13 +1,22 @@
 .hero {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
   gap: 16px;
+  flex-wrap: wrap;
+}
+
+.heroMain {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
 }
 
 .heroIcon {
-  width: 52px;
-  height: 52px;
-  border-radius: 18px;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
   background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
   display: flex;
@@ -20,8 +29,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 6px;
+  margin-bottom: 3px;
 }
 
 .version {
@@ -34,16 +42,226 @@
 }
 
 .heroText {
-  font-size: 13.5px;
-  line-height: 1.65;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.linksRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.linkChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+  transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.linkChip:hover {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.backupHeader {
+  margin-bottom: 14px;
+}
+
+.backupRows {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.backupRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0 2px;
+  flex-wrap: wrap;
+}
+
+.backupRow + .backupRow {
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.backupRowInfo {
+  min-width: 0;
+  flex: 1;
+}
+
+.backupRowTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+  margin-bottom: 2px;
+}
+
+.backupRowSub {
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.backupRowControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.backupModeSwitch {
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 0;
+  width: auto;
+  min-width: 148px;
+}
+
+.backupNotice {
+  margin-top: 14px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.backupNoticeError {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.foldCard {
+  padding: 0;
+  overflow: hidden;
+}
+
+.foldTrigger {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.foldTrigger:hover {
+  background: var(--md-sys-color-surface-container);
+}
+
+.foldTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface);
+  margin-bottom: 3px;
+}
+
+.foldSummary {
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.foldChevron {
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.foldCollapse {
+  overflow: hidden;
+}
+
+.foldBody {
+  padding: 0 20px 18px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.privacyToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 0 10px;
+}
+
+.privacyExtLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--md-sys-color-primary);
+  text-decoration: none;
+}
+
+.privacyExtLink:hover {
+  text-decoration: underline;
+}
+
+.privacyLangSwitch {
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 0;
+  width: auto;
+  min-width: 148px;
+}
+
+.privacyIntro {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.privacyList {
+  display: flex;
+  flex-direction: column;
+}
+
+.privacyItem {
+  padding: 10px 0;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.privacyItemTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface);
+  margin-bottom: 3px;
+}
+
+.privacyItemBody {
+  font-size: 12.5px;
+  line-height: 1.55;
   color: var(--md-sys-color-on-surface-variant);
 }
 
 .creditList {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 12px;
+  padding-top: 4px;
 }
 
 .creditRow {
@@ -51,16 +269,20 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--md-sys-color-surface-container);
+  padding: 11px 6px;
   color: var(--md-sys-color-on-surface);
   text-decoration: none;
-  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+  border-radius: 10px;
+  transition: background-color 160ms ease;
+}
+
+.creditRow + .creditRow {
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 0;
 }
 
 .creditRow:hover {
-  background: var(--md-sys-color-surface-container-high);
+  background: var(--md-sys-color-surface-container);
 }
 
 .creditRowMain {
@@ -80,11 +302,11 @@
 }
 
 .creditLicense {
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--md-sys-color-surface-container-highest);
+  background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface-variant);
   flex-shrink: 0;
 }
@@ -95,7 +317,7 @@
 }
 
 .creditStackBar {
-  margin-top: 14px;
+  margin-top: 10px;
   padding-top: 12px;
   border-top: 1px solid var(--md-sys-color-outline-variant);
   display: flex;
@@ -119,157 +341,15 @@
 .creditStackChip {
   font-size: 12px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
   text-decoration: none;
-  transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: background-color 160ms ease;
 }
 
 .creditStackChip:hover {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
 }
-
-.linksRow {
-  margin-top: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.linkChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-  text-decoration: none;
-  transition: filter 160ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-.linkChip:hover {
-  filter: brightness(0.95);
-}
-
-.privacyHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-}
-
-.privacyExtLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--md-sys-color-primary);
-  text-decoration: none;
-}
-
-.privacyExtLink:hover {
-  text-decoration: underline;
-}
-
-.privacyLangSwitch {
-  grid-template-columns: repeat(2, 1fr);
-  margin-bottom: 0;
-  width: auto;
-  min-width: 156px;
-}
-
-.privacyIntro {
-  margin: 0 0 10px;
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.privacyList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.privacyItem {
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--md-sys-color-surface-container);
-}
-
-.privacyItemTitle {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--md-sys-color-on-surface);
-  margin-bottom: 3px;
-}
-
-.privacyItemBody {
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.backupHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-
-.backupModeSwitch {
-  grid-template-columns: repeat(2, 1fr);
-  margin-bottom: 0;
-  width: auto;
-  min-width: 184px;
-}
-
-.backupStats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.backupStatChip {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: var(--md-sys-color-surface-container);
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.backupActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
-
-.backupNotice {
-  margin-top: 12px;
-  padding: 9px 13px;
-  border-radius: 13px;
-  font-size: 12.5px;
-  font-weight: 600;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-
-.backupNoticeError {
-  background: var(--md-sys-color-error-container);
-  color: var(--md-sys-color-on-error-container);
-}
-
