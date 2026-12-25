@@ -314,7 +314,7 @@ export function QuickSearchModal({
   const hasSettledContent = panelOpen && (isPosMode ? posSentence.length > 0 : hasQuery);
   const shouldShowPanel = isPosMode
     ? posSentence.length > 0 &&
-      (Boolean(posResult && posResult.tokens.length > 0) || hasSettledContent)
+    (Boolean(posResult && posResult.tokens.length > 0) || hasSettledContent)
     : hasQuery && (items.length > 0 || !loading || hasSettledContent);
 
   useEffect(() => {
@@ -406,7 +406,7 @@ export function QuickSearchModal({
                     ref={inputRef}
                     type="text"
                     className="pt-qs-input"
-                    placeholder="搜索单词、短语或中文，输入 ! 开头分析句子词性..."
+                    placeholder="搜索单词、短语或中文，! 以开启高级分析"
                     value={query}
                     autoComplete="off"
                     spellCheck={false}
