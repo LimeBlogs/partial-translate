@@ -280,6 +280,25 @@ export interface QuickSearchItem {
   examples: QuickSearchExample[];
 }
 
+export interface SentencePosToken {
+  id: string;
+  kind: 'word' | 'text';
+  text: string;
+  start: number;
+  end: number;
+  pos?: string;
+  posLabel?: string;
+  posShort?: string;
+  lemma?: string;
+  isCommon?: boolean;
+  hasDict?: boolean;
+}
+
+export interface SentencePosResult {
+  sentence: string;
+  tokens: SentencePosToken[];
+}
+
 export const DEFAULT_SETTINGS: UserSettings = {
   enabled: true,
   phraseEnabled: true,

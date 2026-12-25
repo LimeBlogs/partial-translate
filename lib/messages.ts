@@ -10,6 +10,7 @@ import type {
   PhraseLookupResult,
   QuickSearchItem,
   RubyGloss,
+  SentencePosResult,
   TextMarkSpan,
   WordLookupResult,
 } from './types';
@@ -54,6 +55,7 @@ export type RuntimeRequest =
   | { type: 'MARK_PHRASE_KNOWN'; key: string }
   | { type: 'GET_DICT_COUNTS' }
   | { type: 'SEARCH_DICTIONARY'; query: string; hostname?: string; limit?: number }
+  | { type: 'ANALYZE_SENTENCE_POS'; sentence: string; hostname?: string }
   | { type: 'FETCH_REMOTE_GLOSSARY'; id: string; url: string }
   | {
       type: 'UPSERT_GLOSSARY_ENTRY';
@@ -84,6 +86,8 @@ export interface UpsertGlossaryEntryResponse {
 export interface SearchDictionaryResponse {
   items: QuickSearchItem[];
 }
+
+export type AnalyzeSentencePosResponse = SentencePosResult;
 
 export interface AnalyzeTextsResponse {
   spans: TextMarkSpan[][];

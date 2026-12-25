@@ -18,6 +18,7 @@
 
 .pt-card {
   position: fixed;
+  z-index: 20;
   pointer-events: auto;
   width: 264px;
   max-width: calc(100vw - 20px);

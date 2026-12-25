@@ -13,7 +13,8 @@ import {
   M3_SPRING_SPATIAL,
   M3_TRANSITION_EXIT,
 } from '../lib/motion';
-import type { QuickSearchItem } from '../lib/types';
+import type { QuickSearchItem, SentencePosResult, SentencePosToken } from '../lib/types';
+import type { AnchorRect } from './HoverCard';
 import { CloseIcon, SearchIcon } from './Icons';
 
 export { QUICK_SEARCH_CSS };
@@ -22,6 +23,9 @@ interface QuickSearchModalProps {
   open: boolean;
   themeVars: Record<string, string>;
   onSearch: (query: string) => Promise<QuickSearchItem[]>;
+  onAnalyzeSentencePos: (sentence: string) => Promise<SentencePosResult>;
+  onHoverSentenceWord: (token: SentencePosToken, sentence: string, rect: AnchorRect) => void;
+  onLeaveSentenceWord: () => void;
   onClose: () => void;
 }
 
@@ -48,6 +52,9 @@ export function QuickSearchModal({
   open,
   themeVars,
   onSearch,
+  onAnalyzeSentencePos,
+  onHoverSentenceWord,
+  onLeaveSentenceWord,
   onClose,
 }: QuickSearchModalProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -57,12 +64,19 @@ export function QuickSearchModal({
   const pendingAutoExpandRef = useRef<string | null>(null);
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<QuickSearchItem[]>([]);
+  const [posResult, setPosResult] = useState<SentencePosResult | null>(null);
+  const [renderedMode, setRenderedMode] = useState<'search' | 'pos'>('search');
   const [renderedItems, setRenderedItems] = useState<QuickSearchItem[]>([]);
   const [renderedQuery, setRenderedQuery] = useState('');
+  const [renderedPosResult, setRenderedPosResult] = useState<SentencePosResult | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const trimmedStart = query.trimStart();
+  const isPosMode = /^[!！]/.test(trimmedStart);
+  const posSentence = isPosMode ? trimmedStart.slice(1).trim() : '';
 
   const cancelSmoothScroll = () => {
     if (scrollRafRef.current !== null) {
@@ -138,6 +152,41 @@ export function QuickSearchModal({
 
   useEffect(() => {
     if (!open) return;
+
+    if (isPosMode) {
+      pendingAutoExpandRef.current = null;
+      setItems([]);
+      setActiveIndex(0);
+      setExpandedId(null);
+      if (!posSentence) {
+        seqRef.current += 1;
+        setPosResult(null);
+        setLoading(false);
+        onLeaveSentenceWord();
+        return;
+      }
+
+      const seq = ++seqRef.current;
+      setLoading(true);
+      const timer = window.setTimeout(() => {
+        void onAnalyzeSentencePos(posSentence)
+          .then((res) => {
+            if (seq !== seqRef.current) return;
+            setPosResult(res);
+            setLoading(false);
+          })
+          .catch(() => {
+            if (seq !== seqRef.current) return;
+            setLoading(false);
+          });
+      }, 180);
+
+      return () => window.clearTimeout(timer);
+    }
+
+    setPosResult(null);
+    onLeaveSentenceWord();
+
     const trimmed = query.trim();
     if (!trimmed) {
       seqRef.current += 1;
@@ -176,7 +225,7 @@ export function QuickSearchModal({
     }, 35);
 
     return () => window.clearTimeout(timer);
-  }, [query, open, onSearch]);
+  }, [query, isPosMode, posSentence, open, onSearch, onAnalyzeSentencePos, onLeaveSentenceWord]);
 
   useEffect(() => {
     if (!open || !expandedId) return;
@@ -220,6 +269,7 @@ export function QuickSearchModal({
       onClose();
       return;
     }
+    if (isPosMode) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (items.length > 0) {
@@ -261,14 +311,21 @@ export function QuickSearchModal({
   };
 
   const hasQuery = query.trim().length > 0;
-  const shouldShowPanel = hasQuery && (items.length > 0 || !loading);
+  const shouldShowPanel = isPosMode
+    ? posSentence.length > 0 && Boolean(posResult && posResult.tokens.length > 0)
+    : hasQuery && (items.length > 0 || !loading);
 
   useEffect(() => {
-    if (shouldShowPanel) {
+    if (!shouldShowPanel) return;
+    if (isPosMode && posResult) {
+      setRenderedMode('pos');
+      setRenderedPosResult(posResult);
+    } else if (!isPosMode) {
+      setRenderedMode('search');
       setRenderedItems(items);
       setRenderedQuery(query.trim());
     }
-  }, [shouldShowPanel, items, query]);
+  }, [shouldShowPanel, isPosMode, posResult, items, query]);
 
   useEffect(() => {
     if (!shouldShowPanel) {
@@ -276,6 +333,7 @@ export function QuickSearchModal({
       const timer = window.setTimeout(() => {
         setRenderedItems([]);
         setRenderedQuery('');
+        setRenderedPosResult(null);
       }, 260);
       return () => window.clearTimeout(timer);
     }
@@ -294,7 +352,11 @@ export function QuickSearchModal({
     };
   }, [shouldShowPanel, panelOpen]);
 
-  const showBodyContent = panelOpen || renderedItems.length > 0 || renderedQuery.length > 0;
+  const showBodyContent =
+    panelOpen ||
+    renderedItems.length > 0 ||
+    renderedQuery.length > 0 ||
+    Boolean(renderedPosResult && renderedPosResult.tokens.length > 0);
 
   return (
     <div style={themeVars as CSSProperties}>
@@ -335,11 +397,12 @@ export function QuickSearchModal({
                   <span className="pt-qs-search-icon">
                     <SearchIcon size={21} />
                   </span>
+                  {isPosMode && <span className="pt-qs-mode-badge">词性</span>}
                   <input
                     ref={inputRef}
                     type="text"
                     className="pt-qs-input"
-                    placeholder="搜索单词、短语或中文..."
+                    placeholder="搜索单词、短语或中文，输入 ! 开头分析句子词性..."
                     value={query}
                     autoComplete="off"
                     spellCheck={false}
@@ -369,9 +432,61 @@ export function QuickSearchModal({
                       <div
                         ref={listRef}
                         className="pt-qs-body"
-                        onWheel={cancelSmoothScroll}
+                        onWheel={() => {
+                          cancelSmoothScroll();
+                          if (renderedMode === 'pos') {
+                            onLeaveSentenceWord();
+                          }
+                        }}
                       >
-                        {renderedItems.length === 0 ? (
+                        {renderedMode === 'pos' && renderedPosResult ? (
+                          <div className="pt-qs-pos-view">
+                            <div className="pt-qs-pos-sentence">
+                              {renderedPosResult.tokens.map((token) => {
+                                if (token.kind === 'text') {
+                                  return (
+                                    <span key={token.id} className="pt-qs-pos-text">
+                                      {token.text}
+                                    </span>
+                                  );
+                                }
+                                return (
+                                  <span
+                                    key={token.id}
+                                    className="pt-qs-pos-word"
+                                    data-common={Boolean(token.isCommon)}
+                                    data-hoverable={Boolean(token.hasDict)}
+                                    onMouseEnter={(e) => {
+                                      if (!token.hasDict) return;
+                                      const rect = e.currentTarget.getBoundingClientRect();
+                                      onHoverSentenceWord(token, renderedPosResult.sentence, {
+                                        left: rect.left,
+                                        top: rect.top,
+                                        bottom: rect.bottom,
+                                        width: rect.width,
+                                        height: rect.height,
+                                      });
+                                    }}
+                                    onMouseLeave={() => {
+                                      if (!token.hasDict) return;
+                                      onLeaveSentenceWord();
+                                    }}
+                                  >
+                                    <span className="pt-qs-pos-word-text">{token.text}</span>
+                                    {token.posShort && (
+                                      <span
+                                        className="pt-qs-pos-tag"
+                                        data-pos={token.pos ?? 'other'}
+                                      >
+                                        {token.posShort}
+                                      </span>
+                                    )}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ) : renderedItems.length === 0 ? (
                           <div className="pt-qs-empty">
                             未找到与「{renderedQuery}」匹配的词条
                           </div>

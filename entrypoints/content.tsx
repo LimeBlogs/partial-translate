@@ -20,6 +20,7 @@ import {
   tokensToCssVars,
 } from '../lib/material-you';
 import type {
+  AnalyzeSentencePosResponse,
   ExplodeSelectionResponse,
   LookupBingWebResponse,
   LookupContextResponse,
@@ -40,6 +41,8 @@ import {
   type QuickSearchItem,
   type QuickSearchShortcut,
   type RubyGloss,
+  type SentencePosResult,
+  type SentencePosToken,
   type UserSettings,
 } from '../lib/types';
 
@@ -145,6 +148,12 @@ export default defineContentScript({
     const rubySpanIds = new WeakMap<HTMLElement, string>();
     let rubyIdCounter = 0;
     let rubyBatchTimer: number | null = null;
+    let sentenceHoverCache = new Map<string, LookupResult>();
+    let activeSentenceHover: {
+      token: SentencePosToken;
+      sentence: string;
+      rect: AnchorRect;
+    } | null = null;
 
     function getActiveSeedColor(s: UserSettings): string {
       if (s.colorSource === 'page' && detectedPageColor) {
@@ -558,6 +567,113 @@ export default defineContentScript({
       return res?.items ?? [];
     }
 
+    async function runAnalyzeSentencePos(sentence: string): Promise<SentencePosResult> {
+      const res = (await browser.runtime.sendMessage({
+        type: 'ANALYZE_SENTENCE_POS',
+        sentence,
+        hostname: window.location.hostname,
+      })) as AnalyzeSentencePosResponse | undefined;
+      return res ?? { sentence, tokens: [] };
+    }
+
+    async function openCardForSentenceWord(
+      token: SentencePosToken,
+      sentence: string,
+      rect: AnchorRect,
+      replayMotion = true,
+    ): Promise<void> {
+      if (!quickSearchOpen) return;
+      ensureOverlay();
+      if (replayMotion) {
+        cardOpenSeq += 1;
+      }
+      activeSpan = null;
+      activeSentenceHover = { token, sentence, rect };
+      const cacheKey = `${sentence}\0${token.start}\0${token.text}`;
+      const cached = sentenceHoverCache.get(cacheKey);
+      if (cached) {
+        cardAnchor = rect;
+        cardResult = cached;
+        cardLoading = false;
+        cardVisible = true;
+        renderOverlay();
+        return;
+      }
+
+      cardAnchor = rect;
+      cardResult = null;
+      cardLoading = true;
+      cardVisible = true;
+      renderOverlay();
+
+      const seq = ++lookupSeq;
+      try {
+        const result = (await browser.runtime.sendMessage({
+          type: 'LOOKUP_CONTEXT',
+          word: token.text,
+          lemma: token.lemma ?? token.text.toLowerCase(),
+          sentence,
+          charOffset: token.start,
+          domain: currentDomain,
+          hostname: window.location.hostname,
+        })) as LookupContextResponse;
+
+        if (seq !== lookupSeq || !quickSearchOpen) return;
+        if (!result) {
+          cardVisible = false;
+          cardLoading = false;
+          renderOverlay();
+          return;
+        }
+        if (sentenceHoverCache.size >= 80) {
+          const oldest = sentenceHoverCache.keys().next().value;
+          if (oldest !== undefined) sentenceHoverCache.delete(oldest);
+        }
+        sentenceHoverCache.set(cacheKey, result);
+        cardResult = result;
+        cardLoading = false;
+        renderOverlay();
+      } catch {
+        if (seq === lookupSeq) {
+          cardVisible = false;
+          cardLoading = false;
+          renderOverlay();
+        }
+      }
+    }
+
+    function handleHoverSentenceWord(
+      token: SentencePosToken,
+      sentence: string,
+      rect: AnchorRect,
+    ): void {
+      if (hideTimer !== null) {
+        window.clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+      if (showTimer !== null) {
+        window.clearTimeout(showTimer);
+        showTimer = null;
+      }
+      const delay = Math.min(settings?.hoverDelayMs ?? 120, 140);
+      if (delay <= 0) {
+        void openCardForSentenceWord(token, sentence, rect);
+      } else {
+        showTimer = window.setTimeout(() => {
+          showTimer = null;
+          void openCardForSentenceWord(token, sentence, rect);
+        }, delay);
+      }
+    }
+
+    function handleLeaveSentenceWord(): void {
+      if (showTimer !== null) {
+        window.clearTimeout(showTimer);
+        showTimer = null;
+      }
+      scheduleHide();
+    }
+
     function openQuickSearch(): void {
       if (quickSearchOpen) return;
       ensureOverlay();
@@ -573,6 +689,8 @@ export default defineContentScript({
     function closeQuickSearch(): void {
       if (!quickSearchOpen) return;
       quickSearchOpen = false;
+      activeSentenceHover = null;
+      hideHoverCardNow();
       renderOverlay();
       const restore = quickSearchRestoreFocus;
       quickSearchRestoreFocus = null;
@@ -618,6 +736,15 @@ export default defineContentScript({
         : { x: 0, y: 0 };
       reactRoot.render(
         <>
+          <QuickSearchModal
+            open={quickSearchOpen}
+            themeVars={currentThemeVars}
+            onSearch={runQuickSearch}
+            onAnalyzeSentencePos={runAnalyzeSentencePos}
+            onHoverSentenceWord={handleHoverSentenceWord}
+            onLeaveSentenceWord={handleLeaveSentenceWord}
+            onClose={closeQuickSearch}
+          />
           <HoverCard
             visible={cardVisible && bigBang.mode !== 'exploded'}
             loading={cardLoading}
@@ -627,7 +754,9 @@ export default defineContentScript({
             result={cardResult}
             themeVars={currentThemeVars}
             animationStyle={settings?.cardAnimation ?? 'fade'}
-            strictHoverOnly={Boolean(settings?.strictHoverOnly && settings.cardTrigger !== 'click')}
+            strictHoverOnly={Boolean(
+              !quickSearchOpen && settings?.strictHoverOnly && settings.cardTrigger !== 'click',
+            )}
             onMouseEnter={() => {
               if (hideTimer !== null) {
                 window.clearTimeout(hideTimer);
@@ -635,7 +764,7 @@ export default defineContentScript({
               }
             }}
             onMouseLeave={() => {
-              if (settings?.cardTrigger !== 'click') {
+              if (quickSearchOpen || settings?.cardTrigger !== 'click') {
                 scheduleHide();
               }
             }}
@@ -660,8 +789,18 @@ export default defineContentScript({
                 scope: payload.scope,
                 hostname: window.location.hostname,
               });
+              sentenceHoverCache.clear();
               if (!payload.meaning.trim()) {
                 hideHoverCardNow();
+                return;
+              }
+              if (activeSentenceHover && quickSearchOpen) {
+                await openCardForSentenceWord(
+                  activeSentenceHover.token,
+                  activeSentenceHover.sentence,
+                  activeSentenceHover.rect,
+                  false,
+                );
                 return;
               }
               if (activeSpan && activeSpan.isConnected) {
@@ -717,12 +856,6 @@ export default defineContentScript({
               renderOverlay();
             }}
             onClose={closeBigBang}
-          />
-          <QuickSearchModal
-            open={quickSearchOpen}
-            themeVars={currentThemeVars}
-            onSearch={runQuickSearch}
-            onClose={closeQuickSearch}
           />
         </>,
       );
@@ -1249,6 +1382,7 @@ export default defineContentScript({
       if (msg.type === 'SETTINGS_UPDATED') {
         hoverResultCache = new WeakMap<HTMLElement, LookupResult>();
         rubyGlossMap = new WeakMap<HTMLElement, RubyGloss>();
+        sentenceHoverCache.clear();
         if (settings) {
           void applyState(settings, true);
         }

@@ -1,3 +1,4 @@
+import phraseRules from '../data/phrase-rules.json';
 import { fetchBingWebDefinition } from '../lib/bing-dict';
 import {
   detectInflectionLabel,
@@ -22,6 +23,7 @@ import {
   upsertLocalGlossaryEntry,
 } from '../lib/glossary';
 import type {
+  AnalyzeSentencePosResponse,
   AnalyzeTextsResponse,
   DictCountsResponse,
   ExplodeSelectionResponse,
@@ -65,8 +67,24 @@ import {
   type PhraseTranslationItem,
   type RootWordInfo,
   type SenseItem,
+  type SentencePosToken,
   type UserSettings,
 } from '../lib/types';
+
+const COMMON_FUNCTION_WORDS = new Set(phraseRules.commonFunctionWords);
+
+const POS_SHORT_MAP: Record<string, string> = {
+  n: 'n.',
+  v: 'v.',
+  adj: 'adj.',
+  adv: 'adv.',
+  prep: 'prep.',
+  conj: 'conj.',
+  pron: 'pron.',
+  art: 'art.',
+  num: 'num.',
+  int: 'int.',
+};
 
 let dictPromise: Promise<DictData> | null = null;
 let phraseIndexPromise: Promise<PhraseIndex> | null = null;
@@ -639,6 +657,107 @@ export default defineBackground(() => {
           limit: msg.limit ?? 24,
         });
         return { items };
+      })();
+    }
+
+    if (msg.type === 'ANALYZE_SENTENCE_POS') {
+      return (async (): Promise<AnalyzeSentencePosResponse> => {
+        const sentence = msg.sentence.trim().slice(0, 600);
+        if (!sentence) return { sentence: '', tokens: [] };
+
+        const [dict, glossaries] = await Promise.all([loadDict(), ensureGlossaries()]);
+        const tokens: SentencePosToken[] = [];
+        const wordRegex = /[A-Za-z]+(?:['’-][A-Za-z]+)*/g;
+        let lastIndex = 0;
+        let match: RegExpExecArray | null;
+        let idx = 0;
+
+        while ((match = wordRegex.exec(sentence)) !== null) {
+          const raw = match[0];
+          const start = match.index;
+          const end = start + raw.length;
+
+          if (start > lastIndex) {
+            tokens.push({
+              id: `t-${idx++}`,
+              kind: 'text',
+              text: sentence.slice(lastIndex, start),
+              start: lastIndex,
+              end: start,
+            });
+          }
+
+          const lower = raw.toLowerCase();
+          const directLemma = resolveLemma(dict, raw);
+          const baseLemma = findMorphologicalBase(dict, raw);
+          const directEntry = directLemma ? dict.entries[directLemma] : undefined;
+          const baseEntry = baseLemma ? dict.entries[baseLemma] : undefined;
+
+          const allowedPos = new Set<string>();
+          if (directEntry) {
+            for (const item of parseTranslationLines(directEntry[1])) {
+              if (item.pos !== 'other') allowedPos.add(item.pos);
+            }
+          }
+          if (baseEntry) {
+            for (const item of parseTranslationLines(baseEntry[1])) {
+              if (item.pos !== 'other') allowedPos.add(item.pos);
+            }
+          }
+
+          const lookupLemma = baseLemma ?? directLemma ?? lower;
+          const detectedPos = await detectContextPos(
+            sentence,
+            raw,
+            lookupLemma,
+            allowedPos.size > 0 ? allowedPos : undefined,
+            start,
+          );
+
+          const customMatch = lookupGlossaryMatch(
+            glossaries,
+            msg.hostname,
+            [raw, baseLemma ?? '', directLemma ?? '', lower],
+            detectedPos,
+          );
+          const hasDict = Boolean(
+            directEntry || baseEntry || (customMatch && !customMatch.isProperNoun),
+          );
+          const isCommon =
+            COMMON_FUNCTION_WORDS.has(lower) ||
+            detectedPos === 'art' ||
+            detectedPos === 'prep' ||
+            detectedPos === 'conj' ||
+            detectedPos === 'pron';
+
+          tokens.push({
+            id: `w-${idx++}`,
+            kind: 'word',
+            text: raw,
+            start,
+            end,
+            pos: detectedPos,
+            posLabel: getPosDisplayLabel(detectedPos),
+            posShort: POS_SHORT_MAP[detectedPos] ?? '',
+            lemma: lookupLemma,
+            isCommon,
+            hasDict,
+          });
+
+          lastIndex = end;
+        }
+
+        if (lastIndex < sentence.length) {
+          tokens.push({
+            id: `t-${idx++}`,
+            kind: 'text',
+            text: sentence.slice(lastIndex),
+            start: lastIndex,
+            end: sentence.length,
+          });
+        }
+
+        return { sentence, tokens };
       })();
     }
 
