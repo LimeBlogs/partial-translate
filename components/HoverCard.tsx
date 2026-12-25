@@ -207,6 +207,15 @@ export function HoverCard({
             onMouseLeave={() => {
               if (!editing && !strictHoverOnly) onMouseLeave();
             }}
+            onKeyDown={(e) => {
+              if (editing) e.stopPropagation();
+            }}
+            onKeyUp={(e) => {
+              if (editing) e.stopPropagation();
+            }}
+            onKeyPress={(e) => {
+              if (editing) e.stopPropagation();
+            }}
             initial={motionSpec.initial}
             animate={motionSpec.animate}
             exit={motionSpec.exit}
@@ -257,8 +266,14 @@ export function HoverCard({
                       value={editMeaning}
                       onChange={(e) => setEditMeaning(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') void handleSaveEdit();
-                        if (e.key === 'Escape') setEditing(false);
+                        e.stopPropagation();
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void handleSaveEdit();
+                        } else if (e.key === 'Escape') {
+                          e.preventDefault();
+                          setEditing(false);
+                        }
                       }}
                     />
                   </div>
@@ -426,8 +441,14 @@ export function HoverCard({
                       value={editMeaning}
                       onChange={(e) => setEditMeaning(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') void handleSaveEdit();
-                        if (e.key === 'Escape') setEditing(false);
+                        e.stopPropagation();
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void handleSaveEdit();
+                        } else if (e.key === 'Escape') {
+                          e.preventDefault();
+                          setEditing(false);
+                        }
                       }}
                     />
                   </div>

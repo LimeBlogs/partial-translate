@@ -28,6 +28,23 @@ const OBJECT_STARTERS = new Set(nlpRules.objectStarters);
 const DETERMINER_OR_POSSESSIVE = new Set(nlpRules.determinerOrPossessive);
 const SUBJECT_PRONOUNS = new Set(nlpRules.subjectPronouns);
 const CLAUSE_BOUNDARY_PUNCT = new Set(nlpRules.clauseBoundaryPunct);
+const SUBORDINATING_CONJ = new Set([
+  'if',
+  'when',
+  'while',
+  'because',
+  'although',
+  'though',
+  'unless',
+  'until',
+  'before',
+  'after',
+  'since',
+  'once',
+  'whether',
+  'whenever',
+  'whereas',
+]);
 
 function computeTokenOffsets(sentence: string, texts: string[]): Array<[number, number]> {
   const offsets: Array<[number, number]> = [];
@@ -96,11 +113,15 @@ function findNextSyntacticIndex(texts: string[], poses: string[], fromIdx: numbe
 
 function clauseHasFiniteVerb(texts: string[], poses: string[], targetIdx: number): boolean {
   let start = targetIdx;
-  while (start > 0 && !CLAUSE_BOUNDARY_PUNCT.has(texts[start - 1] ?? '')) {
+  while (start > 0) {
+    const prev = (texts[start - 1] ?? '').toLowerCase();
+    if (CLAUSE_BOUNDARY_PUNCT.has(prev) || SUBORDINATING_CONJ.has(prev)) break;
     start -= 1;
   }
   let end = targetIdx;
-  while (end < texts.length - 1 && !CLAUSE_BOUNDARY_PUNCT.has(texts[end + 1] ?? '')) {
+  while (end < texts.length - 1) {
+    const next = (texts[end + 1] ?? '').toLowerCase();
+    if (CLAUSE_BOUNDARY_PUNCT.has(next) || SUBORDINATING_CONJ.has(next)) break;
     end += 1;
   }
   for (let i = start; i <= end; i += 1) {
@@ -244,6 +265,8 @@ function findTargetTokenIndex(
   lowerLemma: string,
   charOffset?: number,
 ): number {
+  const normTarget = lowerTarget.replace(/’/g, "'");
+  const normLemma = lowerLemma.replace(/’/g, "'");
   if (typeof charOffset === 'number' && charOffset >= 0) {
     const offsets = computeTokenOffsets(sentence, texts);
     let bestIdx = -1;
@@ -252,8 +275,8 @@ function findTargetTokenIndex(
       const tokenText = texts[i];
       const span = offsets[i];
       if (!tokenText || !span) continue;
-      const lower = tokenText.toLowerCase();
-      if (lower !== lowerTarget && lower !== lowerLemma && !lower.startsWith(lowerLemma)) {
+      const lower = tokenText.toLowerCase().replace(/’/g, "'");
+      if (lower !== normTarget && lower !== normLemma && !lower.startsWith(normLemma)) {
         continue;
       }
       const dist = Math.abs(span[0] - charOffset);
@@ -269,7 +292,7 @@ function findTargetTokenIndex(
 
   for (let i = 0; i < texts.length; i += 1) {
     const tokenText = texts[i];
-    if (tokenText && tokenText.toLowerCase() === lowerTarget) {
+    if (tokenText && tokenText.toLowerCase().replace(/’/g, "'") === normTarget) {
       return i;
     }
   }
@@ -277,8 +300,8 @@ function findTargetTokenIndex(
   for (let i = 0; i < texts.length; i += 1) {
     const tokenText = texts[i];
     if (!tokenText) continue;
-    const t = tokenText.toLowerCase();
-    if (t === lowerLemma || t.startsWith(lowerLemma)) {
+    const t = tokenText.toLowerCase().replace(/’/g, "'");
+    if (t === normLemma || t.startsWith(normLemma)) {
       return i;
     }
   }
@@ -343,24 +366,6 @@ export function detectPosInSentence(
   const mapped = (tokenPos ? UNIVERSAL_POS_MAP[tokenPos] : undefined) ?? 'other';
   return refinePosWithSyntax(texts, poses, targetIdx, mapped, allowedPos);
 }
-
-const SUBORDINATING_CONJ = new Set([
-  'if',
-  'when',
-  'while',
-  'because',
-  'although',
-  'though',
-  'unless',
-  'until',
-  'before',
-  'after',
-  'since',
-  'once',
-  'whether',
-  'whenever',
-  'whereas',
-]);
 
 function refinePerceptronClauseVerb(
   texts: string[],

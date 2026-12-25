@@ -10,7 +10,7 @@ export interface TokenizedItem {
   end: number;
 }
 
-const TOKEN_REGEX = /[A-Za-z]+(?:'[A-Za-z]+)?|\d+(?:[.,:/-]\d+)*|[^\s]/g;
+const TOKEN_REGEX = /[A-Za-z]+(?:['’][A-Za-z]+)?|\d+(?:[.,:/-]\d+)*|[^\s]/g;
 
 export function tokenizeSentence(sentence: string): TokenizedItem[] {
   const items: TokenizedItem[] = [];
@@ -31,7 +31,7 @@ export function tokenizeSentence(sentence: string): TokenizedItem[] {
 function normalizeWord(word: string): string {
   if (/^\d{4}$/.test(word)) return '!YEAR';
   if (/^\d/.test(word) && /^[\d.,:/-]+$/.test(word)) return '!DIGITS';
-  return word.toLowerCase();
+  return word.toLowerCase().replace(/’/g, "'");
 }
 
 function getFeatures(

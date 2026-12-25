@@ -600,13 +600,17 @@ export default defineContentScript({
         return;
       }
 
-      cardAnchor = rect;
-      cardResult = null;
-      cardLoading = true;
-      cardVisible = true;
-      renderOverlay();
-
       const seq = ++lookupSeq;
+      let skeletonTimer: number | null = window.setTimeout(() => {
+        skeletonTimer = null;
+        if (seq !== lookupSeq || !quickSearchOpen) return;
+        cardAnchor = rect;
+        cardResult = null;
+        cardLoading = true;
+        cardVisible = true;
+        renderOverlay();
+      }, 60);
+
       try {
         const result = (await browser.runtime.sendMessage({
           type: 'LOOKUP_CONTEXT',
@@ -618,6 +622,10 @@ export default defineContentScript({
           hostname: window.location.hostname,
         })) as LookupContextResponse;
 
+        if (skeletonTimer !== null) {
+          window.clearTimeout(skeletonTimer);
+          skeletonTimer = null;
+        }
         if (seq !== lookupSeq || !quickSearchOpen) return;
         if (!result) {
           cardVisible = false;
@@ -630,10 +638,16 @@ export default defineContentScript({
           if (oldest !== undefined) sentenceHoverCache.delete(oldest);
         }
         sentenceHoverCache.set(cacheKey, result);
+        cardAnchor = rect;
         cardResult = result;
         cardLoading = false;
+        cardVisible = true;
         renderOverlay();
       } catch {
+        if (skeletonTimer !== null) {
+          window.clearTimeout(skeletonTimer);
+          skeletonTimer = null;
+        }
         if (seq === lookupSeq) {
           cardVisible = false;
           cardLoading = false;
@@ -671,7 +685,9 @@ export default defineContentScript({
         window.clearTimeout(showTimer);
         showTimer = null;
       }
-      scheduleHide();
+      if (cardVisible || activeSentenceHover) {
+        scheduleHide();
+      }
     }
 
     function openQuickSearch(): void {
@@ -872,6 +888,7 @@ export default defineContentScript({
       hideTimer = window.setTimeout(() => {
         cardVisible = false;
         activeSpan = null;
+        activeSentenceHover = null;
         setFocusTarget(null);
         renderOverlay();
       }, 180);
@@ -1141,6 +1158,11 @@ export default defineContentScript({
       }
       if (quickSearchOpen) {
         if (event.key === 'Escape') {
+          const path = event.composedPath();
+          const inHoverCard = path.some(
+            (node) => node instanceof HTMLElement && node.classList.contains('pt-card'),
+          );
+          if (inHoverCard) return;
           closeQuickSearch();
         }
         return;

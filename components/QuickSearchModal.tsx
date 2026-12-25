@@ -311,21 +311,25 @@ export function QuickSearchModal({
   };
 
   const hasQuery = query.trim().length > 0;
+  const hasSettledContent = panelOpen && (isPosMode ? posSentence.length > 0 : hasQuery);
   const shouldShowPanel = isPosMode
-    ? posSentence.length > 0 && Boolean(posResult && posResult.tokens.length > 0)
-    : hasQuery && (items.length > 0 || !loading);
+    ? posSentence.length > 0 &&
+      (Boolean(posResult && posResult.tokens.length > 0) || hasSettledContent)
+    : hasQuery && (items.length > 0 || !loading || hasSettledContent);
 
   useEffect(() => {
     if (!shouldShowPanel) return;
-    if (isPosMode && posResult) {
-      setRenderedMode('pos');
-      setRenderedPosResult(posResult);
-    } else if (!isPosMode) {
+    if (isPosMode) {
+      if (posResult && posResult.tokens.length > 0) {
+        setRenderedMode('pos');
+        setRenderedPosResult(posResult);
+      }
+    } else if (items.length > 0 || !loading) {
       setRenderedMode('search');
       setRenderedItems(items);
       setRenderedQuery(query.trim());
     }
-  }, [shouldShowPanel, isPosMode, posResult, items, query]);
+  }, [shouldShowPanel, isPosMode, posResult, items, query, loading]);
 
   useEffect(() => {
     if (!shouldShowPanel) {

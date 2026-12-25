@@ -191,13 +191,24 @@ async function resolveContextualWord(params: {
     allowDerivationalFallback,
   } = params;
 
+  const normalizedWord = word.replace(/’/g, "'");
+  const strippedPossessive =
+    normalizedWord.toLowerCase().endsWith("'s") && normalizedWord.length > 2
+      ? normalizedWord.slice(0, -2)
+      : normalizedWord;
+  const normalizedHint = lemmaHint.replace(/’/g, "'");
+
   const directLemma =
-    resolveLemma(dict, lemmaHint) ??
-    resolveLemma(dict, word) ??
-    (allowDerivationalFallback ? findDerivationalRoot(dict, word) : null);
+    resolveLemma(dict, normalizedHint) ??
+    resolveLemma(dict, normalizedWord) ??
+    resolveLemma(dict, strippedPossessive) ??
+    (allowDerivationalFallback
+      ? (findDerivationalRoot(dict, normalizedWord) ?? findDerivationalRoot(dict, strippedPossessive))
+      : null);
   const directEntry = directLemma ? dict.entries[directLemma] : undefined;
 
-  const baseLemma = findMorphologicalBase(dict, word);
+  const baseLemma =
+    findMorphologicalBase(dict, normalizedWord) ?? findMorphologicalBase(dict, strippedPossessive);
   const baseEntry = baseLemma ? dict.entries[baseLemma] : undefined;
 
   const directPosSet = directEntry
@@ -667,7 +678,7 @@ export default defineBackground(() => {
 
         const [dict, glossaries] = await Promise.all([loadDict(), ensureGlossaries()]);
         const tokens: SentencePosToken[] = [];
-        const wordRegex = /[A-Za-z]+(?:['’-][A-Za-z]+)*/g;
+        const wordRegex = /[A-Za-z]+(?:['’][A-Za-z]+)*/g;
         let lastIndex = 0;
         let match: RegExpExecArray | null;
         let idx = 0;
@@ -687,9 +698,17 @@ export default defineBackground(() => {
             });
           }
 
-          const lower = raw.toLowerCase();
-          const directLemma = resolveLemma(dict, raw);
-          const baseLemma = findMorphologicalBase(dict, raw);
+          const normalized = raw.replace(/’/g, "'");
+          const lower = normalized.toLowerCase();
+          const lookupWord =
+            lower.endsWith("'s") && lower.length > 2 ? normalized.slice(0, -2) : normalized;
+          const directLemma =
+            resolveLemma(dict, normalized) ??
+            resolveLemma(dict, lookupWord) ??
+            findDerivationalRoot(dict, normalized) ??
+            findDerivationalRoot(dict, lookupWord);
+          const baseLemma =
+            findMorphologicalBase(dict, normalized) ?? findMorphologicalBase(dict, lookupWord);
           const directEntry = directLemma ? dict.entries[directLemma] : undefined;
           const baseEntry = baseLemma ? dict.entries[baseLemma] : undefined;
 
@@ -705,24 +724,36 @@ export default defineBackground(() => {
             }
           }
 
-          const lookupLemma = baseLemma ?? directLemma ?? lower;
-          const detectedPos = await detectContextPos(
-            sentence,
-            raw,
-            lookupLemma,
-            allowedPos.size > 0 ? allowedPos : undefined,
-            start,
+          const lookupLemma = baseLemma ?? directLemma ?? lookupWord.toLowerCase();
+          const glossaryCandidates = [normalized, lookupWord, baseLemma ?? '', directLemma ?? '', lower];
+          const concretePos = Array.from(allowedPos).filter((p) => p !== 'other');
+          const needsNlpForCustom = glossaryHasMultiPosMatch(
+            glossaries,
+            msg.hostname,
+            glossaryCandidates,
           );
+
+          let detectedPos: string;
+          if (concretePos.length === 1 && !needsNlpForCustom && concretePos[0]) {
+            detectedPos = concretePos[0];
+          } else {
+            detectedPos = await detectContextPos(
+              sentence,
+              normalized,
+              lookupLemma,
+              allowedPos.size > 0 ? allowedPos : undefined,
+              start,
+            );
+          }
 
           const customMatch = lookupGlossaryMatch(
             glossaries,
             msg.hostname,
-            [raw, baseLemma ?? '', directLemma ?? '', lower],
+            glossaryCandidates,
             detectedPos,
           );
-          const hasDict = Boolean(
-            directEntry || baseEntry || (customMatch && !customMatch.isProperNoun),
-          );
+          const hasDict =
+            !customMatch?.isProperNoun && Boolean(directEntry || baseEntry || customMatch);
           const isCommon =
             COMMON_FUNCTION_WORDS.has(lower) ||
             detectedPos === 'art' ||
