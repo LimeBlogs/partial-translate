@@ -56,6 +56,15 @@
 - 支持导入/导出**第三方**词典，并且可以对不同词典设置**作用域**。
 - 多的我有点懒得写，自己看设置好嘛awa。
 
+## 词典
+局部翻译并非100%准确，因此，你可以使用自定义词表来提高翻译的准确性。
+<br>稍微整理了几百个词，并制作为了词典，在本仓库的[**glossaries**](https://github.com/LimeBlogs/partial-translate/tree/main/glossaries)目录下。
+<br>你可以在插件的`自定义词表-添加词表-远程词表`并填入远程URL或者本地开一个来拓展你的词表。
+- [X 常见词](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/x-com.json)
+- [Github常见词](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/github.json)
+- [互联网常见专有名词](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-proper-nouns.json)
+- [AI术语](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-glossary.json)
+
 ## 词性识别
 该插件的词性识别得益于以下两个架构，这也是局部翻译和其他翻译插件区别最大的一点。没了这俩，我可以用最直白、最不饶弯子的话告诉你，它仍然是划词翻译领域界的大神。
 <br>

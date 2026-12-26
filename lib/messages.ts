@@ -56,6 +56,7 @@ export type RuntimeRequest =
   | { type: 'GET_DICT_COUNTS' }
   | { type: 'SEARCH_DICTIONARY'; query: string; hostname?: string; limit?: number }
   | { type: 'ANALYZE_SENTENCE_POS'; sentence: string; hostname?: string }
+  | { type: 'PEEK_REMOTE_GLOSSARY_META'; url: string }
   | { type: 'FETCH_REMOTE_GLOSSARY'; id: string; url: string }
   | {
       type: 'UPSERT_GLOSSARY_ENTRY';
@@ -77,6 +78,13 @@ export interface FetchRemoteGlossaryResponse {
   glossary?: CustomGlossary;
   entryCount?: number;
   error?: string;
+}
+
+export interface PeekRemoteGlossaryMetaResponse {
+  ok: boolean;
+  name?: string;
+  scope?: GlossaryScope;
+  domains?: string[];
 }
 
 export interface UpsertGlossaryEntryResponse {

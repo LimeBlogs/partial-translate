@@ -521,6 +521,104 @@ export function parseGlossaryText(rawText: string): GlossaryEntry[] {
   return mergeEntries(collected);
 }
 
+export interface ParsedGlossaryPayload {
+  entries: GlossaryEntry[];
+  name?: string;
+  scope?: GlossaryScope;
+  domains?: string[];
+}
+
+export interface RemoteGlossaryMeta {
+  name?: string;
+  scope?: GlossaryScope;
+  domains?: string[];
+}
+
+export function parseGlossaryMetaFromPrefix(rawText: string): RemoteGlossaryMeta {
+  const cleaned = rawText.replace(/^\uFEFF/, '').trim();
+  if (!cleaned) return {};
+
+  try {
+    const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const name =
+        typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : undefined;
+      const domains = Array.isArray(parsed.domains)
+        ? parsed.domains
+            .filter((d): d is string => typeof d === 'string')
+            .map(normalizeGlossaryHost)
+            .filter(Boolean)
+        : undefined;
+      let scope: GlossaryScope | undefined;
+      if (parsed.scope === 'domains' || (parsed.scope !== 'global' && domains && domains.length > 0)) {
+        scope = 'domains';
+      } else if (parsed.scope === 'global') {
+        scope = 'global';
+      }
+      return { name, scope, domains };
+    }
+  } catch {
+  }
+
+  const entriesIdx = cleaned.search(/"entries"\s*:/);
+  const head = entriesIdx >= 0 ? cleaned.slice(0, entriesIdx) : cleaned;
+
+  let name: string | undefined;
+  const nameMatch = /"name"\s*:\s*("(?:\\.|[^"\\])*")/.exec(head);
+  if (nameMatch?.[1]) {
+    try {
+      const val = JSON.parse(nameMatch[1]) as unknown;
+      if (typeof val === 'string' && val.trim()) {
+        name = val.trim();
+      }
+    } catch {
+    }
+  }
+
+  let domains: string[] | undefined;
+  const domainsMatch = /"domains"\s*:\s*(\[[\s\S]*?\])/.exec(head);
+  if (domainsMatch?.[1]) {
+    try {
+      const val = JSON.parse(domainsMatch[1]) as unknown;
+      if (Array.isArray(val)) {
+        const list = val
+          .filter((d): d is string => typeof d === 'string')
+          .map(normalizeGlossaryHost)
+          .filter(Boolean);
+        if (list.length > 0) {
+          domains = list;
+        }
+      }
+    } catch {
+    }
+  }
+
+  let rawScope: string | undefined;
+  const scopeMatch = /"scope"\s*:\s*("(?:\\.|[^"\\])*")/.exec(head);
+  if (scopeMatch?.[1]) {
+    try {
+      const val = JSON.parse(scopeMatch[1]) as unknown;
+      if (typeof val === 'string') rawScope = val;
+    } catch {
+    }
+  }
+
+  let scope: GlossaryScope | undefined;
+  if (rawScope === 'domains' || (rawScope !== 'global' && domains && domains.length > 0)) {
+    scope = 'domains';
+  } else if (rawScope === 'global') {
+    scope = 'global';
+  }
+
+  return { name, scope, domains };
+}
+
+export function parseGlossaryPayload(rawText: string): ParsedGlossaryPayload {
+  const entries = parseGlossaryText(rawText);
+  const meta = parseGlossaryMetaFromPrefix(rawText);
+  return { entries, ...meta };
+}
+
 export function serializeGlossaryToJson(glossary: CustomGlossary): string {
   return JSON.stringify({
     name: glossary.name,

@@ -13,6 +13,7 @@ import {
   SettingsIcon,
   UploadIcon,
 } from './Icons';
+import { M3LoadingIndicator } from './M3LoadingIndicator';
 import { M3Switch } from './M3Switch';
 import {
   GLOSSARY_STORAGE_KEY,
@@ -21,12 +22,15 @@ import {
   normalizeGlossaryHost,
   normalizeGlossaryPos,
   normalizeGlossaryTerm,
-  parseGlossaryText,
+  parseGlossaryPayload,
   saveGlossaries,
   serializeGlossaryToCsv,
   serializeGlossaryToJson,
 } from '../lib/glossary';
-import type { FetchRemoteGlossaryResponse } from '../lib/messages';
+import type {
+  FetchRemoteGlossaryResponse,
+  PeekRemoteGlossaryMetaResponse,
+} from '../lib/messages';
 import { M3_EASE_DECELERATE, M3_SPRING_EXPRESSIVE } from '../lib/motion';
 import type { CustomGlossary, GlossaryKind, GlossaryScope } from '../lib/types';
 import controls from '../entrypoints/options/styles/controls.module.css';
@@ -73,6 +77,14 @@ export function GlossaryManager() {
   const [newUrl, setNewUrl] = useState('');
   const [newScope, setNewScope] = useState<GlossaryScope>('global');
   const [newDomainsText, setNewDomainsText] = useState('');
+  const [metaStatus, setMetaStatus] = useState<'idle' | 'loading' | 'done'>('idle');
+  const [metaPreview, setMetaPreview] = useState<{
+    name?: string;
+    domains?: string[];
+  } | null>(null);
+  const nameManualRef = useRef(false);
+  const scopeManualRef = useRef(false);
+  const peekSeqRef = useRef(0);
   const [showSettings, setShowSettings] = useState(false);
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -101,6 +113,58 @@ export function GlossaryManager() {
       browser.storage.onChanged.removeListener(listener);
     };
   }, []);
+
+  useEffect(() => {
+    if (!showCreate || createKind !== 'remote') {
+      peekSeqRef.current += 1;
+      setMetaStatus('idle');
+      setMetaPreview(null);
+      return;
+    }
+
+    const cleanUrl = newUrl.trim();
+    if (!/^https?:\/\/[^/\s]+\/.+/i.test(cleanUrl)) {
+      peekSeqRef.current += 1;
+      setMetaStatus('idle');
+      setMetaPreview(null);
+      return;
+    }
+
+    const seq = ++peekSeqRef.current;
+    setMetaStatus('loading');
+    const timer = window.setTimeout(() => {
+      void browser.runtime
+        .sendMessage({
+          type: 'PEEK_REMOTE_GLOSSARY_META',
+          url: cleanUrl,
+        })
+        .then((raw) => {
+          if (seq !== peekSeqRef.current) return;
+          const res = raw as PeekRemoteGlossaryMetaResponse | undefined;
+          if (!res?.ok || (!res.name && (!res.domains || res.domains.length === 0))) {
+            setMetaStatus('idle');
+            setMetaPreview(null);
+            return;
+          }
+          setMetaPreview({ name: res.name, domains: res.domains });
+          setMetaStatus('done');
+          if (res.name && !nameManualRef.current) {
+            setNewName(res.name);
+          }
+          if (res.domains && res.domains.length > 0 && !scopeManualRef.current) {
+            setNewScope(res.scope ?? 'domains');
+            setNewDomainsText(res.domains.join(', '));
+          }
+        })
+        .catch(() => {
+          if (seq !== peekSeqRef.current) return;
+          setMetaStatus('idle');
+          setMetaPreview(null);
+        });
+    }, 360);
+
+    return () => window.clearTimeout(timer);
+  }, [showCreate, createKind, newUrl]);
 
   const persist = async (next: CustomGlossary[]) => {
     setGlossaries(next);
@@ -165,6 +229,10 @@ export function GlossaryManager() {
       setNewUrl('');
       setNewDomainsText('');
       setNewScope('global');
+      setMetaStatus('idle');
+      setMetaPreview(null);
+      nameManualRef.current = false;
+      scopeManualRef.current = false;
       setSelectedId(created.id);
       setShowSettings(false);
       await syncRemoteGlossary(created.id, cleanUrl);
@@ -196,44 +264,28 @@ export function GlossaryManager() {
     if (!file) return;
     try {
       const text = await file.text();
-      const entries = parseGlossaryText(text);
-      if (entries.length === 0) {
+      const parsed = parseGlossaryPayload(text);
+      if (parsed.entries.length === 0) {
         showToast('未从文件中解析到有效词条，请检查 JSON 或 CSV 格式');
         return;
       }
-      let importedName = file.name.replace(/\.[^.]+$/, '') || '导入的词表';
-      let importedScope: GlossaryScope = 'global';
-      let importedDomains: string[] = [];
-      try {
-        const meta = JSON.parse(text) as Record<string, unknown>;
-        if (meta && typeof meta === 'object' && !Array.isArray(meta)) {
-          if (typeof meta.name === 'string' && meta.name.trim()) {
-            importedName = meta.name.trim();
-          }
-          if (meta.scope === 'domains' && Array.isArray(meta.domains)) {
-            importedScope = 'domains';
-            importedDomains = meta.domains
-              .filter((d): d is string => typeof d === 'string')
-              .map(normalizeGlossaryHost)
-              .filter(Boolean);
-          }
-        }
-      } catch {
-        importedScope = 'global';
-      }
+      const importedName = parsed.name || file.name.replace(/\.[^.]+$/, '') || '导入的词表';
+      const importedDomains = parsed.domains ?? [];
+      const importedScope: GlossaryScope =
+        parsed.scope === 'domains' && importedDomains.length > 0 ? 'domains' : 'global';
       const created: CustomGlossary = {
         id: `local-${Date.now().toString(36)}`,
         name: importedName,
         kind: 'local',
         enabled: true,
         scope: importedScope,
-        domains: importedDomains,
-        entries,
+        domains: importedScope === 'domains' ? importedDomains : [],
+        entries: parsed.entries,
       };
       await persist([...glossaries, created]);
       setSelectedId(created.id);
       setShowSettings(false);
-      showToast(`已导入「${importedName}」，共 ${entries.length} 条`);
+      showToast(`已导入「${importedName}」，共 ${parsed.entries.length} 条`);
     } catch {
       showToast('读取文件失败');
     }
@@ -341,13 +393,13 @@ export function GlossaryManager() {
 
   const filteredEntries = selectedGlossary
     ? selectedGlossary.entries.filter((e) => {
-        const q = entrySearch.trim().toLowerCase();
-        if (!q) return true;
-        return (
-          e.term.toLowerCase().includes(q) ||
-          e.senses.some((s) => s.meaning.toLowerCase().includes(q))
-        );
-      })
+      const q = entrySearch.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        e.term.toLowerCase().includes(q) ||
+        e.senses.some((s) => s.meaning.toLowerCase().includes(q))
+      );
+    })
     : [];
 
   return (
@@ -442,17 +494,6 @@ export function GlossaryManager() {
                   </div>
 
                   <div className={styles.formGrid}>
-                    <input
-                      type="text"
-                      className={controls.input}
-                      placeholder={
-                        createKind === 'remote'
-                          ? '词表名称，例如 AI 论文术语'
-                          : '词表名称，例如 我的专业词表'
-                      }
-                      value={newName}
-                      onChange={(e) => setNewName(e.target.value)}
-                    />
                     {createKind === 'remote' && (
                       <input
                         type="url"
@@ -462,6 +503,58 @@ export function GlossaryManager() {
                         onChange={(e) => setNewUrl(e.target.value)}
                       />
                     )}
+                    <AnimatePresence initial={false}>
+                      {createKind === 'remote' && (metaStatus === 'loading' || metaStatus === 'done') && (
+                        <motion.div
+                          key={metaStatus === 'loading' ? 'peek-loading' : 'peek-done'}
+                          className={styles.metaPreviewBar}
+                          initial={{ opacity: 0, y: -6, scale: 0.985 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -6, scale: 0.985 }}
+                          transition={M3_SPRING_EXPRESSIVE}
+                        >
+                          {metaStatus === 'loading' ? (
+                            <div className={styles.metaLoadingRow}>
+                              <M3LoadingIndicator size={28} />
+                              <span className={styles.metaLoadingText}>
+                                正在读取远程词表名称与适用网站...
+                              </span>
+                            </div>
+                          ) : (
+                            <div className={styles.metaResultRow}>
+                              <span className={styles.metaBadge}>已识别</span>
+                              {metaPreview?.name && (
+                                <span className={styles.metaName}>{metaPreview.name}</span>
+                              )}
+                              {metaPreview?.domains && metaPreview.domains.length > 0 && (
+                                <div className={styles.metaDomains}>
+                                  {metaPreview.domains.map((d) => (
+                                    <span key={d} className={styles.metaDomainChip}>
+                                      {d}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                    <input
+                      type="text"
+                      className={controls.input}
+                      placeholder={
+                        createKind === 'remote'
+                          ? '词表名称，留空将自动读取远程词表名称'
+                          : '词表名称，例如 我的专业词表'
+                      }
+                      value={newName}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        nameManualRef.current = val.trim().length > 0;
+                        setNewName(val);
+                      }}
+                    />
                     <div className={styles.fieldRow}>
                       <span className={styles.fieldLabel}>生效范围</span>
                       <div className={`m3-segmented ${styles.segment}`}>
@@ -476,7 +569,10 @@ export function GlossaryManager() {
                             type="button"
                             className="m3-segmented-btn"
                             data-active={newScope === opt.id}
-                            onClick={() => setNewScope(opt.id)}
+                            onClick={() => {
+                              scopeManualRef.current = true;
+                              setNewScope(opt.id);
+                            }}
                           >
                             {newScope === opt.id && (
                               <motion.span
@@ -496,14 +592,21 @@ export function GlossaryManager() {
                         className={controls.input}
                         placeholder="输入域名，多个用逗号分隔，例如 github.com, arxiv.org"
                         value={newDomainsText}
-                        onChange={(e) => setNewDomainsText(e.target.value)}
+                        onChange={(e) => {
+                          scopeManualRef.current = e.target.value.trim().length > 0;
+                          setNewDomainsText(e.target.value);
+                        }}
                       />
                     )}
                     <div className={styles.formActions}>
                       <button
                         type="button"
                         className="m3-btn-tonal"
-                        onClick={() => setShowCreate(false)}
+                        onClick={() => {
+                          setShowCreate(false);
+                          nameManualRef.current = false;
+                          scopeManualRef.current = false;
+                        }}
                       >
                         取消
                       </button>

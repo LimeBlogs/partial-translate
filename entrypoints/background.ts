@@ -18,7 +18,8 @@ import {
   glossaryHasMultiPosMatch,
   loadGlossaries,
   lookupGlossaryMatch,
-  parseGlossaryText,
+  parseGlossaryMetaFromPrefix,
+  parseGlossaryPayload,
   saveGlossaries,
   upsertLocalGlossaryEntry,
 } from '../lib/glossary';
@@ -33,6 +34,7 @@ import type {
   LookupPhraseResponse,
   LookupRubyBatchResponse,
   MarkKnownResponse,
+  PeekRemoteGlossaryMetaResponse,
   RuntimeRequest,
   SearchDictionaryResponse,
   UpsertGlossaryEntryResponse,
@@ -62,6 +64,7 @@ import {
   type CustomGlossary,
   type DictData,
   type DomainId,
+  type GlossaryScope,
   type InnerWordItem,
   type PhraseData,
   type PhraseTranslationItem,
@@ -792,6 +795,65 @@ export default defineBackground(() => {
       })();
     }
 
+    if (msg.type === 'PEEK_REMOTE_GLOSSARY_META') {
+      return (async (): Promise<PeekRemoteGlossaryMetaResponse> => {
+        const url = msg.url.trim();
+        if (!/^https?:\/\//i.test(url)) {
+          return { ok: false };
+        }
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+        try {
+          const res = await fetch(url, {
+            cache: 'no-cache',
+            headers: { Range: 'bytes=0-4095' },
+            signal: controller.signal,
+          });
+          if (!res.ok) {
+            return { ok: false };
+          }
+          let prefix = '';
+          const maxBytes = 4096;
+          if (res.body) {
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let total = 0;
+            try {
+              while (total < maxBytes) {
+                const { done, value } = await reader.read();
+                if (done || !value) break;
+                const remaining = maxBytes - total;
+                const chunk = value.byteLength > remaining ? value.subarray(0, remaining) : value;
+                total += chunk.byteLength;
+                prefix += decoder.decode(chunk, { stream: true });
+                if (/"entries"\s*:/.test(prefix)) {
+                  break;
+                }
+              }
+              prefix += decoder.decode();
+            } finally {
+              void reader.cancel().catch(() => {});
+              controller.abort();
+            }
+          } else {
+            prefix = (await res.text()).slice(0, maxBytes);
+          }
+
+          const meta = parseGlossaryMetaFromPrefix(prefix);
+          return {
+            ok: true,
+            name: meta.name,
+            scope: meta.scope,
+            domains: meta.domains,
+          };
+        } catch {
+          return { ok: false };
+        } finally {
+          clearTimeout(timer);
+        }
+      })();
+    }
+
     if (msg.type === 'FETCH_REMOTE_GLOSSARY') {
       return (async (): Promise<FetchRemoteGlossaryResponse> => {
         const url = msg.url.trim();
@@ -804,8 +866,8 @@ export default defineBackground(() => {
             return { ok: false, error: `拉取失败，状态码 ${res.status}` };
           }
           const rawText = await res.text();
-          const entries = parseGlossaryText(rawText);
-          if (entries.length === 0) {
+          const parsed = parseGlossaryPayload(rawText);
+          if (parsed.entries.length === 0) {
             return { ok: false, error: '未解析到有效词条，请检查 JSON 或 CSV 格式' };
           }
           const current = await ensureGlossaries();
@@ -813,10 +875,21 @@ export default defineBackground(() => {
           let updatedGlossary: CustomGlossary | undefined;
           const next = current.map((g) => {
             if (g.id !== msg.id) return g;
+            const shouldUseRemoteName =
+              Boolean(parsed.name) && (!g.name.trim() || g.name === '远程订阅词表');
+            const shouldUseRemoteDomains =
+              Boolean(parsed.domains && parsed.domains.length > 0) && g.domains.length === 0;
+            const nextScope: GlossaryScope = shouldUseRemoteDomains
+              ? (parsed.scope ?? 'domains')
+              : g.scope;
+            const nextDomains = shouldUseRemoteDomains ? (parsed.domains ?? []) : g.domains;
             updatedGlossary = {
               ...g,
+              name: shouldUseRemoteName ? parsed.name! : g.name,
+              scope: nextScope,
+              domains: nextDomains,
               url,
-              entries,
+              entries: parsed.entries,
               lastSyncedAt: now,
               lastError: undefined,
             };
@@ -828,7 +901,7 @@ export default defineBackground(() => {
           return {
             ok: true,
             glossary: updatedGlossary,
-            entryCount: entries.length,
+            entryCount: parsed.entries.length,
           };
         } catch (err) {
           const message = err instanceof Error ? err.message : '网络请求失败';
