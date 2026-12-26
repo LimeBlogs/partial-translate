@@ -2,7 +2,7 @@
   <img src="./public/icon/128.png" width="96" alt="Logo" />
   <h1>局部翻译</h1>
   <p>在网页上标注或高亮你不认识的单词，辅佐你的英文翻译。</p>
-  <p>Highlight target English words on web pages and displays the meaning.</p>
+  <p>Highlight target English words on web pages and display the meaning.</p>
   <p align="center">
   <img src="https://img.shields.io/badge/TypeScript-1F2328?style=flat&logo=typescript&logoColor=3178C6" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React-1F2328?style=flat&logo=react&logoColor=61DAFB" alt="React" />
