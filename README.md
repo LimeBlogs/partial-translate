@@ -53,12 +53,6 @@
 
 ---
 
-## 特性
-- 通过**wink-nlp**或**averaged_perceptron**，局部翻译可以基于部分上下文判断目标词在**当前句子**内的词性。
-- 完整的**Material You Design**动效与莫奈取色支持（或许稍有不完善之处）。
-- 支持导入/导出**第三方**词典，并且可以对不同词典设置**作用域**。
-- 多的我有点懒得写，自己看设置好嘛awa。
-
 ## 词典
 局部翻译并非100%准确，因此，你可以使用自定义词表来提高翻译的准确性。
 <br>稍微整理了几百个词并制作成了词典，在本仓库的[**glossaries**](https://github.com/LimeBlogs/partial-translate/tree/main/glossaries)目录下。
