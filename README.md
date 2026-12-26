@@ -111,5 +111,5 @@ npm run zip:firefox
 ### 技术栈
 - [wxt](https://github.com/wxt-dev/wxt): 插件开发框架
 - [motion](https://github.com/motiondivision/motion): 插件的动画库
-- [React](https://github.com/microsoft/TypeScript) & [vite](https://github.com/vitejs/vite): 前端库和构建工具
+- [React](https://github.com/facebook/react) & [vite](https://github.com/vitejs/vite): 前端库和构建工具
 - [TypeScript](https://github.com/microsoft/TypeScript): 核心语言
