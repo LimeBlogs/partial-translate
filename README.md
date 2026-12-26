@@ -17,6 +17,8 @@
   
 </div>
 
+<hr>
+
 <div align="center">
   <h2>功能概览</h2>
   <p>以下功能的快捷键、使用习惯、个性化，均可在插件面板设置。</p>
@@ -40,6 +42,7 @@
   <p><b>对于 Firefox</b>：直接通过本README顶部所给出的徽标，进入<a href="https://addons.mozilla.org/zh-CN/firefox/addon/partial-translate/"> AMO </a>下载即可。</p>
   <p><b>对于 Edge/Chrome</b>：直接通过本README顶部所给出的徽标，进入<a href="https://microsoftedge.microsoft.com/addons/detail/%E5%B1%80%E9%83%A8%E7%BF%BB%E8%AF%91/fdigebaeilhblgolfcefcgkcgnabhcde"> Edge Addons </a>下载即可</p>
   <p><i>当然，你也可以直接在Firefox/Edge商店搜索“局部翻译（Partial Translate）”来获取本插件。安装完毕后，关闭浏览器窗口再次打开即可生效。</i></p>
+  <hr> 
   <h3>个性化</h3>
   <p>推荐你在第一次安装该插件时，将其固定到<b>你的工具栏</b>以便随时根据你的使用喜好进行调整。</p>
   <p>更多设置具体参阅点击插件图标后弹出菜单底部的完整设置页面。</p>
@@ -67,6 +70,8 @@
 | **互联网专有名词** | 科技资讯与社区黑话 | [ai-proper-nouns.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-proper-nouns.json) |
 | **AI 术语** | 论文、模型与工程文档 | [ai-glossary.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-glossary.json) |
 
+<hr> 
+
 ## 词性识别
 该插件的词性识别得益于以下两个架构，这也是局部翻译和其他翻译插件区别最大的一点。没了这俩，我可以用最直白、最不饶弯子的话告诉你，它仍然是划词翻译领域界的大神。
 <br>
@@ -84,6 +89,8 @@ wink-nlp 是一个专为 JavaScript / Node.js 设计的轻量级、高性能自�
 <br>接着，开始训练，然后对成品权重进行**枝剪**与**压缩**，对其适配即可进行使用。
 
 <br>这他妈好像是废话。
+
+<hr> 
 
 ## 构建
 首先，安装依赖。
