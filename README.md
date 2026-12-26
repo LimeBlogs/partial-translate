@@ -39,10 +39,9 @@
 
 <div align="center">
   <h2>快速开始</h2>
-  <p><b>对于 Firefox</b>：直接通过本README顶部所给出的徽标，进入<a href="https://addons.mozilla.org/zh-CN/firefox/addon/partial-translate/"> AMO </a>下载即可。</p>
-  <p><b>对于 Edge/Chrome</b>：直接通过本README顶部所给出的徽标，进入<a href="https://microsoftedge.microsoft.com/addons/detail/%E5%B1%80%E9%83%A8%E7%BF%BB%E8%AF%91/fdigebaeilhblgolfcefcgkcgnabhcde"> Edge Addons </a>下载即可</p>
+  <p><b>对于 Firefox/Edge</b>：直接通过本README顶部所给出的徽标，进入<a href="https://addons.mozilla.org/zh-CN/firefox/addon/partial-translate/"> AMO </a>或<a href="https://microsoftedge.microsoft.com/addons/detail/%E5%B1%80%E9%83%A8%E7%BF%BB%E8%AF%91/fdigebaeilhblgolfcefcgkcgnabhcde"> Edge Addons </a>下载即可。</p>
+  <p><b>对于 Chrome</b>：你可以前往本项目的**[Release](https://github.com/LimeBlogs/partial-translate/releases/latest)**下载，但前提是你需要打开Chrome的开发者模式</p>
   <p><i>当然，你也可以直接在Firefox/Edge商店搜索“局部翻译（Partial Translate）”来获取本插件。安装完毕后，关闭浏览器窗口再次打开即可生效。</i></p>
-  <hr> 
   <h3>个性化</h3>
   <p>推荐你在第一次安装该插件时，将其固定到<b>你的工具栏</b>以便随时根据你的使用喜好进行调整。</p>
   <p>更多设置具体参阅点击插件图标后弹出菜单底部的完整设置页面。</p>
