@@ -57,12 +57,12 @@
 局部翻译并非100%准确，因此，你可以使用自定义词表来提高翻译的准确性。
 <br>稍微整理了几百个词并制作成了词典，在本仓库的[**glossaries**](https://github.com/LimeBlogs/partial-translate/tree/main/glossaries)目录下。
 <br>你可以在插件的`自定义词表-添加词表-远程词表`并填入远程URL或者本地开一个来拓展你的词表。
-| 词表名称 | 适用场景 | 远程订阅链接 |
+| 名称 | 场景 | 订阅链接 |
 | :--- | :--- | :--- |
-| **X 常见词** | X (Twitter) 日常浏览 | [x-com.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/x-com.json) |
-| **GitHub 常见词** | 开源仓库与 Issue 阅读 | [github.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/github.json) |
-| **互联网专有名词** | 科技资讯与社区黑话 | [ai-proper-nouns.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-proper-nouns.json) |
-| **AI 术语** | 论文、模型与工程文档 | [ai-glossary.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-glossary.json) |
+| **X** | X (Twitter) 日常浏览 | [x-com.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/x-com.json) |
+| **GitHub** | 开源仓库与 Issue 阅读 | [github.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/github.json) |
+| **专有名词** | 科技资讯与社区黑话 | [ai-proper-nouns.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-proper-nouns.json) |
+| **AI 术语** | 部分AI相关、互联网公司 | [ai-glossary.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-glossary.json) |
 
 <hr> 
 
