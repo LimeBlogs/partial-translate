@@ -2,7 +2,7 @@
   <img src="./public/icon/128.png" width="96" alt="Logo" />
   <h1>局部翻译</h1>
   <p>在网页上标注或高亮你不认识的单词，辅佐你的英文翻译。</p>
-  <p>Highlight target English words on web pages and display the meaning.</p>
+  <p><sub>Highlight target English words on web pages and display the meaning.</sub></p>
   <p align="center">
   <img src="https://img.shields.io/badge/TypeScript-1F2328?style=flat&logo=typescript&logoColor=3178C6" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React-1F2328?style=flat&logo=react&logoColor=61DAFB" alt="React" />
@@ -60,10 +60,12 @@
 局部翻译并非100%准确，因此，你可以使用自定义词表来提高翻译的准确性。
 <br>稍微整理了几百个词并制作成了词典，在本仓库的[**glossaries**](https://github.com/LimeBlogs/partial-translate/tree/main/glossaries)目录下。
 <br>你可以在插件的`自定义词表-添加词表-远程词表`并填入远程URL或者本地开一个来拓展你的词表。
-- [X 常见词](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/x-com.json)
-- [Github常见词](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/github.json)
-- [互联网常见专有名词](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-proper-nouns.json)
-- [AI术语](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-glossary.json)
+| 词表名称 | 适用场景 | 远程订阅链接 |
+| :--- | :--- | :--- |
+| **X 常见词** | X (Twitter) 日常浏览 | [x-com.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/x-com.json) |
+| **GitHub 常见词** | 开源仓库与 Issue 阅读 | [github.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/github.json) |
+| **互联网专有名词** | 科技资讯与社区黑话 | [ai-proper-nouns.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-proper-nouns.json) |
+| **AI 术语** | 论文、模型与工程文档 | [ai-glossary.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-glossary.json) |
 
 ## 词性识别
 该插件的词性识别得益于以下两个架构，这也是局部翻译和其他翻译插件区别最大的一点。没了这俩，我可以用最直白、最不饶弯子的话告诉你，它仍然是划词翻译领域界的大神。
