@@ -21,7 +21,7 @@
 
 <div align="center">
   <h2>功能概览</h2>
-  <p>以下功能的快捷键、使用习惯、个性化，均可在插件面板设置。</p>
+  <p>自行安装后查看，你会明白一切。</p>
     <table>
     <tr>
         <td width="33%" align="center"><img src="https://github.com/user-attachments/assets/0776a83c-6878-425e-911b-19ae7716d1b0" alt="场景1" /></td>
@@ -29,23 +29,11 @@
      <td width="33%" align="center"><img src="https://github.com/user-attachments/assets/2dd0ec4e-397e-41d9-a1b0-121e6f2fb53c" alt="场景3" /></td>
     </tr>
     <tr>
-        <td align="center"><b>释义词卡</b><br/>鼠标悬浮展示单词释义、词性、以及派生等属性。</td>
-        <td align="center"><b>悬浮标注</b><br/>在单词上直接悬浮展示其释义以及词性。</td>
+        <td align="center"><b>释义词卡</b><br/>悬浮展示单词释义、词性、以及派生等属性。</td>
+        <td align="center"><b>悬浮标注</b><br/>单词上直接悬浮展示其释义以及词性。</td>
         <td align="center"><b>快速搜索</b><br/>按下Ctrl+Space，开始快速搜索单词。</td>
     </tr>
     </table>
-</div>
-
-
-<div align="center">
-  <h2>快速开始</h2>
-  <p align="left"><b>Firefox/Edge</b>：直接通过本README顶部所给出的徽标，进入<a href="https://addons.mozilla.org/zh-CN/firefox/addon/partial-translate/"> AMO </a>或<a href="https://microsoftedge.microsoft.com/addons/detail/%E5%B1%80%E9%83%A8%E7%BF%BB%E8%AF%91/fdigebaeilhblgolfcefcgkcgnabhcde"> Edge Addons </a>下载即可。</p>
-  <p align="left"><b>Chrome</b>：你可以前往本项目的<a href="https://github.com/LimeBlogs/partial-translate/releases/latest"> Release </a>下载，但前提是你需要打开Chrome的开发者模式。</p>
-
-  <p align="right"><i>当然，你也可以直接在Firefox/Edge商店搜索“局部翻译（Partial Translate）”来获取本插件。</i></p>
-  <h3>个性化</h3>
-  <p align="left">推荐你在第一次安装该插件时，将其固定到<b>你的工具栏</b>以便随时根据你的使用喜好进行调整。</p>
-  <p align="left">更多设置具体参阅点击插件图标后弹出菜单底部的完整设置页面。</p>
 </div>
 
 > [!NOTE]
@@ -64,17 +52,6 @@
 | **专有名词** | [ai-proper-nouns.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-proper-nouns.json) |
 | **AI 术语** |  [ai-glossary.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-glossary.json) |
 
-<hr> 
-
-## 词性识别
-该插件的词性识别得益于以下两个架构，这也是局部翻译和其他翻译插件区别最大的一点。没了这俩（wink-nlp和Averaged Perceptron），我可以用最直白、最不饶弯子的话告诉你，它仍然是划词翻译领域界的大神。
-<br>
-<br>
-**局部翻译**很大程度上超越了市面上很多臃肿的插件。
-
-> [!NOTE]
-> **Tip**：本插件使用**LLM**生成与维护，请各位男娘、Linux用户、Minecraft模组手写哥、Rust重构大神、鲸鱼娘爱好者、vibeCoding反对者、AISlop反对者等群体放过我，轻喷。让我稍微吹个牛逼谢谢你。
-
 ## 构建
 首先，安装依赖。
 ```bash
@@ -88,11 +65,9 @@ npm run zip
 ```
 npm run zip:firefox
 ```
-然后你就可以在`.output`目录下获取产物。
+然后在`.output`目录下获取产物。
 
 ## 致谢
-
-感谢以下开源项目，局部翻译的核心功能骨架均来自开源社区。
 
 - [ECDICT](https://github.com/skywind3000/ECDICT): 该插件的核心词典数据。
 - [english-phrases](https://github.com/Akiyama-sama/english-phrases): 英语短语方面的补充数据。
