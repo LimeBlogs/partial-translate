@@ -37,13 +37,14 @@
 </div>
 
 > [!NOTE]
-> **隐私声明**：本插件所有配置与数据均保存在本地浏览器存储中，不会收集浏览历史或上传任何用户数据。如若你使用了插件的“大爆炸”网络释义，你的查找的单词可能会发送给`cn.bing.com`。
+> 隐私声明：本插件绝大多数数据均保存在本地，不会收集浏览历史或上传用户数据。如若你使用了插件的“大爆炸”网络释义，你的查找的单词可能会发送给`cn.bing.com`。
 
 ---
 
 ## 词典
+
 局部翻译并非100%准确，因此，你可以使用自定义词表来提高翻译的准确性。
-<br>稍微整理了几百个词并制作成了词典，在本仓库的[**glossaries**](https://github.com/LimeBlogs/partial-translate/tree/main/glossaries)目录下。
+<br>稍微整理了几个词典，在本仓库的[**glossaries**](https://github.com/LimeBlogs/partial-translate/tree/main/glossaries)目录下。
 <br>你可以在插件的`自定义词表-添加词表-远程词表`并填入远程URL或者本地开一个来拓展你的词表。
 | 名称 |  订阅 |
 | :--- | :--- |
@@ -53,6 +54,7 @@
 | **AI 术语** |  [ai-glossary.json](https://raw.githubusercontent.com/LimeBlogs/partial-translate/refs/heads/main/glossaries/ai-glossary.json) |
 
 ## 构建
+
 首先，安装依赖。
 ```bash
 npm install
