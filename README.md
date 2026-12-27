@@ -4,19 +4,10 @@
   <p>在网页上标注或高亮你不认识的单词，辅佐你的英文翻译。</p>
   <p><sub>Highlight target English words on web pages and display the meaning.</sub></p>
   <p align="center">
-  <a href="https://www.typescriptlang.org/" target="_blank" rel="noopener noreferrer">
-  <img src="https://img.shields.io/badge/TypeScript-1F2328?style=flat&logo=typescript&logoColor=3178C6" alt="TypeScript" />
-  </a>
-  <a href="https://react.dev/" target="_blank" rel="noopener noreferrer">
-  <img src="https://img.shields.io/badge/React-1F2328?style=flat&logo=react&logoColor=61DAFB" alt="React" />
-  </a>
-  <a href="https://wxt.dev/" target="_blank" rel="noopener noreferrer">
-  <img src="https://img.shields.io/badge/WXT-1F2328?style=flat&logo=wxt&logoColor=4FA048" alt="WXT" />
-  </a>
-  <a href="https://vite.dev/" target="_blank" rel="noopener noreferrer">
-  <img src="https://img.shields.io/badge/Vite-1F2328?style=flat&logo=vite&logoColor=646CFF" alt="Vite" />
-  </a>
-  </p>
+  <a href="https://www.typescriptlang.org/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;"><img src="https://img.shields.io/badge/TypeScript-1F2328?style=flat&logo=typescript&logoColor=3178C6" alt="TypeScript" /></a>
+  <a href="https://react.dev/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;"><img src="https://img.shields.io/badge/React-1F2328?style=flat&logo=react&logoColor=61DAFB" alt="React" /></a>
+  <a href="https://wxt.dev/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;"><img src="https://img.shields.io/badge/WXT-1F2328?style=flat&logo=wxt&logoColor=4FA048" alt="WXT" /></a>
+  <a href="https://vite.dev/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;"><img src="https://img.shields.io/badge/Vite-1F2328?style=flat&logo=vite&logoColor=646CFF" alt="Vite" /></a>
   <p>
     <a href="https://addons.mozilla.org/zh-CN/firefox/addon/partial-translate/"><img src="./assets/devin_firefox_badge.svg" height="54" alt="Firefox" /></a>
     &emsp;
