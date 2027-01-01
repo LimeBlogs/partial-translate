@@ -123,45 +123,62 @@ const PRIVACY_SECTIONS: Record<
   }
 > = {
   zh: {
-    intro: '本扩展「局部翻译」非常重视您的隐私，所有核心功能均在本地浏览器中离线运行。',
+    intro:
+      '本扩展「局部翻译」非常重视您的隐私。离线词典、生词高亮与快捷查词等核心功能均在本地浏览器中离线运行；联网功能均为可选，仅在您主动配置或手动触发时才会发起请求。',
     items: [
       {
         title: '1. 不收集任何个人数据',
-        body: '不包含任何统计分析、广告追踪或遥测代码，不会收集、存储、上传或出售您的个人身份信息、浏览历史或网页内容。',
+        body: '不包含任何统计分析、广告追踪或遥测代码，开发者不运营后端服务器，不会收集、存储、上传或出售您的个人身份信息、浏览历史、API 密钥或网页内容。',
       },
       {
-        title: '2. 网页内容本地处理',
-        body: '仅在浏览器本地内存中读取页面文本，用于识别单词短语、词性标注与领域判断，网页正文不会发送到任何外部服务器。',
+        title: '2. 核心功能本地离线处理',
+        body: '仅在浏览器本地内存中读取页面文本与样式，用于识别单词短语、词性标注、领域判断、快捷查词与动态取色。未手动触发可选联网功能时，网页正文不会发送到任何外部服务器。',
       },
       {
         title: '3. 本地数据存储',
-        body: '设置项、网站黑名单与已认识词库仅保存在浏览器本地存储中，不会上传至远程服务器。',
+        body: '偏好设置、黑名单、已认识词库、自定义与订阅词表、大模型配置及 API Key、以及本地翻译缓存（上限 10,000 句，可随时一键清空且不计入备份导出）均仅保存在浏览器本地存储中，不会上传给开发者。',
       },
       {
-        title: '4. 可选的联网查词',
+        title: '4. 可选的必应网络释义',
         body: '仅在开启「必应网络释义」且在大爆炸卡片中下滑加载或查询离线未收录词时，才会将当前单个英文词发送至 cn.bing.com，不包含浏览记录或网页全文，可随时关闭。',
+      },
+      {
+        title: '5. 可选的远程词表订阅',
+        body: '仅在您主动填入远程词表链接进行元信息预读或手动拉取同步时，扩展才会直接向您指定的该地址发起只读请求以读取词表内容。',
+      },
+      {
+        title: '6. 可选的大模型翻译（用户自配接口）',
+        body: '本扩展不托管或代理任何大模型服务。仅在您自行填写 OpenAI 兼容接口并主动拉取模型、测试连接、点击整页翻译或在大爆炸卡片切到「翻译」页时，才会将待翻译句与必要上下文直接发往您自选的服务商，不经过开发者。',
       },
     ],
   },
   en: {
     intro:
-      'Partial Translation values your privacy. All core features run entirely offline inside your browser.',
+      'Partial Translation values your privacy. Core features like offline dictionary lookup, vocabulary highlighting, and quick search run entirely offline in your browser; network features are optional and only run when you explicitly trigger them.',
     items: [
       {
         title: '1. No Personal Data Collection',
-        body: 'Contains no analytics, ads, tracking, or telemetry. We never collect, store, transmit, or sell your personal info, browsing history, or webpage content.',
+        body: 'Contains no analytics, ads, tracking, or telemetry. The developer runs no backend servers and never collects, stores, transmits, or sells your personal info, browsing history, API keys, or webpage content.',
       },
       {
-        title: '2. Local Webpage Processing',
-        body: 'Reads webpage text locally in memory solely for word and phrase matching, local POS tagging, and topic detection. Page content is never sent to external servers.',
+        title: '2. Local Processing for Core Features',
+        body: 'Reads webpage text and styles locally in memory solely for word and phrase matching, local POS tagging, topic detection, quick search, and accent color extraction. Unless you trigger an optional network feature, no page content leaves your browser.',
       },
       {
-        title: '3. Local Storage',
-        body: 'Preferences, site blacklist, and known words or phrases are saved only in your browser local storage and never uploaded remotely.',
+        title: '3. Local Data Storage',
+        body: 'Preferences, blacklist, known words, custom and subscribed glossaries, LLM configuration and API key, and local translation cache (up to 10,000 sentences, clearable anytime and excluded from backups) are stored only in browser local storage.',
       },
       {
-        title: '4. Optional Online Lookup',
+        title: '4. Optional Bing Web Definitions',
         body: 'Only when Bing Web Definitions is enabled and you scroll or query an unlisted word in the Big Bang card is that single word sent to cn.bing.com, with no browsing history or full page content.',
+      },
+      {
+        title: '5. Optional Remote Glossary Subscriptions',
+        body: 'Only when you enter a remote glossary URL to preview metadata or manually sync does the extension send a direct read-only request to the URL you provided.',
+      },
+      {
+        title: '6. Optional LLM Translation (User-Configured)',
+        body: 'No LLM service is hosted or proxied by the developer. Only when you configure your own OpenAI-compatible endpoint and manually fetch models, test connection, run page translation, or open the Big Bang Translate tab are the target text and needed context sent directly to your chosen provider.',
       },
     ],
   },
