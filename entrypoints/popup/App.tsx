@@ -1,12 +1,5 @@
-import { AnimatePresence, motion } from 'motion/react';
-import {
-  type FocusEvent,
-  type MouseEvent,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { motion } from 'motion/react';
+import { useEffect, useState } from 'react';
 import {
   AutoModeIcon,
   BlockIcon,
@@ -17,16 +10,10 @@ import {
   SunIcon,
   TranslateIcon,
 } from '../../components/Icons';
-import { M3LoadingIndicator } from '../../components/M3LoadingIndicator';
 import { M3Switch } from '../../components/M3Switch';
 import { applyM3TokensToElement } from '../../lib/material-you';
 import type { LlmPageStatusResponse, PageStatusResponse } from '../../lib/messages';
-import {
-  M3_EASE_DECELERATE,
-  M3_SPRING_EXPRESSIVE,
-  M3_SPRING_SPATIAL,
-  M3_TRANSITION_EXIT,
-} from '../../lib/motion';
+import { M3_EASE_DECELERATE, M3_SPRING_EXPRESSIVE } from '../../lib/motion';
 import {
   getSettings,
   isHostBlacklisted,
@@ -42,92 +29,8 @@ import {
   type ThemeMode,
   type UserSettings,
 } from '../../lib/types';
-
-interface TooltipState {
-  title: string;
-  desc: string;
-  rect: { left: number; top: number; bottom: number; width: number };
-}
-
-function computeTooltipCoords(
-  rect: TooltipState['rect'],
-  tipW: number,
-  tipH: number,
-): { x: number; y: number; below: boolean; originX: number } {
-  const margin = 12;
-  const vw = window.innerWidth;
-  const centerX = rect.left + rect.width / 2;
-  const x = Math.round(Math.max(margin, Math.min(vw - tipW - margin, centerX - tipW / 2)));
-  const below = rect.top - tipH - 10 < margin;
-  const y = Math.round(below ? rect.bottom + 10 : rect.top - tipH - 10);
-  const originX = Math.round(Math.max(16, Math.min(tipW - 16, centerX - x)));
-  return { x, y, below, originX };
-}
-
-function PopupTooltip({ tip }: { tip: TooltipState | null }) {
-  const tipRef = useRef<HTMLDivElement | null>(null);
-  const [size, setSize] = useState<{ w: number; h: number }>({ w: 236, h: 64 });
-
-  useLayoutEffect(() => {
-    if (!tip || !tipRef.current) return;
-    const w = tipRef.current.offsetWidth;
-    const h = tipRef.current.offsetHeight;
-    if (w > 0 && h > 0 && (w !== size.w || h !== size.h)) {
-      setSize({ w, h });
-    }
-  }, [tip, size.w, size.h]);
-
-  const coords = tip ? computeTooltipCoords(tip.rect, size.w, size.h) : null;
-
-  return (
-    <AnimatePresence>
-      {tip && coords && (
-        <motion.div
-          ref={tipRef}
-          key="m3-rich-tooltip"
-          role="tooltip"
-          className="popup-tooltip"
-          style={{
-            transformOrigin: `${coords.originX}px ${coords.below ? '0%' : '100%'}`,
-          }}
-          initial={{
-            opacity: 0,
-            scale: 0.92,
-            x: coords.x,
-            y: coords.y + (coords.below ? -8 : 8),
-          }}
-          animate={{
-            opacity: 1,
-            scale: 1,
-            x: coords.x,
-            y: coords.y,
-          }}
-          exit={{
-            opacity: 0,
-            scale: 0.94,
-            x: coords.x,
-            y: coords.y + (coords.below ? -4 : 4),
-            transition: M3_TRANSITION_EXIT,
-          }}
-          transition={M3_SPRING_SPATIAL}
-        >
-          <motion.div
-            key={`${tip.title}-${tip.desc}`}
-            initial={{ opacity: 0.25, y: 2 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.14, ease: M3_EASE_DECELERATE }}
-          >
-            <div className="popup-tooltip-title">
-              <span className="popup-tooltip-dot" />
-              <span>{tip.title}</span>
-            </div>
-            <div className="popup-tooltip-desc">{tip.desc}</div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
+import { PopupLlmSection, type PopupLlmAction } from './PopupLlmSection';
+import { PopupTooltip, usePopupTooltip } from './PopupTooltip';
 
 export default function App() {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
@@ -140,72 +43,7 @@ export default function App() {
   });
   const [activeTabId, setActiveTabId] = useState<number | null>(null);
   const [activeHost, setActiveHost] = useState<string>('');
-  const [tooltip, setTooltip] = useState<TooltipState | null>(null);
-  const tooltipOpenRef = useRef(false);
-  const openTimerRef = useRef<number | null>(null);
-  const closeTimerRef = useRef<number | null>(null);
-
-  tooltipOpenRef.current = tooltip !== null;
-
-  function clearTipTimers() {
-    if (openTimerRef.current !== null) {
-      window.clearTimeout(openTimerRef.current);
-      openTimerRef.current = null;
-    }
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  }
-
-  function hideTooltipNow() {
-    clearTipTimers();
-    setTooltip(null);
-  }
-
-  function scheduleHideTooltip() {
-    if (openTimerRef.current !== null) {
-      window.clearTimeout(openTimerRef.current);
-      openTimerRef.current = null;
-    }
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-    }
-    closeTimerRef.current = window.setTimeout(() => {
-      closeTimerRef.current = null;
-      setTooltip(null);
-    }, 90);
-  }
-
-  function showTooltip(title: string, desc: string, el: HTMLElement) {
-    clearTipTimers();
-    const r = el.getBoundingClientRect();
-    const rect = { left: r.left, top: r.top, bottom: r.bottom, width: r.width };
-    if (tooltipOpenRef.current) {
-      setTooltip({ title, desc, rect });
-      return;
-    }
-    openTimerRef.current = window.setTimeout(() => {
-      openTimerRef.current = null;
-      setTooltip({ title, desc, rect });
-    }, 180);
-  }
-
-  function bindTip(title: string, desc: string) {
-    return {
-      onMouseEnter: (e: MouseEvent<HTMLElement>) => showTooltip(title, desc, e.currentTarget),
-      onMouseLeave: scheduleHideTooltip,
-      onFocus: (e: FocusEvent<HTMLElement>) => showTooltip(title, desc, e.currentTarget),
-      onBlur: scheduleHideTooltip,
-      onMouseDown: hideTooltipNow,
-    };
-  }
-
-  useEffect(() => {
-    return () => {
-      clearTipTimers();
-    };
-  }, []);
+  const { tooltip, bindTip } = usePopupTooltip();
 
   useEffect(() => {
     void getSettings().then(setSettings);
@@ -255,7 +93,7 @@ export default function App() {
           const res = raw as LlmPageStatusResponse | undefined;
           if (res) setLlmStatus(res);
         })
-        .catch(() => { });
+        .catch(() => {});
     }, 600);
     return () => window.clearInterval(timer);
   }, [activeTabId, llmStatus.status]);
@@ -319,14 +157,7 @@ export default function App() {
     setSettings(next);
   }
 
-  async function sendLlmAction(
-    type:
-      | 'LLM_START_PAGE'
-      | 'LLM_RETRANSLATE_PAGE'
-      | 'LLM_PAUSE_PAGE'
-      | 'LLM_TOGGLE_VISIBILITY'
-      | 'LLM_RESTORE_PAGE',
-  ) {
+  async function sendLlmAction(type: PopupLlmAction) {
     if (activeTabId === null) return;
     try {
       const res = (await browser.tabs.sendMessage(activeTabId, {
@@ -343,30 +174,6 @@ export default function App() {
   }
 
   const llmConfigured = Boolean(settings.llm.baseUrl.trim() && settings.llm.model.trim());
-  const llmPct =
-    llmStatus.total > 0 ? Math.min(100, Math.round((llmStatus.done / llmStatus.total) * 100)) : 0;
-
-  const mainLlmLabel =
-    llmStatus.status === 'paused'
-      ? '继续翻译'
-      : llmStatus.status === 'error' && llmStatus.done > 0
-        ? '继续重试'
-        : llmStatus.status === 'done'
-          ? (llmStatus.failed ?? 0) > 0
-            ? '补翻漏句'
-            : '翻新'
-          : '翻译当前页';
-
-  const mainLlmTip =
-    llmStatus.status === 'paused'
-      ? '从刚才暂停的位置继续翻译剩下的句子'
-      : llmStatus.status === 'error' && llmStatus.done > 0
-        ? '保留已翻好的内容，重新尝试翻译失败或剩余的句子'
-        : llmStatus.status === 'done'
-          ? (llmStatus.failed ?? 0) > 0
-            ? '只补翻刚才遗漏的句子，并顺带翻译新出现的内容'
-            : '翻译新内容：翻译网页新增的内容'
-          : '用大模型逐句翻译网页正文';
 
   return (
     <div className="popup-shell">
@@ -383,9 +190,7 @@ export default function App() {
           </div>
           <div>
             <div className="popup-title">局部翻译</div>
-            <div className="popup-subtitle">
-              {settings.enabled ? '已启用' : '已禁用'}
-            </div>
+            <div className="popup-subtitle">{settings.enabled ? '已启用' : '已禁用'}</div>
           </div>
         </div>
         <M3Switch checked={settings.enabled} onChange={toggleEnabled} ariaLabel="总开关" />
@@ -410,12 +215,8 @@ export default function App() {
           <span className="popup-pill popup-pill-accent">
             领域 · {pageStatus?.domainLabel ?? '未检测'}
           </span>
-          <span className="popup-pill">
-            单词 {pageStatus?.highlightedCount ?? 0} 处
-          </span>
-          <span className="popup-pill">
-            短语 {pageStatus?.phraseCount ?? 0} 处
-          </span>
+          <span className="popup-pill">单词 {pageStatus?.highlightedCount ?? 0} 处</span>
+          <span className="popup-pill">短语 {pageStatus?.phraseCount ?? 0} 处</span>
           {pageStatus?.pageColor && (
             <span className="popup-pill">
               <span
@@ -476,154 +277,14 @@ export default function App() {
         </div>
 
         {activeHost && (
-          <div className="popup-llm-box">
-            <div className="popup-llm-head">
-              <div
-                className="popup-llm-title"
-                {...bindTip('非局部翻译', '用大模型逐句翻译整页正文，短按钮和词组继续交给离线词典')}
-              >
-                <SparklesIcon size={14} />
-                <span>非局部翻译</span>
-              </div>
-              {llmConfigured && (
-                <span className="popup-llm-model" {...bindTip('当前模型', settings.llm.model)}>
-                  {settings.llm.model}
-                </span>
-              )}
-            </div>
-
-            {!llmConfigured ? (
-              <motion.button
-                type="button"
-                className="m3-btn-tonal popup-full-btn"
-                whileTap={{ scale: 0.97 }}
-                transition={M3_SPRING_EXPRESSIVE}
-                onClick={() => void browser.runtime.openOptionsPage()}
-              >
-                <span>去设置页配置大模型</span>
-              </motion.button>
-            ) : (
-              <>
-                {llmStatus.status === 'running' && (
-                  <div className="popup-llm-progress">
-                    <div className="popup-llm-progress-row">
-                      <div className="popup-llm-loader-wrap">
-                        <M3LoadingIndicator size={22} />
-                        <span>
-                          正在翻译 {llmStatus.done} / {llmStatus.total} 句
-                        </span>
-                      </div>
-                      <span className="popup-llm-pct">{llmPct}%</span>
-                    </div>
-                    <div className="popup-llm-track">
-                      <div className="popup-llm-fill" style={{ width: `${llmPct}%` }} />
-                    </div>
-                  </div>
-                )}
-
-                {llmStatus.status === 'paused' && (
-                  <div className="popup-llm-meta">
-                    已暂停 · 已完成 {llmStatus.done} / {llmStatus.total} 句
-                  </div>
-                )}
-
-                {llmStatus.status === 'done' && (
-                  <div className="popup-llm-meta">
-                    {(llmStatus.failed ?? 0) > 0
-                      ? `已完成 ${llmStatus.done} / ${llmStatus.total} 句 · ${llmStatus.failed} 句未翻`
-                      : `已完成本页 ${llmStatus.done} 句翻译`}
-                  </div>
-                )}
-
-                {llmStatus.status === 'error' && llmStatus.done > 0 && (
-                  <div className="popup-llm-meta">
-                    已完成 {llmStatus.done} / {llmStatus.total} 句
-                  </div>
-                )}
-
-                {llmStatus.status === 'error' && llmStatus.error && (
-                  <div className="popup-llm-error">{llmStatus.error}</div>
-                )}
-
-                <div className="popup-llm-actions">
-                  {(llmStatus.status === 'idle' ||
-                    llmStatus.status === 'error' ||
-                    llmStatus.status === 'paused' ||
-                    llmStatus.status === 'done') && (
-                      <motion.button
-                        type="button"
-                        className="m3-btn-filled popup-llm-main-btn"
-                        whileTap={{ scale: 0.97 }}
-                        transition={M3_SPRING_EXPRESSIVE}
-                        {...bindTip(mainLlmLabel, mainLlmTip)}
-                        onClick={() => void sendLlmAction('LLM_START_PAGE')}
-                      >
-                        <span>{mainLlmLabel}</span>
-                      </motion.button>
-                    )}
-
-                  {llmStatus.status === 'running' && (
-                    <motion.button
-                      type="button"
-                      className="m3-btn-tonal popup-llm-main-btn"
-                      whileTap={{ scale: 0.97 }}
-                      transition={M3_SPRING_EXPRESSIVE}
-                      {...bindTip('暂停', '暂停当前翻译，已经翻出来的译文会保留在页面上')}
-                      onClick={() => void sendLlmAction('LLM_PAUSE_PAGE')}
-                    >
-                      <span>暂停</span>
-                    </motion.button>
-                  )}
-
-                  {(llmStatus.status === 'done' ||
-                    llmStatus.status === 'paused' ||
-                    llmStatus.status === 'error') &&
-                    llmStatus.done > 0 && (
-                      <>
-                        <motion.button
-                          type="button"
-                          className="m3-btn-tonal"
-                          whileTap={{ scale: 0.97 }}
-                          transition={M3_SPRING_EXPRESSIVE}
-                          {...bindTip(
-                            llmStatus.hidden ? '显示译文' : '隐藏译文',
-                            llmStatus.hidden
-                              ? '重新展开刚刚隐藏的译文'
-                              : '暂时收起译文，不会清空结果',
-                          )}
-                          onClick={() => void sendLlmAction('LLM_TOGGLE_VISIBILITY')}
-                        >
-                          <span>{llmStatus.hidden ? '显示译文' : '隐藏译文'}</span>
-                        </motion.button>
-                        <motion.button
-                          type="button"
-                          className="m3-btn-tonal"
-                          whileTap={{ scale: 0.97 }}
-                          transition={M3_SPRING_EXPRESSIVE}
-                          {...bindTip('强制重翻', '跳过本地缓存，让大模型整页翻译')}
-                          onClick={() => void sendLlmAction('LLM_RETRANSLATE_PAGE')}
-                        >
-                          <span>强制重翻</span>
-                        </motion.button>
-                      </>
-                    )}
-
-                  {llmStatus.status !== 'idle' && (
-                    <motion.button
-                      type="button"
-                      className="m3-btn-surface"
-                      whileTap={{ scale: 0.97 }}
-                      transition={M3_SPRING_EXPRESSIVE}
-                      {...bindTip('还原', '移除本页译文，恢复原本的离线生词高亮')}
-                      onClick={() => void sendLlmAction('LLM_RESTORE_PAGE')}
-                    >
-                      <span>还原</span>
-                    </motion.button>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
+          <PopupLlmSection
+            model={settings.llm.model}
+            configured={llmConfigured}
+            llmStatus={llmStatus}
+            bindTip={bindTip}
+            onAction={(type) => void sendLlmAction(type)}
+            onOpenOptions={() => void browser.runtime.openOptionsPage()}
+          />
         )}
 
         {activeHost && (
