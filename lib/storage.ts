@@ -108,6 +108,40 @@ export function hydrateSettings(raw: Partial<UserSettings> | undefined): UserSet
     knownPhrases: Array.isArray(raw?.knownPhrases)
       ? raw.knownPhrases.filter((x): x is string => typeof x === 'string')
       : DEFAULT_SETTINGS.knownPhrases,
+    llm: {
+      baseUrl:
+        typeof raw?.llm?.baseUrl === 'string' && raw.llm.baseUrl.trim()
+          ? raw.llm.baseUrl.trim()
+          : DEFAULT_SETTINGS.llm.baseUrl,
+      apiKey:
+        typeof raw?.llm?.apiKey === 'string' ? raw.llm.apiKey : DEFAULT_SETTINGS.llm.apiKey,
+      model:
+        typeof raw?.llm?.model === 'string' ? raw.llm.model : DEFAULT_SETTINGS.llm.model,
+      systemPrompt:
+        typeof raw?.llm?.systemPrompt === 'string' && raw.llm.systemPrompt.trim()
+          ? raw.llm.systemPrompt
+          : DEFAULT_SETTINGS.llm.systemPrompt,
+      batchSize:
+        typeof raw?.llm?.batchSize === 'number' && Number.isFinite(raw.llm.batchSize)
+          ? Math.max(4, Math.min(100, Math.round(raw.llm.batchSize)))
+          : DEFAULT_SETTINGS.llm.batchSize,
+      maxTurns:
+        typeof raw?.llm?.maxTurns === 'number' && Number.isFinite(raw.llm.maxTurns)
+          ? Math.max(2, Math.min(20, Math.round(raw.llm.maxTurns)))
+          : DEFAULT_SETTINGS.llm.maxTurns,
+      temperature:
+        typeof raw?.llm?.temperature === 'number' && Number.isFinite(raw.llm.temperature)
+          ? Math.max(0, Math.min(1, Math.round(raw.llm.temperature * 10) / 10))
+          : DEFAULT_SETTINGS.llm.temperature,
+      maxTokens:
+        typeof raw?.llm?.maxTokens === 'number' && Number.isFinite(raw.llm.maxTokens)
+          ? Math.max(0, Math.min(131072, Math.round(raw.llm.maxTokens)))
+          : DEFAULT_SETTINGS.llm.maxTokens,
+      contextCount:
+        typeof raw?.llm?.contextCount === 'number' && Number.isFinite(raw.llm.contextCount)
+          ? Math.max(0, Math.min(20, Math.round(raw.llm.contextCount)))
+          : DEFAULT_SETTINGS.llm.contextCount,
+    },
   };
 }
 

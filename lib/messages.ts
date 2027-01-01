@@ -5,6 +5,12 @@ import type {
   ExamTag,
   ExplodeResult,
   GlossaryScope,
+  LlmContextWindow,
+  LlmModelInfo,
+  LlmPageContext,
+  LlmPageStatus,
+  LlmRecentTranslation,
+  LlmSentencePayload,
   LookupResult,
   PageStatus,
   PhraseLookupResult,
@@ -58,6 +64,26 @@ export type RuntimeRequest =
   | { type: 'ANALYZE_SENTENCE_POS'; sentence: string; hostname?: string }
   | { type: 'PEEK_REMOTE_GLOSSARY_META'; url: string }
   | { type: 'FETCH_REMOTE_GLOSSARY'; id: string; url: string }
+  | { type: 'FETCH_LLM_MODELS'; baseUrl: string; apiKey: string }
+  | { type: 'TEST_LLM_CONNECTION'; baseUrl: string; apiKey: string; model: string }
+  | {
+      type: 'LLM_TRANSLATE_BATCH';
+      jobId: string;
+      pageContext: LlmPageContext;
+      sentences: LlmSentencePayload[];
+      contextMap: Record<string, LlmContextWindow>;
+      recentTranslations?: LlmRecentTranslation[];
+    }
+  | { type: 'LLM_CANCEL_JOB'; jobId?: string }
+  | {
+      type: 'LLM_CACHE_LOOKUP';
+      hostname: string;
+      model: string;
+      items: Array<{ id: string; text: string }>;
+    }
+  | { type: 'LLM_CACHE_GET_STATS' }
+  | { type: 'LLM_CACHE_CLEAR' }
+  | { type: 'OPEN_OPTIONS_PAGE'; hash?: string }
   | {
       type: 'UPSERT_GLOSSARY_ENTRY';
       term: string;
@@ -71,7 +97,18 @@ export type TabRequest =
   | { type: 'GET_PAGE_STATUS' }
   | { type: 'WORD_MARKED_KNOWN'; lemma: string }
   | { type: 'PHRASE_MARKED_KNOWN'; key: string }
-  | { type: 'SETTINGS_UPDATED' };
+  | { type: 'SETTINGS_UPDATED' }
+  | {
+      type: 'LLM_TRANSLATIONS_CHUNK';
+      jobId: string;
+      items: Array<{ id: string; translation: string }>;
+    }
+  | { type: 'LLM_START_PAGE' }
+  | { type: 'LLM_RETRANSLATE_PAGE' }
+  | { type: 'LLM_PAUSE_PAGE' }
+  | { type: 'LLM_TOGGLE_VISIBILITY' }
+  | { type: 'LLM_RESTORE_PAGE' }
+  | { type: 'LLM_GET_STATUS' };
 
 export interface FetchRemoteGlossaryResponse {
   ok: boolean;
@@ -85,6 +122,36 @@ export interface PeekRemoteGlossaryMetaResponse {
   name?: string;
   scope?: GlossaryScope;
   domains?: string[];
+}
+
+export interface FetchLlmModelsResponse {
+  ok: boolean;
+  models: LlmModelInfo[];
+  error?: string;
+}
+
+export interface TestLlmConnectionResponse {
+  ok: boolean;
+  latencyMs?: number;
+  error?: string;
+}
+
+export interface LlmTranslateBatchResponse {
+  ok: boolean;
+  translated: Array<{ id: string; translation: string }>;
+  remainingIds: string[];
+  turns: number;
+  cancelled?: boolean;
+  error?: string;
+}
+
+export interface LlmCacheLookupResponse {
+  hits: Record<string, string>;
+}
+
+export interface LlmCacheStatsResponse {
+  count: number;
+  max: number;
 }
 
 export interface UpsertGlossaryEntryResponse {
@@ -124,4 +191,6 @@ export interface MarkKnownResponse {
 
 export type DictCountsResponse = Record<ExamTag, number>;
 
-export type PageStatusResponse = PageStatus;
+export type PageStatusResponse = PageStatus & { llmStatus?: LlmPageStatus };
+
+export type LlmPageStatusResponse = LlmPageStatus;

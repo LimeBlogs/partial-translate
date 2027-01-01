@@ -6,7 +6,7 @@
 
 :root {
   color-scheme: light dark;
-  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
 }
 
 body {
@@ -116,11 +116,15 @@ input {
   font-weight: 600;
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
-  transition: filter 160ms cubic-bezier(0.2, 0, 0, 1), background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .m3-btn-tonal:hover {
-  filter: brightness(0.96);
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-on-secondary-container) 8%,
+    var(--md-sys-color-secondary-container)
+  );
 }
 
 .m3-btn-surface {
@@ -135,13 +139,17 @@ input {
   font-size: 13px;
   font-weight: 600;
   background: transparent;
-  color: var(--md-sys-color-primary);
-  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1), border-color 180ms cubic-bezier(0.2, 0, 0, 1);
+  color: var(--md-sys-color-on-surface-variant);
+  transition:
+    background-color 180ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 180ms cubic-bezier(0.2, 0, 0, 1),
+    color 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .m3-btn-surface:hover {
-  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+  background: var(--md-sys-color-surface-container-high);
   border-color: var(--md-sys-color-outline);
+  color: var(--md-sys-color-on-surface);
 }
 
 .m3-btn-filled {
@@ -157,11 +165,15 @@ input {
   font-weight: 600;
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
-  transition: filter 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .m3-btn-filled:hover {
-  filter: brightness(1.06);
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-on-primary) 10%,
+    var(--md-sys-color-primary)
+  );
 }
 
 .m3-btn-danger {
@@ -177,11 +189,15 @@ input {
   font-weight: 600;
   background: var(--md-sys-color-error-container);
   color: var(--md-sys-color-on-error-container);
-  transition: filter 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .m3-btn-danger:hover {
-  filter: brightness(0.96);
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-on-error-container) 8%,
+    var(--md-sys-color-error-container)
+  );
 }
 
 .m3-swatches {

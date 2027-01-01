@@ -1,5 +1,11 @@
 import { createRoot, type Root } from 'react-dom/client';
-import { BIG_BANG_CSS, BigBangCard, type BigBangState } from '../components/BigBangCard';
+import {
+  BIG_BANG_CSS,
+  BigBangCard,
+  type BigBangState,
+  type BigBangTab,
+  type BigBangTranslationState,
+} from '../components/BigBangCard';
 import { HOVER_CARD_CSS, HoverCard, type AnchorRect } from '../components/HoverCard';
 import { QUICK_SEARCH_CSS, QuickSearchModal } from '../components/QuickSearchModal';
 import { detectPageDomain } from '../lib/domain';
@@ -14,6 +20,8 @@ import {
   setFocusTarget,
   syncRubyLineSpacing,
 } from '../lib/highlighter';
+import { LlmPageScanner } from '../lib/llm-page-scanner';
+import { injectLlmRubyStyles, LlmSentenceRenderer } from '../lib/llm-renderer';
 import {
   generateM3Tokens,
   resolveIsDark,
@@ -22,6 +30,9 @@ import {
 import type {
   AnalyzeSentencePosResponse,
   ExplodeSelectionResponse,
+  LlmCacheLookupResponse,
+  LlmPageStatusResponse,
+  LlmTranslateBatchResponse,
   LookupBingWebResponse,
   LookupContextResponse,
   LookupPhraseResponse,
@@ -32,11 +43,19 @@ import type {
   TabRequest,
 } from '../lib/messages';
 import { extractPageAccentColor } from '../lib/page-color';
+import {
+  extractSelectionTranslationContext,
+  type SelectionTranslationContext,
+} from '../lib/selection-context';
 import { getSettings, isHostBlacklisted, onSettingsChanged } from '../lib/storage';
 import {
   DOMAIN_LABELS,
   type DomainId,
   type ExplodeChip,
+  type LlmContextWindow,
+  type LlmPageStatus,
+  type LlmRecentTranslation,
+  type LlmRunStatus,
   type LookupResult,
   type QuickSearchItem,
   type QuickSearchShortcut,
@@ -94,6 +113,14 @@ export default defineContentScript({
     if (window.top !== window.self) return;
 
     const highlighter = new PageHighlighter();
+    const llmScanner = new LlmPageScanner();
+    const llmRenderer = new LlmSentenceRenderer();
+    let llmRunStatus: LlmRunStatus = 'idle';
+    let llmError: string | undefined;
+    let llmActiveJobId: string | null = null;
+    let llmRunSeq = 0;
+    let llmStartInFlight = false;
+    let llmRecentTranslations: LlmRecentTranslation[] = [];
     let settings: UserSettings | null = null;
     let currentDomain: DomainId = 'general';
     let detectedPageColor: string | null = null;
@@ -122,14 +149,30 @@ export default defineContentScript({
 
     let selectionText = '';
     let selectionContextSentence = '';
+    let selectionRange: Range | null = null;
     let bigBangSentence = '';
+    let bigBangTranslationCtx: SelectionTranslationContext | null = null;
+    let bigBangPort: ReturnType<typeof browser.runtime.connect> | null = null;
+    let bigBangTransSeq = 0;
+    const bigBangFragmentCache = new Map<string, string>();
     let bigBangSeq = 0;
     let bingSeq = 0;
     let isPointerDown = false;
     let quickSearchOpen = false;
     let quickSearchRestoreFocus: HTMLElement | null = null;
+    const emptyBigBangTranslation = (): BigBangTranslationState => ({
+      status: 'idle',
+      sourceText: '',
+      translatedText: '',
+      fromCache: false,
+      error: null,
+      contextCount: 0,
+      canExpandSentence: false,
+      usingFullSentence: false,
+    });
     let bigBang: BigBangState = {
       mode: 'idle',
+      activeTab: 'words',
       anchor: null,
       chips: [],
       activeChipId: null,
@@ -138,6 +181,7 @@ export default defineContentScript({
       detail: null,
       bingStatus: 'idle',
       bingData: null,
+      translation: emptyBigBangTranslation(),
     };
 
     let rubyObserver: IntersectionObserver | null = null;
@@ -393,11 +437,26 @@ export default defineContentScript({
       syncRubyLineSpacing(false);
     }
 
+    function disconnectBigBangPort(): void {
+      if (bigBangPort) {
+        try {
+          bigBangPort.disconnect();
+        } catch {
+        }
+        bigBangPort = null;
+      }
+    }
+
     function closeBigBang(): void {
       if (bigBang.mode === 'idle') return;
       bingSeq += 1;
+      bigBangTransSeq += 1;
+      disconnectBigBangPort();
+      bigBangTranslationCtx = null;
+      selectionRange = null;
       bigBang = {
         mode: 'idle',
+        activeTab: 'words',
         anchor: null,
         chips: [],
         activeChipId: null,
@@ -406,8 +465,236 @@ export default defineContentScript({
         detail: null,
         bingStatus: 'idle',
         bingData: null,
+        translation: emptyBigBangTranslation(),
       };
       renderOverlay();
+    }
+
+    function buildFragmentCacheKey(
+      model: string,
+      targetText: string,
+      prevSentences: string[],
+      nextSentences: string[],
+    ): string {
+      return `${model.trim().toLowerCase()}\0${targetText.replace(/\s+/g, ' ').trim()}\0${prevSentences.slice(-1)[0] ?? ''}\0${nextSentences[0] ?? ''}`;
+    }
+
+    function startBigBangTranslation(forceRetranslate: boolean, useFullSentence: boolean): void {
+      if (bigBang.mode !== 'exploded') return;
+      const ctx = bigBangTranslationCtx;
+      if (!ctx) return;
+
+      const effectiveFull = Boolean(useFullSentence && ctx.fullSentence);
+      const targetText = effectiveFull ? ctx.fullSentence! : ctx.selectedText;
+      const isComplete = effectiveFull ? true : ctx.isCompleteSentence;
+      const cacheText = effectiveFull ? ctx.fullSentence! : ctx.cacheText;
+      const contextCount = ctx.prevSentences.length + ctx.nextSentences.length;
+      const canExpandSentence = Boolean(!ctx.isCompleteSentence && ctx.fullSentence);
+
+      disconnectBigBangPort();
+      const seq = ++bigBangTransSeq;
+
+      const model = settings?.llm.model ?? '';
+      const baseUrl = settings?.llm.baseUrl ?? '';
+      if (!baseUrl.trim() || !model.trim()) {
+        bigBang = {
+          ...bigBang,
+          translation: {
+            status: 'not-configured',
+            sourceText: targetText,
+            translatedText: '',
+            fromCache: false,
+            error: null,
+            contextCount,
+            canExpandSentence,
+            usingFullSentence: effectiveFull,
+          },
+        };
+        renderOverlay();
+        return;
+      }
+
+      const fragKey = buildFragmentCacheKey(
+        model,
+        targetText,
+        ctx.prevSentences,
+        ctx.nextSentences,
+      );
+      if (!forceRetranslate && !isComplete) {
+        const memHit = bigBangFragmentCache.get(fragKey);
+        if (memHit) {
+          bigBang = {
+            ...bigBang,
+            translation: {
+              status: 'done',
+              sourceText: targetText,
+              translatedText: memHit,
+              fromCache: true,
+              error: null,
+              contextCount,
+              canExpandSentence,
+              usingFullSentence: effectiveFull,
+            },
+          };
+          renderOverlay();
+          return;
+        }
+      }
+
+      bigBang = {
+        ...bigBang,
+        translation: {
+          status: 'streaming',
+          sourceText: targetText,
+          translatedText: '',
+          fromCache: false,
+          error: null,
+          contextCount,
+          canExpandSentence,
+          usingFullSentence: effectiveFull,
+        },
+      };
+      renderOverlay();
+
+      const port = browser.runtime.connect({ name: 'pt-bigbang-translate' });
+      bigBangPort = port;
+
+      port.onMessage.addListener((raw: unknown) => {
+        if (seq !== bigBangTransSeq || bigBang.mode !== 'exploded') return;
+        const msg = raw as
+          | { type?: string; chunk?: string; text?: string; error?: string }
+          | undefined;
+        if (!msg || !msg.type) return;
+
+        if (msg.type === 'NOT_CONFIGURED') {
+          bigBang = {
+            ...bigBang,
+            translation: {
+              ...bigBang.translation,
+              status: 'not-configured',
+              translatedText: '',
+              error: null,
+            },
+          };
+          disconnectBigBangPort();
+          renderOverlay();
+          return;
+        }
+
+        if (msg.type === 'CACHE_HIT') {
+          bigBang = {
+            ...bigBang,
+            translation: {
+              ...bigBang.translation,
+              status: 'done',
+              translatedText: msg.text ?? '',
+              fromCache: true,
+              error: null,
+            },
+          };
+          disconnectBigBangPort();
+          renderOverlay();
+          return;
+        }
+
+        if (msg.type === 'DELTA' && typeof msg.chunk === 'string') {
+          bigBang = {
+            ...bigBang,
+            translation: {
+              ...bigBang.translation,
+              status: 'streaming',
+              translatedText: bigBang.translation.translatedText + msg.chunk,
+            },
+          };
+          renderOverlay();
+          return;
+        }
+
+        if (msg.type === 'DONE') {
+          const finalText = (msg.text || bigBang.translation.translatedText).trim();
+          if (!isComplete && finalText) {
+            if (bigBangFragmentCache.size >= 80) {
+              const oldest = bigBangFragmentCache.keys().next().value;
+              if (oldest !== undefined) bigBangFragmentCache.delete(oldest);
+            }
+            bigBangFragmentCache.set(fragKey, finalText);
+          }
+          bigBang = {
+            ...bigBang,
+            translation: {
+              ...bigBang.translation,
+              status: 'done',
+              translatedText: finalText,
+              fromCache: false,
+              error: null,
+            },
+          };
+          disconnectBigBangPort();
+          renderOverlay();
+          return;
+        }
+
+        if (msg.type === 'ERROR') {
+          bigBang = {
+            ...bigBang,
+            translation: {
+              ...bigBang.translation,
+              status: 'error',
+              error: msg.error || '翻译失败',
+            },
+          };
+          disconnectBigBangPort();
+          renderOverlay();
+        }
+      });
+
+      port.onDisconnect.addListener(() => {
+        if (bigBangPort === port) {
+          bigBangPort = null;
+        }
+      });
+
+      try {
+        port.postMessage({
+          type: 'START',
+          payload: {
+            text: targetText,
+            fullSentence: ctx.fullSentence,
+            isCompleteSentence: isComplete,
+            cacheText,
+            prevSentences: ctx.prevSentences,
+            nextSentences: ctx.nextSentences,
+            hostname: window.location.hostname,
+            title: document.title || '',
+            domainLabel: DOMAIN_LABELS[currentDomain],
+            forceRetranslate,
+          },
+        });
+      } catch {
+        if (seq !== bigBangTransSeq) return;
+        bigBang = {
+          ...bigBang,
+          translation: {
+            ...bigBang.translation,
+            status: 'error',
+            error: '连接后台服务失败',
+          },
+        };
+        disconnectBigBangPort();
+        renderOverlay();
+      }
+    }
+
+    function handleSwitchBigBangTab(tab: BigBangTab): void {
+      if (bigBang.mode !== 'exploded' || bigBang.activeTab === tab) return;
+      bigBang = {
+        ...bigBang,
+        activeTab: tab,
+      };
+      renderOverlay();
+      if (tab === 'translate' && bigBang.translation.status === 'idle') {
+        startBigBangTranslation(false, bigBang.translation.usingFullSentence);
+      }
     }
 
     async function loadBingWeb(word: string): Promise<void> {
@@ -513,12 +800,38 @@ export default defineContentScript({
 
     async function handleTriggerExplode(): Promise<void> {
       if (!selectionText || bigBang.mode !== 'trigger') return;
+      const rangeForCtx =
+        selectionRange && selectionRange.commonAncestorContainer.isConnected
+          ? selectionRange
+          : null;
+      const ctx: SelectionTranslationContext = rangeForCtx
+        ? extractSelectionTranslationContext(rangeForCtx, selectionText)
+        : {
+            selectedText: selectionText,
+            isCompleteSentence: false,
+            prevSentences: [],
+            nextSentences: [],
+          };
+      selectionRange = null;
       window.getSelection()?.removeAllRanges();
       cardVisible = false;
+      bigBangTranslationCtx = ctx;
+      const initTranslation: BigBangTranslationState = {
+        status: 'idle',
+        sourceText: ctx.selectedText,
+        translatedText: '',
+        fromCache: false,
+        error: null,
+        contextCount: ctx.prevSentences.length + ctx.nextSentences.length,
+        canExpandSentence: Boolean(!ctx.isCompleteSentence && ctx.fullSentence),
+        usingFullSentence: false,
+      };
       bigBang = {
         ...bigBang,
         mode: 'exploded',
+        activeTab: 'words',
         detailLoading: true,
+        translation: initTranslation,
       };
       renderOverlay();
 
@@ -541,6 +854,7 @@ export default defineContentScript({
         null;
 
       bigBang = {
+        ...bigBang,
         mode: 'exploded',
         anchor: bigBang.anchor,
         chips,
@@ -840,6 +1154,9 @@ export default defineContentScript({
             onTriggerClick={() => {
               void handleTriggerExplode();
             }}
+            onSwitchTab={(tab) => {
+              handleSwitchBigBangTab(tab);
+            }}
             onSelectChip={(chip) => {
               void loadChipDetail(chip);
             }}
@@ -870,6 +1187,15 @@ export default defineContentScript({
                 ),
               };
               renderOverlay();
+            }}
+            onToggleFullSentence={() => {
+              startBigBangTranslation(false, !bigBang.translation.usingFullSentence);
+            }}
+            onRetranslate={() => {
+              startBigBangTranslation(true, bigBang.translation.usingFullSentence);
+            }}
+            onOpenLlmSettings={() => {
+              void browser.runtime.sendMessage({ type: 'OPEN_OPTIONS_PAGE', hash: 'llm' });
             }}
             onClose={closeBigBang}
           />
@@ -1120,8 +1446,10 @@ export default defineContentScript({
         ensureOverlay();
         selectionText = raw;
         selectionContextSentence = extractSentenceForSelection(range, raw);
+        selectionRange = range.cloneRange();
         bigBang = {
           mode: 'trigger',
+          activeTab: 'words',
           anchor: {
             left: rect.left,
             top: rect.top,
@@ -1136,6 +1464,7 @@ export default defineContentScript({
           detail: null,
           bingStatus: 'idle',
           bingData: null,
+          translation: emptyBigBangTranslation(),
         };
         renderOverlay();
       }, 24);
@@ -1220,6 +1549,13 @@ export default defineContentScript({
       );
     }
 
+    function isOwnAddedNode(node: Node): boolean {
+      if (isOwnHighlightNode(node)) return true;
+      if (node.nodeType !== Node.ELEMENT_NODE) return false;
+      const el = node as HTMLElement;
+      return el.tagName === 'PT-LLM-RUBY' || el.getAttribute('data-pt-ignore') === 'true';
+    }
+
     function nodeContainsOwnMark(node: Node): boolean {
       if (isOwnHighlightNode(node)) return true;
       if (node.nodeType !== Node.ELEMENT_NODE) return false;
@@ -1253,7 +1589,7 @@ export default defineContentScript({
           }
 
           for (const node of mutation.addedNodes) {
-            if (isOwnHighlightNode(node)) continue;
+            if (isOwnAddedNode(node)) continue;
             if (highlighter.isInsideProtectedContainer(node)) continue;
             pendingNodes.add(node);
           }
@@ -1381,12 +1717,329 @@ export default defineContentScript({
     window.addEventListener('blur', () => {
       isPointerDown = false;
     });
+    window.addEventListener('pagehide', () => {
+      if (llmActiveJobId) {
+        void browser.runtime.sendMessage({ type: 'LLM_CANCEL_JOB', jobId: llmActiveJobId });
+        llmActiveJobId = null;
+      }
+      disconnectBigBangPort();
+    });
     window.addEventListener('scroll', handleScroll, { passive: true });
+
+    function getLlmStatus(): LlmPageStatus {
+      const prog = llmScanner.getProgress();
+      return {
+        status: llmRunStatus,
+        total: prog.total,
+        done: prog.done,
+        failed: prog.error,
+        hidden: llmRenderer.isHidden(),
+        error: llmError,
+      };
+    }
+
+    function applyLlmTranslations(items: Array<{ id: string; translation: string }>): void {
+      const limit = settings?.llm.contextCount ?? 6;
+      for (const item of items) {
+        const clean = item.translation.trim();
+        if (!clean) continue;
+        const anchor = llmScanner.getSentence(item.id);
+        if (!anchor) continue;
+        if (anchor.status === 'done' && anchor.translation === clean) continue;
+        llmScanner.markSentenceDone(item.id, clean);
+        llmRenderer.renderTranslation(item.id, clean);
+        if (limit > 0) {
+          llmRecentTranslations = llmRecentTranslations.filter((r) => r.id !== item.id);
+          llmRecentTranslations.push({
+            id: item.id,
+            text: anchor.text,
+            translation: clean,
+          });
+        }
+      }
+      if (limit <= 0) {
+        llmRecentTranslations = [];
+      } else if (llmRecentTranslations.length > limit) {
+        llmRecentTranslations = llmRecentTranslations.slice(-limit);
+      }
+    }
+
+    async function applyCacheToPendingSentences(model: string): Promise<void> {
+      const pending = llmScanner.getPendingSentences();
+      if (pending.length === 0 || !model.trim()) return;
+      try {
+        const cacheRes = (await browser.runtime.sendMessage({
+          type: 'LLM_CACHE_LOOKUP',
+          hostname: window.location.hostname,
+          model,
+          items: pending.map((s) => ({ id: s.id, text: s.text })),
+        })) as LlmCacheLookupResponse | undefined;
+        const hits = cacheRes?.hits ?? {};
+        const hitPairs: Array<{ id: string; translation: string }> = [];
+        for (const item of pending) {
+          const found = hits[item.id];
+          if (found) {
+            hitPairs.push({ id: item.id, translation: found });
+          }
+        }
+        if (hitPairs.length > 0) {
+          applyLlmTranslations(hitPairs);
+        }
+      } catch {
+      }
+    }
+
+    async function runLlmLoop(runId: number, useCache: boolean): Promise<void> {
+      const currentSettings = settings ?? (await getSettings());
+      const batchSize = currentSettings.llm.batchSize || 12;
+
+      while (runId === llmRunSeq && llmRunStatus === 'running') {
+        if (document.body) {
+          const newlyAdded = llmScanner.scanDocument(document.body, (el) => {
+            highlighter.unmarkInsideElement(el);
+          });
+          if (newlyAdded.length > 0) {
+            highlighter.runDomMutation(() => {
+              llmRenderer.mountPlaceholders(newlyAdded);
+            });
+            if (useCache) {
+              await applyCacheToPendingSentences(currentSettings.llm.model);
+              if (runId !== llmRunSeq || llmRunStatus !== 'running') {
+                return;
+              }
+            }
+          }
+        }
+
+        const batch = llmScanner.getNextPendingBatch(batchSize);
+        if (batch.length === 0) {
+          llmRunStatus = 'done';
+          llmActiveJobId = null;
+          return;
+        }
+
+        const contextMap: Record<string, LlmContextWindow> = {};
+        for (const item of batch) {
+          if (!contextMap[item.paragraphId]) {
+            const win = llmScanner.getContextForParagraph(item.paragraphId);
+            if (win) contextMap[item.paragraphId] = win;
+          }
+        }
+
+        const jobId = `llm-${runId}-${Date.now().toString(36)}`;
+        llmActiveJobId = jobId;
+        const pageContext = llmScanner.getPageContext();
+
+        try {
+          const contextLimit = currentSettings.llm.contextCount ?? 6;
+          const recentSlice =
+            contextLimit > 0 && llmRecentTranslations.length > 0
+              ? llmRecentTranslations.slice(-contextLimit)
+              : undefined;
+          const res = (await browser.runtime.sendMessage({
+            type: 'LLM_TRANSLATE_BATCH',
+            jobId,
+            pageContext,
+            sentences: batch,
+            contextMap,
+            recentTranslations: recentSlice,
+          })) as LlmTranslateBatchResponse | undefined;
+
+          if (runId !== llmRunSeq || llmRunStatus !== 'running') {
+            llmScanner.requeueUnfinished();
+            return;
+          }
+
+          if (res?.translated && res.translated.length > 0) {
+            applyLlmTranslations(res.translated);
+          }
+
+          if (res?.cancelled) {
+            llmScanner.requeueUnfinished();
+            return;
+          }
+
+          if (!res?.ok) {
+            llmScanner.requeueUnfinished();
+            llmRunStatus = 'error';
+            llmError = res?.error ?? '大模型翻译失败';
+            llmActiveJobId = null;
+            return;
+          }
+
+          for (const remId of res.remainingIds ?? []) {
+            llmScanner.markSentenceError(remId);
+          }
+        } catch (err) {
+          if (runId !== llmRunSeq || llmRunStatus !== 'running') return;
+          llmScanner.requeueUnfinished();
+          llmRunStatus = 'error';
+          llmError = err instanceof Error ? err.message : '大模型请求异常';
+          llmActiveJobId = null;
+          return;
+        }
+      }
+    }
+
+    async function startLlmPageTranslation(forceRetranslate = false): Promise<LlmPageStatus> {
+      if (!forceRetranslate && (llmRunStatus === 'running' || llmStartInFlight)) {
+        return getLlmStatus();
+      }
+      llmStartInFlight = true;
+      const startSeq = ++llmRunSeq;
+
+      try {
+        const currentSettings = settings ?? (await getSettings());
+        if (startSeq !== llmRunSeq) return getLlmStatus();
+        if (!currentSettings.llm.baseUrl.trim() || !currentSettings.llm.model.trim()) {
+          llmRunStatus = 'error';
+          llmError = '请先在设置页配置大模型接口和模型名称';
+          return getLlmStatus();
+        }
+
+        if (forceRetranslate) {
+          if (llmActiveJobId) {
+            void browser.runtime.sendMessage({ type: 'LLM_CANCEL_JOB', jobId: llmActiveJobId });
+            llmActiveJobId = null;
+          }
+          highlighter.runDomMutation(() => {
+            llmRenderer.clearAll();
+          });
+          llmScanner.resetAll();
+          llmRecentTranslations = [];
+        } else {
+          llmScanner.requeueFailed();
+        }
+
+        const activeSeed = getActiveSeedColor(currentSettings);
+        const isDark = resolveIsDark(currentSettings.themeMode);
+        const tokens = generateM3Tokens(activeSeed, isDark);
+        injectLlmRubyStyles(tokens.primary);
+
+        llmScanner.setDomain(currentDomain);
+        llmError = undefined;
+        llmRenderer.setHidden(false);
+
+        if (document.body) {
+          const added = llmScanner.scanDocument(document.body, (el) => {
+            highlighter.unmarkInsideElement(el);
+          });
+          if (added.length > 0) {
+            highlighter.runDomMutation(() => {
+              llmRenderer.mountPlaceholders(added);
+            });
+          }
+        }
+
+        if (!forceRetranslate) {
+          await applyCacheToPendingSentences(currentSettings.llm.model);
+          if (startSeq !== llmRunSeq) return getLlmStatus();
+        }
+
+        const prog = llmScanner.getProgress();
+        if (prog.total === 0) {
+          llmRunStatus = 'error';
+          llmError = '当前页面未找到需要翻译的英文正文段落';
+          return getLlmStatus();
+        }
+        if (prog.pending === 0) {
+          llmRunStatus = 'done';
+          return getLlmStatus();
+        }
+
+        llmRunStatus = 'running';
+        void runLlmLoop(startSeq, !forceRetranslate);
+        return getLlmStatus();
+      } finally {
+        llmStartInFlight = false;
+      }
+    }
+
+    function pauseLlmPageTranslation(): LlmPageStatus {
+      llmRunSeq += 1;
+      if (llmActiveJobId) {
+        void browser.runtime.sendMessage({ type: 'LLM_CANCEL_JOB', jobId: llmActiveJobId });
+        llmActiveJobId = null;
+      }
+      llmScanner.requeueUnfinished();
+      if (llmRunStatus === 'running') {
+        llmRunStatus = 'paused';
+      }
+      return getLlmStatus();
+    }
+
+    async function restoreLlmPage(): Promise<LlmPageStatus> {
+      llmRunSeq += 1;
+      if (llmActiveJobId) {
+        void browser.runtime.sendMessage({ type: 'LLM_CANCEL_JOB', jobId: llmActiveJobId });
+        llmActiveJobId = null;
+      }
+      let releasedBlocks: HTMLElement[] = [];
+      highlighter.runDomMutation(() => {
+        llmRenderer.clearAll();
+        releasedBlocks = llmScanner.resetAll();
+      });
+      highlighter.releaseElements(releasedBlocks);
+      llmRecentTranslations = [];
+      llmRunStatus = 'idle';
+      llmError = undefined;
+      if (
+        settings &&
+        settings.enabled &&
+        !isHostBlacklisted(window.location.hostname, settings.blacklist)
+      ) {
+        const roots =
+          releasedBlocks.length > 0
+            ? releasedBlocks.filter((el) => el.isConnected)
+            : document.body
+              ? [document.body]
+              : [];
+        if (roots.length > 0) {
+          await highlighter.highlightRoots(roots);
+          if (settings.rubyMode) {
+            observeAllMarksForRuby();
+          }
+        }
+      }
+      return getLlmStatus();
+    }
 
     browser.runtime.onMessage.addListener((raw: unknown) => {
       const msg = raw as TabRequest | undefined;
       if (!msg || typeof msg !== 'object' || !('type' in msg)) {
         return undefined;
+      }
+
+      if (msg.type === 'LLM_TRANSLATIONS_CHUNK') {
+        if (msg.jobId && msg.jobId === llmActiveJobId) {
+          applyLlmTranslations(msg.items);
+        }
+        return undefined;
+      }
+
+      if (msg.type === 'LLM_START_PAGE') {
+        return startLlmPageTranslation(false);
+      }
+
+      if (msg.type === 'LLM_RETRANSLATE_PAGE') {
+        return startLlmPageTranslation(true);
+      }
+
+      if (msg.type === 'LLM_PAUSE_PAGE') {
+        return Promise.resolve<LlmPageStatusResponse>(pauseLlmPageTranslation());
+      }
+
+      if (msg.type === 'LLM_TOGGLE_VISIBILITY') {
+        llmRenderer.setHidden(!llmRenderer.isHidden());
+        return Promise.resolve<LlmPageStatusResponse>(getLlmStatus());
+      }
+
+      if (msg.type === 'LLM_RESTORE_PAGE') {
+        return restoreLlmPage();
+      }
+
+      if (msg.type === 'LLM_GET_STATUS') {
+        return Promise.resolve<LlmPageStatusResponse>(getLlmStatus());
       }
 
       if (msg.type === 'WORD_MARKED_KNOWN') {
@@ -1414,8 +2067,12 @@ export default defineContentScript({
       if (msg.type === 'GET_PAGE_STATUS') {
         return (async (): Promise<PageStatusResponse> => {
           const current = settings ?? (await getSettings());
-          if (!detectedPageColor) {
-            detectedPageColor = extractPageAccentColor(document);
+          const freshColor = extractPageAccentColor(document);
+          if (freshColor !== detectedPageColor) {
+            detectedPageColor = freshColor;
+            if (current.colorSource === 'page' && shadowHost) {
+              ensureOverlay();
+            }
           }
           return {
             hostname: window.location.hostname,
@@ -1426,6 +2083,7 @@ export default defineContentScript({
             pageColor: detectedPageColor,
             isBlacklisted: isHostBlacklisted(window.location.hostname, current.blacklist),
             enabled: current.enabled,
+            llmStatus: getLlmStatus(),
           };
         })();
       }
@@ -1452,7 +2110,16 @@ export default defineContentScript({
       if (rubyModeRenderChanged) {
         stopRubyMode();
       }
-      void applyState(next, contentChanged || engineChanged);
+      const shouldResumeBigBangLlm =
+        bigBang.mode === 'exploded' &&
+        bigBang.activeTab === 'translate' &&
+        bigBang.translation.status === 'not-configured' &&
+        Boolean(next.llm.baseUrl.trim() && next.llm.model.trim());
+      void applyState(next, contentChanged || engineChanged).then(() => {
+        if (shouldResumeBigBangLlm) {
+          startBigBangTranslation(false, bigBang.translation.usingFullSentence);
+        }
+      });
     });
 
     void (async () => {

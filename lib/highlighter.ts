@@ -31,7 +31,7 @@ const SKIP_TAGS = new Set([
 ]);
 
 const SKIP_SELECTOR =
-  'code, pre, kbd, samp, textarea, input, select, [contenteditable="true"], [contenteditable=""], [role="textbox"], [role="searchbox"], [role="combobox"], [aria-placeholder], .DraftEditor-root, .public-DraftEditorPlaceholder-root, .ProseMirror, .ql-container, .CodeMirror, .cm-editor, .monaco-editor, .katex, .MathJax, mjx-container, .hljs, .prism, [data-pt-ignore="true"], [data-pt-word], [data-pt-phrase], #pt-material-you-host';
+  'code, pre, kbd, samp, textarea, input, select, [contenteditable="true"], [contenteditable=""], [role="textbox"], [role="searchbox"], [role="combobox"], [aria-placeholder], .public-DraftEditorPlaceholder-root, .ql-container, .CodeMirror, .cm-editor, .monaco-editor, .katex, .MathJax, mjx-container, .hljs, .prism, [data-pt-ignore="true"], [data-pt-llm-block], [data-pt-word], [data-pt-phrase], #pt-material-you-host';
 
 const BLOCK_TAGS = new Set([
   'P',
@@ -744,12 +744,23 @@ function collectTextNodes(root: Node): Text[] {
 export class PageHighlighter {
   private processedNodes = new WeakSet<Text>();
   private protectedContainers = new WeakSet<Node>();
-  private mutatingDom = false;
+  private mutatingDomDepth = 0;
   private highlightedCount = 0;
   private phraseCount = 0;
 
   isMutatingDom(): boolean {
-    return this.mutatingDom;
+    return this.mutatingDomDepth > 0;
+  }
+
+  runDomMutation<T>(fn: () => T): T {
+    this.mutatingDomDepth += 1;
+    try {
+      return fn();
+    } finally {
+      queueMicrotask(() => {
+        this.mutatingDomDepth = Math.max(0, this.mutatingDomDepth - 1);
+      });
+    }
   }
 
   protectContainer(node: Node): void {
@@ -849,13 +860,10 @@ export class PageHighlighter {
             fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
           }
           if (!this.isInsideProtectedContainer(node)) {
-            this.mutatingDom = true;
-            try {
+            this.runDomMutation(() => {
               node.parentNode?.replaceChild(fragment, node);
               for (const m of nodeMarks) createdMarks.push(m);
-            } finally {
-              this.mutatingDom = false;
-            }
+            });
           }
         }
       }
@@ -873,19 +881,16 @@ export class PageHighlighter {
     const spans = document.querySelectorAll<HTMLSpanElement>(
       `span.pt-word-mark[data-pt-lemma="${CSS.escape(lower)}"]`,
     );
-    this.mutatingDom = true;
-    try {
+    this.runDomMutation(() => {
       for (const span of spans) {
         const parent = span.parentNode;
         if (!parent) continue;
-        span.querySelector(':scope > span.pt-ruby-slot')?.remove();
+        span.querySelector(':scope > .pt-ruby-slot')?.remove();
         parent.replaceChild(document.createTextNode(span.textContent ?? ''), span);
         parent.normalize();
         this.highlightedCount = Math.max(0, this.highlightedCount - 1);
       }
-    } finally {
-      this.mutatingDom = false;
-    }
+    });
   }
 
   unmarkPhrase(key: string): void {
@@ -893,24 +898,74 @@ export class PageHighlighter {
     const spans = document.querySelectorAll<HTMLSpanElement>(
       `span.pt-phrase-mark[data-pt-phrase="${CSS.escape(lower)}"]`,
     );
-    this.mutatingDom = true;
-    try {
+    this.runDomMutation(() => {
       for (const span of spans) {
         const parent = span.parentNode;
         if (!parent) continue;
-        span.querySelector(':scope > span.pt-ruby-slot')?.remove();
+        span.querySelector(':scope > .pt-ruby-slot')?.remove();
         parent.replaceChild(document.createTextNode(span.textContent ?? ''), span);
         parent.normalize();
         this.phraseCount = Math.max(0, this.phraseCount - 1);
       }
-    } finally {
-      this.mutatingDom = false;
+    });
+  }
+
+  unmarkInsideElement(root: HTMLElement): void {
+    const spans = root.querySelectorAll<HTMLSpanElement>(
+      'span.pt-word-mark, span.pt-phrase-mark',
+    );
+    this.runDomMutation(() => {
+      for (const span of spans) {
+        const parent = span.parentNode;
+        if (!parent) continue;
+        const isPhrase = span.classList.contains('pt-phrase-mark');
+        span.querySelector(':scope > .pt-ruby-slot')?.remove();
+        parent.replaceChild(document.createTextNode(span.textContent ?? ''), span);
+        parent.normalize();
+        if (isPhrase) {
+          this.phraseCount = Math.max(0, this.phraseCount - 1);
+        } else {
+          this.highlightedCount = Math.max(0, this.highlightedCount - 1);
+        }
+      }
+      root.classList.remove('pt-ruby-line');
+      for (const sub of root.querySelectorAll<HTMLElement>('.pt-ruby-line')) {
+        sub.classList.remove('pt-ruby-line');
+      }
+      const ancestorRubyLine = root.parentElement?.closest<HTMLElement>('.pt-ruby-line');
+      if (ancestorRubyLine && !ancestorRubyLine.querySelector('.pt-has-ruby')) {
+        ancestorRubyLine.classList.remove('pt-ruby-line');
+      }
+    });
+  }
+
+  releaseElements(roots: HTMLElement[]): void {
+    for (const root of roots) {
+      if (!root.isConnected) continue;
+      this.protectedContainers.delete(root);
+      let cur: Node | null = root.parentNode;
+      while (cur && cur !== document.body && cur !== document.documentElement) {
+        this.protectedContainers.delete(cur);
+        cur = cur.parentNode;
+      }
+      const walker = document.createTreeWalker(
+        root,
+        NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+      );
+      let node = walker.nextNode();
+      while (node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          this.processedNodes.delete(node as Text);
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          this.protectedContainers.delete(node);
+        }
+        node = walker.nextNode();
+      }
     }
   }
 
   clearAll(): void {
-    this.mutatingDom = true;
-    try {
+    this.runDomMutation(() => {
       clearAllInlineRubies();
       const spans = document.querySelectorAll<HTMLSpanElement>(
         'span.pt-word-mark, span.pt-phrase-mark',
@@ -921,9 +976,7 @@ export class PageHighlighter {
         parent.replaceChild(document.createTextNode(span.textContent ?? ''), span);
         parent.normalize();
       }
-    } finally {
-      this.mutatingDom = false;
-    }
+    });
     this.highlightedCount = 0;
     this.phraseCount = 0;
     this.processedNodes = new WeakSet<Text>();

@@ -23,12 +23,29 @@ import {
   saveGlossaries,
   upsertLocalGlossaryEntry,
 } from '../lib/glossary';
+import { runLlmBatchAgent } from '../lib/llm-agent';
+import {
+  clearLlmCache,
+  getLlmCacheStats,
+  lookupLlmCacheBatch,
+  saveLlmCacheBatch,
+} from '../lib/llm-cache';
+import {
+  fetchOpenAIModels,
+  streamOpenAIChat,
+  testOpenAIConnection,
+  type OpenAIChatMessage,
+} from '../lib/llm-client';
 import type {
   AnalyzeSentencePosResponse,
   AnalyzeTextsResponse,
   DictCountsResponse,
   ExplodeSelectionResponse,
+  FetchLlmModelsResponse,
   FetchRemoteGlossaryResponse,
+  LlmCacheLookupResponse,
+  LlmCacheStatsResponse,
+  LlmTranslateBatchResponse,
   LookupBingWebResponse,
   LookupContextResponse,
   LookupPhraseResponse,
@@ -37,6 +54,7 @@ import type {
   PeekRemoteGlossaryMetaResponse,
   RuntimeRequest,
   SearchDictionaryResponse,
+  TestLlmConnectionResponse,
   UpsertGlossaryEntryResponse,
 } from '../lib/messages';
 import {
@@ -96,6 +114,7 @@ let perceptronModelPromise: Promise<PerceptronModelData> | null = null;
 let cachedSettings: UserSettings | null = null;
 let cachedGlossaries: CustomGlossary[] | null = null;
 const bingWebCache = new Map<string, BingWebResult>();
+const activeLlmJobs = new Map<string, { tabId?: number; controller: AbortController }>();
 
 function loadPerceptronModel(): Promise<PerceptronModelData> {
   if (!perceptronModelPromise) {
@@ -314,7 +333,26 @@ export default defineBackground(() => {
     }
   });
 
-  browser.runtime.onMessage.addListener((rawMessage: unknown) => {
+  const abortLlmJobsForTab = (tabId: number) => {
+    for (const [jobId, entry] of activeLlmJobs.entries()) {
+      if (entry.tabId === tabId) {
+        entry.controller.abort();
+        activeLlmJobs.delete(jobId);
+      }
+    }
+  };
+
+  browser.tabs.onRemoved.addListener((tabId) => {
+    abortLlmJobsForTab(tabId);
+  });
+
+  browser.tabs.onUpdated.addListener((tabId, changeInfo) => {
+    if (changeInfo.status === 'loading') {
+      abortLlmJobsForTab(tabId);
+    }
+  });
+
+  browser.runtime.onMessage.addListener((rawMessage: unknown, sender) => {
     const msg = rawMessage as RuntimeRequest | undefined;
     if (!msg || typeof msg !== 'object' || !('type' in msg)) {
       return undefined;
@@ -915,6 +953,128 @@ export default defineBackground(() => {
       })();
     }
 
+    if (msg.type === 'FETCH_LLM_MODELS') {
+      return (async (): Promise<FetchLlmModelsResponse> => {
+        return fetchOpenAIModels(msg.baseUrl, msg.apiKey);
+      })();
+    }
+
+    if (msg.type === 'TEST_LLM_CONNECTION') {
+      return (async (): Promise<TestLlmConnectionResponse> => {
+        return testOpenAIConnection({
+          baseUrl: msg.baseUrl,
+          apiKey: msg.apiKey,
+          model: msg.model,
+        });
+      })();
+    }
+
+    if (msg.type === 'LLM_CANCEL_JOB') {
+      const senderTabId = sender.tab?.id;
+      if (msg.jobId) {
+        const entry = activeLlmJobs.get(msg.jobId);
+        if (entry) {
+          entry.controller.abort();
+          activeLlmJobs.delete(msg.jobId);
+        }
+      } else if (typeof senderTabId === 'number') {
+        for (const [jobId, entry] of activeLlmJobs.entries()) {
+          if (entry.tabId === senderTabId) {
+            entry.controller.abort();
+            activeLlmJobs.delete(jobId);
+          }
+        }
+      }
+      return Promise.resolve({ ok: true });
+    }
+
+    if (msg.type === 'LLM_CACHE_LOOKUP') {
+      return (async (): Promise<LlmCacheLookupResponse> => {
+        const hits = await lookupLlmCacheBatch(msg.hostname, msg.model, msg.items);
+        return { hits };
+      })();
+    }
+
+    if (msg.type === 'LLM_CACHE_GET_STATS') {
+      return (async (): Promise<LlmCacheStatsResponse> => {
+        return getLlmCacheStats();
+      })();
+    }
+
+    if (msg.type === 'LLM_CACHE_CLEAR') {
+      return (async (): Promise<{ ok: boolean }> => {
+        await clearLlmCache();
+        return { ok: true };
+      })();
+    }
+
+    if (msg.type === 'OPEN_OPTIONS_PAGE') {
+      return (async (): Promise<{ ok: boolean }> => {
+        const base = browser.runtime.getURL('/options.html');
+        const url = msg.hash ? `${base}#${msg.hash}` : base;
+        await browser.tabs.create({ url });
+        return { ok: true };
+      })();
+    }
+
+    if (msg.type === 'LLM_TRANSLATE_BATCH') {
+      return (async (): Promise<LlmTranslateBatchResponse> => {
+        const settings = await ensureSettings();
+        const senderTabId = sender.tab?.id;
+        const prev = activeLlmJobs.get(msg.jobId);
+        if (prev) {
+          prev.controller.abort();
+        }
+        const controller = new AbortController();
+        activeLlmJobs.set(msg.jobId, { tabId: senderTabId, controller });
+        const textById = new Map<string, string>();
+        for (const s of msg.sentences) {
+          textById.set(s.id, s.text);
+        }
+
+        try {
+          return await runLlmBatchAgent({
+            config: settings.llm,
+            pageContext: msg.pageContext,
+            sentences: msg.sentences,
+            contextMap: msg.contextMap,
+            recentTranslations: msg.recentTranslations,
+            signal: controller.signal,
+            onTranslations: (items) => {
+              const cacheItems: Array<{ text: string; translation: string }> = [];
+              for (const item of items) {
+                const text = textById.get(item.id);
+                if (text) {
+                  cacheItems.push({ text, translation: item.translation });
+                }
+              }
+              if (cacheItems.length > 0) {
+                void saveLlmCacheBatch(
+                  msg.pageContext.hostname,
+                  settings.llm.model,
+                  cacheItems,
+                );
+              }
+              if (typeof senderTabId === 'number' && !controller.signal.aborted) {
+                void browser.tabs
+                  .sendMessage(senderTabId, {
+                    type: 'LLM_TRANSLATIONS_CHUNK',
+                    jobId: msg.jobId,
+                    items,
+                  })
+                  .catch(() => {});
+              }
+            },
+          });
+        } finally {
+          const cur = activeLlmJobs.get(msg.jobId);
+          if (cur?.controller === controller) {
+            activeLlmJobs.delete(msg.jobId);
+          }
+        }
+      })();
+    }
+
     if (msg.type === 'UPSERT_GLOSSARY_ENTRY') {
       return (async (): Promise<UpsertGlossaryEntryResponse> => {
         const current = await ensureGlossaries();
@@ -931,5 +1091,156 @@ export default defineBackground(() => {
     }
 
     return undefined;
+  });
+
+  const yamlScalar = (value: string): string => {
+    if (
+      !value ||
+      /^\s|\s$/.test(value) ||
+      /[\r\n\t]/.test(value) ||
+      /:\s|:$|\s#|^#/.test(value) ||
+      /^[-?:,[\]{}&*!|>'"%@`]/.test(value)
+    ) {
+      return JSON.stringify(value);
+    }
+    return value;
+  };
+
+  browser.runtime.onConnect.addListener((port) => {
+    if (port.name !== 'pt-bigbang-translate') return;
+
+    let controller: AbortController | null = null;
+    let disconnected = false;
+
+    const safePost = (msg: Record<string, unknown>) => {
+      if (disconnected) return;
+      try {
+        port.postMessage(msg);
+      } catch {
+      }
+    };
+
+    port.onDisconnect.addListener(() => {
+      disconnected = true;
+      if (controller) {
+        controller.abort();
+        controller = null;
+      }
+    });
+
+    port.onMessage.addListener((raw: unknown) => {
+      const msg = raw as
+        | {
+            type?: string;
+            payload?: {
+              text: string;
+              fullSentence?: string;
+              isCompleteSentence: boolean;
+              cacheText?: string;
+              prevSentences: string[];
+              nextSentences: string[];
+              hostname: string;
+              title: string;
+              domainLabel: string;
+              forceRetranslate?: boolean;
+            };
+          }
+        | undefined;
+      if (!msg || msg.type !== 'START' || !msg.payload) return;
+
+      if (controller) {
+        controller.abort();
+      }
+      const currentController = new AbortController();
+      controller = currentController;
+      const payload = msg.payload;
+
+      void (async () => {
+        const settings = await ensureSettings();
+        const llm = settings.llm;
+        if (!llm.baseUrl.trim() || !llm.model.trim()) {
+          safePost({ type: 'NOT_CONFIGURED' });
+          return;
+        }
+
+        if (!payload.forceRetranslate && payload.isCompleteSentence && payload.cacheText) {
+          const hits = await lookupLlmCacheBatch(payload.hostname, llm.model, [
+            { id: 'sel', text: payload.cacheText },
+          ]);
+          if (currentController.signal.aborted || disconnected) return;
+          const cached = hits.sel;
+          if (cached) {
+            safePost({ type: 'CACHE_HIT', text: cached });
+            return;
+          }
+        }
+
+        const lines: string[] = [
+          'page:',
+          `  title: ${yamlScalar(payload.title)}`,
+          `  hostname: ${yamlScalar(payload.hostname)}`,
+          `  topic: ${yamlScalar(payload.domainLabel)}`,
+        ];
+
+        if (payload.prevSentences.length > 0) {
+          lines.push('contextBefore:');
+          for (const s of payload.prevSentences.slice(-3)) {
+            lines.push(`  - ${yamlScalar(s)}`);
+          }
+        }
+
+        if (!payload.isCompleteSentence && payload.fullSentence) {
+          lines.push(`enclosingSentence: ${yamlScalar(payload.fullSentence)}`);
+        }
+
+        lines.push(`target: ${yamlScalar(payload.text)}`);
+
+        if (payload.nextSentences.length > 0) {
+          lines.push('contextAfter:');
+          for (const s of payload.nextSentences.slice(0, 3)) {
+            lines.push(`  - ${yamlScalar(s)}`);
+          }
+        }
+
+        lines.push(
+          payload.isCompleteSentence
+            ? 'instruction: 结合以上上下文，仅输出 target 的简体中文译文，不要附加解释、前缀或引号。'
+            : 'instruction: target 是上下文中的一部分，请结合 enclosingSentence 与前后文语境，仅输出 target 本身对应的简体中文译文，不要补翻未选中的部分，也不要附加解释、前缀或引号。',
+        );
+
+        const messages: OpenAIChatMessage[] = [];
+        const sysPrompt = llm.systemPrompt.trim();
+        if (sysPrompt) {
+          messages.push({ role: 'system', content: sysPrompt });
+        }
+        messages.push({ role: 'user', content: lines.join('\n') });
+
+        const res = await streamOpenAIChat({
+          config: llm,
+          messages,
+          signal: currentController.signal,
+          onDelta: (chunk) => {
+            if (!currentController.signal.aborted && !disconnected) {
+              safePost({ type: 'DELTA', chunk });
+            }
+          },
+        });
+
+        if (currentController.signal.aborted || disconnected) return;
+
+        if (!res.ok) {
+          safePost({ type: 'ERROR', error: res.error || '翻译失败' });
+          return;
+        }
+
+        const cleanTranslation = res.text.trim();
+        if (payload.isCompleteSentence && payload.cacheText && cleanTranslation) {
+          await saveLlmCacheBatch(payload.hostname, llm.model, [
+            { text: payload.cacheText, translation: cleanTranslation },
+          ]);
+        }
+        safePost({ type: 'DONE', text: cleanTranslation });
+      })();
+    });
   });
 });

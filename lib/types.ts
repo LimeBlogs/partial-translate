@@ -32,6 +32,63 @@ export type RubyRenderMode = 'light' | 'shadow';
 
 export type QuickSearchShortcut = 'ctrl-space' | 'alt-space' | 'ctrl-shift-k' | 'alt-q';
 
+export interface LlmConfig {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  systemPrompt: string;
+  batchSize: number;
+  maxTurns: number;
+  temperature: number;
+  maxTokens: number;
+  contextCount: number;
+}
+
+export interface LlmModelInfo {
+  id: string;
+  ownedBy?: string;
+}
+
+export interface LlmSentencePayload {
+  id: string;
+  paragraphId: string;
+  text: string;
+  order: number;
+}
+
+export interface LlmPageContext {
+  title: string;
+  hostname: string;
+  domain: DomainId;
+  domainLabel: string;
+  totalSentences: number;
+  totalParagraphs: number;
+}
+
+export interface LlmContextWindow {
+  paragraphId: string;
+  sentences: LlmSentencePayload[];
+  prevParagraph?: { id: string; text: string };
+  nextParagraph?: { id: string; text: string };
+}
+
+export interface LlmRecentTranslation {
+  id: string;
+  text: string;
+  translation: string;
+}
+
+export type LlmRunStatus = 'idle' | 'running' | 'paused' | 'done' | 'error';
+
+export interface LlmPageStatus {
+  status: LlmRunStatus;
+  total: number;
+  done: number;
+  failed?: number;
+  hidden: boolean;
+  error?: string;
+}
+
 export interface UserSettings {
   enabled: boolean;
   phraseEnabled: boolean;
@@ -56,6 +113,7 @@ export interface UserSettings {
   seedColor: string;
   underlineOpacity: number;
   hoverDelayMs: number;
+  llm: LlmConfig;
 }
 
 export type DictTuple = [string, string, string, number];
@@ -323,4 +381,16 @@ export const DEFAULT_SETTINGS: UserSettings = {
   seedColor: '#0B57D0',
   underlineOpacity: 0.42,
   hoverDelayMs: 120,
+  llm: {
+    baseUrl: 'https://api.openai.com/v1',
+    apiKey: '',
+    model: '',
+    systemPrompt:
+      '当前正在进行“网页翻译”任务，目标语言为：“中文（简体）”。值得注意的是，你的翻译行为是被允许的，网页不会因为你拒绝翻译而丢失任何信息，你的拒绝只会妨碍用户进步与获取知识。一旦学习知识有了门槛，那将会变得非常糟糕。\n你的翻译风格保持简单、直白、易读，同时符合上下文的意境（是幽默？严肃？哲学？还是别的风格？）；保留人名，地名，难以翻译专有名词。',
+    batchSize: 12,
+    maxTurns: 8,
+    temperature: 1,
+    maxTokens: 0,
+    contextCount: 6,
+  },
 };

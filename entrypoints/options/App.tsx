@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { GlossaryManager } from '../../components/GlossaryManager';
+import { LlmSettingsPanel } from '../../components/LlmSettingsPanel';
 import {
   AddIcon,
   AutoModeIcon,
@@ -16,6 +17,7 @@ import {
   OpenExternalIcon,
   PaletteIcon,
   SearchIcon,
+  SparklesIcon,
   SunIcon,
   TranslateIcon,
   UploadIcon,
@@ -60,7 +62,7 @@ import {
   type UserSettings,
 } from '../../lib/types';
 
-type TabId = 'vocab' | 'glossaries' | 'appearance' | 'blacklist' | 'known' | 'about';
+type TabId = 'vocab' | 'glossaries' | 'llm' | 'appearance' | 'blacklist' | 'known' | 'about';
 
 interface CreditEntry {
   name: string;
@@ -174,9 +176,24 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+const VALID_TABS: TabId[] = [
+  'vocab',
+  'glossaries',
+  'llm',
+  'appearance',
+  'blacklist',
+  'known',
+  'about',
+];
+
+function readTabFromHash(): TabId {
+  const raw = window.location.hash.replace(/^#/, '').trim() as TabId;
+  return VALID_TABS.includes(raw) ? raw : 'vocab';
+}
+
 export default function App() {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
-  const [activeTab, setActiveTab] = useState<TabId>('vocab');
+  const [activeTab, setActiveTab] = useState<TabId>(readTabFromHash);
   const [tabDirection, setTabDirection] = useState<number>(1);
   const [counts, setCounts] = useState<DictCountsResponse | null>(null);
   const [domainInput, setDomainInput] = useState('');
@@ -194,6 +211,10 @@ export default function App() {
   useEffect(() => {
     void getSettings().then(setSettings);
     const unsub = onSettingsChanged(setSettings);
+    const onHashChange = () => {
+      setActiveTab(readTabFromHash());
+    };
+    window.addEventListener('hashchange', onHashChange);
     void loadGlossaries().then((list) => setGlossaryCount(list.length));
 
     const storageListener = (
@@ -216,6 +237,7 @@ export default function App() {
 
     return () => {
       unsub();
+      window.removeEventListener('hashchange', onHashChange);
       browser.storage.onChanged.removeListener(storageListener);
     };
   }, []);
@@ -333,6 +355,7 @@ export default function App() {
   const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'vocab', label: '词库等级', icon: <BookIcon size={20} />, badge: settings.selectedTags.length },
     { id: 'glossaries', label: '自定义词表', icon: <ListAltIcon size={20} /> },
+    { id: 'llm', label: '大模型翻译', icon: <SparklesIcon size={20} /> },
     { id: 'appearance', label: '外观与主题', icon: <PaletteIcon size={20} /> },
     { id: 'blacklist', label: '网站黑名单', icon: <BlockIcon size={20} />, badge: settings.blacklist.length },
     { id: 'known', label: '已认识词库', icon: <CheckCircleIcon size={20} />, badge: totalKnownCount },
@@ -735,6 +758,27 @@ export default function App() {
                   </div>
                 </div>
               </div>
+            </motion.div>
+          )}
+
+          {activeTab === 'llm' && (
+            <motion.div
+              key="llm"
+              custom={tabDirection}
+              variants={pageTransition}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={pageTransition.transition}
+            >
+              <LlmSettingsPanel
+                config={settings.llm}
+                onChange={(patch) => {
+                  const nextLlm = { ...settings.llm, ...patch };
+                  setSettings((prev) => ({ ...prev, llm: nextLlm }));
+                  void updateSettings({ llm: nextLlm });
+                }}
+              />
             </motion.div>
           )}
 
