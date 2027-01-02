@@ -221,7 +221,7 @@ export function AboutTab({
                   <span className={about.version}>v{appVersion}</span>
                 </div>
                 <p className={about.heroText}>
-                  纯本地语境词义高亮与悬浮解析，不上传任何网页正文。
+                  @l1me0n7op
                 </p>
               </div>
             </div>

@@ -65,7 +65,7 @@ export function BlacklistTab({ blacklist, onPatchSettings }: BlacklistTabProps) 
 
         {blacklist.length === 0 ? (
           <div className={controls.emptyState}>
-            黑名单目前是空的，所有网页默认都会开启局部翻译。
+            黑名单目前是空的。
           </div>
         ) : (
           <div className={controls.listStack}>

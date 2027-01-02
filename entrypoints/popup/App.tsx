@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   AutoModeIcon,
   BlockIcon,
+  BookIcon,
   MoonIcon,
   OpenExternalIcon,
   PaletteIcon,
@@ -32,6 +33,23 @@ import {
 import { PopupLlmSection, type PopupLlmAction } from './PopupLlmSection';
 import { PopupTooltip, usePopupTooltip } from './PopupTooltip';
 
+function isLikelyPdfUrl(rawUrl: string): boolean {
+  try {
+    const url = new URL(rawUrl);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:' && url.protocol !== 'file:') {
+      return false;
+    }
+    const lowerPath = url.pathname.toLowerCase();
+    if (lowerPath.endsWith('.pdf')) return true;
+    if (url.hostname.toLowerCase() === 'arxiv.org' && lowerPath.startsWith('/pdf/')) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const [pageStatus, setPageStatus] = useState<PageStatusResponse | null>(null);
@@ -43,6 +61,7 @@ export default function App() {
   });
   const [activeTabId, setActiveTabId] = useState<number | null>(null);
   const [activeHost, setActiveHost] = useState<string>('');
+  const [activePdfUrl, setActivePdfUrl] = useState<string | null>(null);
   const { tooltip, bindTip } = usePopupTooltip();
 
   useEffect(() => {
@@ -54,6 +73,11 @@ export default function App() {
       const tab = tabs[0];
       if (!tab) return;
       if (tab.url) {
+        if (isLikelyPdfUrl(tab.url)) {
+          setActivePdfUrl(tab.url);
+        } else {
+          setActivePdfUrl(null);
+        }
         try {
           const url = new URL(tab.url);
           if (url.protocol === 'http:' || url.protocol === 'https:') {
@@ -173,6 +197,15 @@ export default function App() {
     }
   }
 
+  function openPdfReader(pdfUrl?: string | null) {
+    const base = browser.runtime.getURL('/pdf-viewer.html');
+    const target =
+      pdfUrl && /^https?:\/\//i.test(pdfUrl)
+        ? `${base}?src=${encodeURIComponent(pdfUrl)}`
+        : base;
+    void browser.tabs.create({ url: target });
+  }
+
   const llmConfigured = Boolean(settings.llm.baseUrl.trim() && settings.llm.model.trim());
 
   return (
@@ -195,6 +228,34 @@ export default function App() {
         </div>
         <M3Switch checked={settings.enabled} onChange={toggleEnabled} ariaLabel="总开关" />
       </motion.header>
+
+      {activePdfUrl && (
+        <motion.section
+          className="popup-pdf-banner"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: M3_EASE_DECELERATE }}
+        >
+          <div className="popup-pdf-banner-text">
+            <div className="popup-pdf-banner-title">检测到 PDF 文档</div>
+            <div className="popup-pdf-banner-sub">
+              {activePdfUrl.startsWith('file:')
+                ? '本地 PDF 可打开阅读器后直接拖入阅读'
+                : '切换到内置阅读器查看当前在线 PDF'}
+            </div>
+          </div>
+          <motion.button
+            type="button"
+            className="m3-btn-filled popup-pdf-banner-btn"
+            whileTap={{ scale: 0.96 }}
+            transition={M3_SPRING_EXPRESSIVE}
+            onClick={() => openPdfReader(activePdfUrl)}
+          >
+            <BookIcon size={15} />
+            <span>用阅读器打开</span>
+          </motion.button>
+        </motion.section>
+      )}
 
       <motion.section
         className="m3-card"
@@ -301,6 +362,34 @@ export default function App() {
         )}
       </motion.section>
 
+      {activePdfUrl && (
+        <motion.section
+          className="popup-pdf-banner"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: M3_EASE_DECELERATE }}
+        >
+          <div className="popup-pdf-banner-text">
+            <div className="popup-pdf-banner-title">检测到 PDF 文档</div>
+            <div className="popup-pdf-banner-sub">
+              {activePdfUrl.startsWith('file:')
+                ? '本地 PDF 可打开阅读器后直接拖入阅读'
+                : '切换到内置阅读器查看当前在线 PDF'}
+            </div>
+          </div>
+          <motion.button
+            type="button"
+            className="m3-btn-filled popup-pdf-banner-btn"
+            whileTap={{ scale: 0.96 }}
+            transition={M3_SPRING_EXPRESSIVE}
+            onClick={() => openPdfReader(activePdfUrl)}
+          >
+            <BookIcon size={15} />
+            <span>用阅读器打开</span>
+          </motion.button>
+        </motion.section>
+      )}
+
       <motion.section
         className="m3-card"
         initial={{ opacity: 0, y: 10 }}
@@ -394,6 +483,17 @@ export default function App() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28, delay: 0.12, ease: M3_EASE_DECELERATE }}
       >
+        <motion.button
+          type="button"
+          className="m3-btn-tonal popup-footer-pdf-btn"
+          whileTap={{ scale: 0.97 }}
+          transition={M3_SPRING_EXPRESSIVE}
+          {...bindTip('PDF 阅读器', '打开内置阅读器，拖入本地 PDF 或查看在线文档')}
+          onClick={() => openPdfReader(activePdfUrl)}
+        >
+          <BookIcon size={15} />
+          <span>PDF</span>
+        </motion.button>
         <motion.button
           type="button"
           className="m3-btn-filled popup-full-btn"
