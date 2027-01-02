@@ -11,6 +11,9 @@ export interface PdfPageParagraph {
   leftRatio: number;
   rightRatio: number;
   isHeading: boolean;
+  isCaption?: boolean;
+  wrapsToMargin?: boolean;
+  mergedIntoPrev?: boolean;
 }
 
 interface LineItem {
@@ -27,6 +30,108 @@ interface LineItem {
 interface OrderedPageText {
   fullText: string;
   lines: LineItem[];
+}
+
+interface RowBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+function detectTwoColumnLayout(
+  leftSegs: RowBox[],
+  rightSegs: RowBox[],
+  spanSegs: RowBox[],
+  pageH: number,
+  unitSize: number,
+): boolean {
+  if (leftSegs.length < 4 || rightSegs.length < 4) return false;
+  if (spanSegs.length >= (leftSegs.length + rightSegs.length) * 0.45) return false;
+
+  const leftTop = Math.min(...leftSegs.map((s) => s.top));
+  const leftBottom = Math.max(...leftSegs.map((s) => s.bottom));
+  const rightTop = Math.min(...rightSegs.map((s) => s.top));
+  const rightBottom = Math.max(...rightSegs.map((s) => s.bottom));
+  const overlap = Math.min(leftBottom, rightBottom) - Math.max(leftTop, rightTop);
+  if (overlap < Math.max(unitSize * 4, pageH * 0.06)) return false;
+
+  const leftRights = leftSegs.map((s) => s.right).sort((a, b) => a - b);
+  const rightLefts = rightSegs.map((s) => s.left).sort((a, b) => a - b);
+  const leftEdge = leftRights[Math.min(leftRights.length - 1, Math.floor(leftRights.length * 0.85))]!;
+  const rightEdge = rightLefts[Math.floor(rightLefts.length * 0.15)]!;
+  return rightEdge - leftEdge >= Math.max(8, unitSize * 0.9);
+}
+
+function clusterItemsIntoRows<T extends RowBox>(
+  items: T[],
+  getSize: (item: T) => number,
+): T[][] {
+  if (items.length === 0) return [];
+  const sorted = items.slice().sort((a, b) => a.top - b.top);
+  const rows: Array<{ anchorTop: number; rowSize: number; items: T[] }> = [];
+
+  for (const item of sorted) {
+    const size = Math.max(6, getSize(item));
+    const last = rows[rows.length - 1];
+    if (!last) {
+      rows.push({ anchorTop: item.top, rowSize: size, items: [item] });
+      continue;
+    }
+    const tol = Math.max(3.5, Math.max(last.rowSize, size) * 0.48);
+    if (Math.abs(item.top - last.anchorTop) <= tol) {
+      last.items.push(item);
+      if (size > last.rowSize) last.rowSize = size;
+    } else {
+      rows.push({ anchorTop: item.top, rowSize: size, items: [item] });
+    }
+  }
+
+  return rows.map((row) => row.items.sort((a, b) => a.left - b.left));
+}
+
+function buildRowSegments<T extends RowBox>(
+  items: T[],
+  getSize: (item: T) => number,
+  gapThreshold: number,
+): Array<RowBox & { items: T[] }> {
+  const rows = clusterItemsIntoRows(items, getSize);
+  const segments: Array<RowBox & { items: T[] }> = [];
+
+  for (const row of rows) {
+    let cur: (RowBox & { items: T[] }) | null = null;
+    for (const item of row) {
+      if (!cur) {
+        cur = {
+          left: item.left,
+          right: item.right,
+          top: item.top,
+          bottom: item.bottom,
+          items: [item],
+        };
+        continue;
+      }
+      if (item.left - cur.right > gapThreshold) {
+        segments.push(cur);
+        cur = {
+          left: item.left,
+          right: item.right,
+          top: item.top,
+          bottom: item.bottom,
+          items: [item],
+        };
+      } else {
+        cur.items.push(item);
+        if (item.left < cur.left) cur.left = item.left;
+        if (item.right > cur.right) cur.right = item.right;
+        if (item.top < cur.top) cur.top = item.top;
+        if (item.bottom > cur.bottom) cur.bottom = item.bottom;
+      }
+    }
+    if (cur) segments.push(cur);
+  }
+
+  return segments;
 }
 
 function collectOrderedPageText(textLayer: HTMLElement): OrderedPageText {
@@ -70,50 +175,53 @@ function collectOrderedPageText(textLayer: HTMLElement): OrderedPageText {
     return { fullText: '', lines: [] };
   }
 
-  const midX = layerRect.width * 0.5;
-  const tol = 14;
-  const leftOnly: Array<Omit<LineItem, 'start' | 'end'>> = [];
-  const rightOnly: Array<Omit<LineItem, 'start' | 'end'>> = [];
-  const spanning: Array<Omit<LineItem, 'start' | 'end'>> = [];
+  const heights = rawItems.map((it) => Math.max(6, it.bottom - it.top)).sort((a, b) => a - b);
+  const medianH = heights[Math.floor(heights.length / 2)] ?? 12;
+  const gapThreshold = Math.max(11, medianH * 1.25);
+  const segments = buildRowSegments(rawItems, (it) => it.bottom - it.top, gapThreshold);
 
-  for (const item of rawItems) {
-    if (item.right <= midX + tol) {
-      leftOnly.push(item);
-    } else if (item.left >= midX - tol) {
-      rightOnly.push(item);
+  const midX = layerRect.width * 0.5;
+  const tol = 8;
+  const leftSegs: Array<RowBox & { items: Array<Omit<LineItem, 'start' | 'end'>> }> = [];
+  const rightSegs: Array<RowBox & { items: Array<Omit<LineItem, 'start' | 'end'>> }> = [];
+  const spanSegs: Array<RowBox & { items: Array<Omit<LineItem, 'start' | 'end'>> }> = [];
+
+  for (const seg of segments) {
+    if (seg.right <= midX + tol) {
+      leftSegs.push(seg);
+    } else if (seg.left >= midX - tol) {
+      rightSegs.push(seg);
     } else {
-      spanning.push(item);
+      spanSegs.push(seg);
     }
   }
 
-  const sortByVisualOrder = (list: Array<Omit<LineItem, 'start' | 'end'>>) =>
-    list.slice().sort((a, b) => {
-      if (Math.abs(a.top - b.top) > 5) return a.top - b.top;
-      return a.left - b.left;
-    });
+  const flattenSegs = (list: Array<RowBox & { items: Array<Omit<LineItem, 'start' | 'end'>> }>) =>
+    clusterItemsIntoRows(
+      list.flatMap((s) => s.items),
+      (it) => it.bottom - it.top,
+    ).flat();
 
   let ordered: Array<Omit<LineItem, 'start' | 'end'>>;
-  const isTwoColumn =
-    leftOnly.length >= 4 &&
-    rightOnly.length >= 4 &&
-    spanning.length < rawItems.length * 0.55;
+  const isTwoColumn = detectTwoColumnLayout(leftSegs, rightSegs, spanSegs, layerRect.height, medianH);
 
   if (isTwoColumn) {
-    const sortedLeft = sortByVisualOrder(leftOnly);
-    const sortedRight = sortByVisualOrder(rightOnly);
-    const colTop = Math.min(sortedLeft[0]!.top, sortedRight[0]!.top);
+    const colTop = Math.min(
+      ...leftSegs.map((s) => s.top),
+      ...rightSegs.map((s) => s.top),
+    );
     const colBottom = Math.max(
-      sortedLeft[sortedLeft.length - 1]!.bottom,
-      sortedRight[sortedRight.length - 1]!.bottom,
+      ...leftSegs.map((s) => s.bottom),
+      ...rightSegs.map((s) => s.bottom),
     );
-    const topBanner = sortByVisualOrder(spanning.filter((s) => s.bottom <= colTop + 6));
-    const bottomBanner = sortByVisualOrder(spanning.filter((s) => s.top >= colBottom - 6));
-    const middleSpan = sortByVisualOrder(
-      spanning.filter((s) => s.bottom > colTop + 6 && s.top < colBottom - 6),
+    const topBanner = flattenSegs(spanSegs.filter((s) => s.bottom <= colTop + 6));
+    const bottomBanner = flattenSegs(spanSegs.filter((s) => s.top >= colBottom - 6));
+    const middleSpan = flattenSegs(
+      spanSegs.filter((s) => s.bottom > colTop + 6 && s.top < colBottom - 6),
     );
-    ordered = [...topBanner, ...sortedLeft, ...middleSpan, ...sortedRight, ...bottomBanner];
+    ordered = [...topBanner, ...flattenSegs(leftSegs), ...middleSpan, ...flattenSegs(rightSegs), ...bottomBanner];
   } else {
-    ordered = sortByVisualOrder(rawItems);
+    ordered = clusterItemsIntoRows(rawItems, (it) => it.bottom - it.top).flat();
   }
 
   let fullText = '';
@@ -379,31 +487,10 @@ interface VisualLine {
 
 function mergeItemsToLines(items: RawPdfItem[]): VisualLine[] {
   if (items.length === 0) return [];
-  const sorted = items.slice().sort((a, b) => {
-    const tol = Math.max(3, Math.min(a.fontSize, b.fontSize) * 0.42);
-    if (Math.abs(a.top - b.top) > tol) return a.top - b.top;
-    return a.left - b.left;
-  });
-
-  const groups: RawPdfItem[][] = [];
-  for (const item of sorted) {
-    const lastGroup = groups[groups.length - 1];
-    if (!lastGroup) {
-      groups.push([item]);
-      continue;
-    }
-    const ref = lastGroup[0]!;
-    const tol = Math.max(3.5, Math.min(ref.fontSize, item.fontSize) * 0.48);
-    if (Math.abs(item.top - ref.top) <= tol) {
-      lastGroup.push(item);
-    } else {
-      groups.push([item]);
-    }
-  }
+  const groups = clusterItemsIntoRows(items, (it) => it.fontSize);
 
   const lines: VisualLine[] = [];
   for (const group of groups) {
-    group.sort((a, b) => a.left - b.left);
     let text = '';
     let left = Infinity;
     let right = -Infinity;
@@ -443,16 +530,24 @@ function mergeItemsToLines(items: RawPdfItem[]): VisualLine[] {
   return lines;
 }
 
-function groupLinesIntoParagraphs(lines: VisualLine[], colWidth: number): Array<{
+function groupLinesIntoParagraphs(
+  lines: VisualLine[],
+  colWidth: number,
+  minExpectedColWidth: number,
+  minMarginReach: number,
+): Array<{
   text: string;
   left: number;
   right: number;
   top: number;
   bottom: number;
   fontSize: number;
+  wrapsToMargin: boolean;
 }> {
   if (lines.length === 0) return [];
   const colLeft = Math.min(...lines.map((l) => l.left));
+  const colRight = Math.max(...lines.map((l) => l.right));
+  const effectiveColWidth = Math.max(colRight - colLeft, minExpectedColWidth, 1);
   const paras: Array<{
     text: string;
     left: number;
@@ -517,8 +612,16 @@ function groupLinesIntoParagraphs(lines: VisualLine[], colWidth: number): Array<
     cur.lastLine = line;
   }
 
-  return paras.map(({ lastLine: _ignore, ...rest }) => rest);
+  return paras.map(({ lastLine, ...rest }) => {
+    const rightReach = (lastLine.right - colLeft) / effectiveColWidth;
+    const lastWidthRatio = (lastLine.right - lastLine.left) / effectiveColWidth;
+    const wrapsToMargin = rightReach >= minMarginReach && lastWidthRatio >= 0.48;
+    return { ...rest, wrapsToMargin };
+  });
 }
+
+const CAPTION_START_REGEX =
+  /^(?:Figure|Fig\.?|Table|Tab\.?|Algorithm|Listing|Chart|Scheme|Plate|Box)\s+[A-Z0-9]+(?:\.[A-Z0-9]+)?(?:\s*[:—–-]|\.\s+\S)/i;
 
 const PDF_STRIP_NOISE_REGEX =
   /(?:https?|ftp):\/\/\S+|\bwww\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\S*|\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:com|org|net|edu|gov|io|ai|dev|app|co|cn|uk|de|jp|fr|me|info)\S*|\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b|\b(?:doi:\s*10\.\d{4,9}\/\S+|10\.\d{4,9}\/\S+|arXiv:\d{4}\.\d{4,5}(?:v\d+)?)\b|\[[a-z]{2,4}\.[A-Z]{2,4}\]|\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\\(?:begin|end)\{[^}]+\}|\\[A-Za-z]+\*?(?:\[[^\]]*\])?(?:\{[^{}]*\})?/gi;
@@ -591,31 +694,28 @@ export async function extractPdfPageParagraphs(
 
   if (rawItems.length === 0) return [];
 
-  const midX = pageW * 0.5;
-  const tol = 12;
-  const leftItems: RawPdfItem[] = [];
-  const rightItems: RawPdfItem[] = [];
-  const spanItems: RawPdfItem[] = [];
+  const fontSizes = rawItems.map((i) => i.fontSize).sort((a, b) => a - b);
+  const medianFont = fontSizes[Math.floor(fontSizes.length / 2)] ?? 10;
+  const gapThreshold = Math.max(11, medianFont * 1.25);
+  const segments = buildRowSegments(rawItems, (it) => it.fontSize, gapThreshold);
 
-  for (const it of rawItems) {
-    if (it.right <= midX + tol) {
-      leftItems.push(it);
-    } else if (it.left >= midX - tol) {
-      rightItems.push(it);
+  const midX = pageW * 0.5;
+  const tol = 8;
+  const leftSegs: Array<RowBox & { items: RawPdfItem[] }> = [];
+  const rightSegs: Array<RowBox & { items: RawPdfItem[] }> = [];
+  const spanSegs: Array<RowBox & { items: RawPdfItem[] }> = [];
+
+  for (const seg of segments) {
+    if (seg.right <= midX + tol) {
+      leftSegs.push(seg);
+    } else if (seg.left >= midX - tol) {
+      rightSegs.push(seg);
     } else {
-      spanItems.push(it);
+      spanSegs.push(seg);
     }
   }
 
-  const leftLines = mergeItemsToLines(leftItems);
-  const rightLines = mergeItemsToLines(rightItems);
-  const isTwoColumn =
-    leftLines.length >= 4 &&
-    rightLines.length >= 4 &&
-    spanItems.length < rawItems.length * 0.45;
-
-  const fontSizes = rawItems.map((i) => i.fontSize).sort((a, b) => a - b);
-  const medianFont = fontSizes[Math.floor(fontSizes.length / 2)] ?? 10;
+  const isTwoColumn = detectTwoColumnLayout(leftSegs, rightSegs, spanSegs, pageH, medianFont);
 
   let rawParas: Array<{
     text: string;
@@ -624,33 +724,42 @@ export async function extractPdfPageParagraphs(
     top: number;
     bottom: number;
     fontSize: number;
+    wrapsToMargin: boolean;
   }>;
 
   if (isTwoColumn) {
+    const leftLines = mergeItemsToLines(leftSegs.flatMap((s) => s.items));
+    const rightLines = mergeItemsToLines(rightSegs.flatMap((s) => s.items));
+    const spanLines = mergeItemsToLines(spanSegs.flatMap((s) => s.items));
     const colTop = Math.min(leftLines[0]!.top, rightLines[0]!.top);
     const colBottom = Math.max(
       leftLines[leftLines.length - 1]!.bottom,
       rightLines[rightLines.length - 1]!.bottom,
     );
-    const spanLines = mergeItemsToLines(spanItems);
     const topBanner = groupLinesIntoParagraphs(
       spanLines.filter((l) => l.bottom <= colTop + 6),
       pageW * 0.85,
+      pageW * 0.58,
+      0.7,
     );
     const middleSpan = groupLinesIntoParagraphs(
       spanLines.filter((l) => l.bottom > colTop + 6 && l.top < colBottom - 6),
       pageW * 0.85,
+      pageW * 0.58,
+      0.7,
     );
     const bottomBanner = groupLinesIntoParagraphs(
       spanLines.filter((l) => l.top >= colBottom - 6),
       pageW * 0.85,
+      pageW * 0.58,
+      0.7,
     );
-    const leftParas = groupLinesIntoParagraphs(leftLines, pageW * 0.45);
-    const rightParas = groupLinesIntoParagraphs(rightLines, pageW * 0.45);
+    const leftParas = groupLinesIntoParagraphs(leftLines, pageW * 0.45, pageW * 0.36, 0.62);
+    const rightParas = groupLinesIntoParagraphs(rightLines, pageW * 0.45, pageW * 0.36, 0.62);
     rawParas = [...topBanner, ...leftParas, ...middleSpan, ...rightParas, ...bottomBanner];
   } else {
     const allLines = mergeItemsToLines(rawItems);
-    rawParas = groupLinesIntoParagraphs(allLines, pageW * 0.85);
+    rawParas = groupLinesIntoParagraphs(allLines, pageW * 0.85, pageW * 0.58, 0.7);
   }
 
   const out: PdfPageParagraph[] = [];
@@ -659,7 +768,8 @@ export async function extractPdfPageParagraphs(
     const clean = p.text.replace(/\s+/g, ' ').trim();
     if (!clean) continue;
     if (isNonProsePdfParagraph(clean)) continue;
-    const isHeading = p.fontSize >= medianFont * 1.18 && clean.length <= 160;
+    const isCaption = CAPTION_START_REGEX.test(clean);
+    const isHeading = !isCaption && p.fontSize >= medianFont * 1.18 && clean.length <= 160;
     if (!isHeading && !isEligibleLlmText(clean, { nearProse: true })) {
       continue;
     }
@@ -676,6 +786,8 @@ export async function extractPdfPageParagraphs(
       leftRatio: Math.max(0, Math.min(1, p.left / pageW)),
       rightRatio: Math.max(0, Math.min(1, p.right / pageW)),
       isHeading,
+      isCaption,
+      wrapsToMargin: p.wrapsToMargin,
     });
   }
 

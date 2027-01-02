@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { type ChangeEvent, type DragEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { BookIcon, SparklesIcon, TranslateIcon, UploadIcon } from '../../components/Icons';
+import { BookIcon, InfoIcon, SparklesIcon, TranslateIcon, UploadIcon } from '../../components/Icons';
 import { M3LoadingIndicator } from '../../components/M3LoadingIndicator';
 import { applyM3TokensToElement } from '../../lib/material-you';
 import { M3_EASE_DECELERATE, M3_SPRING_EXPRESSIVE } from '../../lib/motion';
@@ -18,6 +18,8 @@ import { usePdfTranslator } from './usePdfTranslator';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 type PdfViewMode = 'read' | 'vocab' | 'bilingual';
+
+const PDF_BILINGUAL_NOTICE_KEY = 'pt_pdf_bilingual_notice_dismissed';
 
 function extractFileNameFromUrl(rawUrl: string): string {
   try {
@@ -49,6 +51,8 @@ export default function App() {
   viewModeRef.current = viewMode;
   const [hoveredParagraph, setHoveredParagraph] = useState<PdfPageParagraph | null>(null);
   const [sourceHostname, setSourceHostname] = useState('pdf-local');
+  const [noticeDismissedForever, setNoticeDismissedForever] = useState(true);
+  const [noticeClosed, setNoticeClosed] = useState(false);
 
   const { highlightTextLayer, highlightVersion, markKnownItem, closeOverlay, overlay } =
     usePdfTranslator({
@@ -83,6 +87,22 @@ export default function App() {
   useEffect(() => {
     void getSettings().then(setSettings);
     return onSettingsChanged(setSettings);
+  }, []);
+
+  useEffect(() => {
+    void browser.storage.local
+      .get(PDF_BILINGUAL_NOTICE_KEY)
+      .then((res) => {
+        setNoticeDismissedForever(Boolean(res[PDF_BILINGUAL_NOTICE_KEY]));
+      })
+      .catch(() => {
+        setNoticeDismissedForever(false);
+      });
+  }, []);
+
+  const dismissNoticeForever = useCallback(() => {
+    setNoticeDismissedForever(true);
+    void browser.storage.local.set({ [PDF_BILINGUAL_NOTICE_KEY]: true }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -561,6 +581,46 @@ export default function App() {
       ) : (
         <div className="pdf-workspace" data-mode={viewMode}>
           <main className="pdf-stage">
+            <AnimatePresence initial={false}>
+              {viewMode === 'bilingual' && !noticeDismissedForever && !noticeClosed && (
+                <motion.div
+                  key="pdf-bilingual-notice"
+                  className="pdf-notice-wrap"
+                  initial={{ opacity: 0, height: 0, marginBottom: -18 }}
+                  animate={{ opacity: 1, height: 'auto', marginBottom: 0 }}
+                  exit={{ opacity: 0, height: 0, marginBottom: -18 }}
+                  transition={{ duration: 0.24, ease: M3_EASE_DECELERATE }}
+                >
+                  <div className="pdf-notice-banner">
+                    <span className="pdf-notice-icon">
+                      <InfoIcon size={17} />
+                    </span>
+                    <span className="pdf-notice-text">
+                      <strong className="pdf-notice-lead">
+                        局部翻译可能不会翻译 PDF 内的部分标题
+                      </strong>
+                      ，同时会自动跳过公式、页码与过短片段，需要时可直接划词查看。
+                    </span>
+                    <div className="pdf-notice-actions">
+                      <button
+                        type="button"
+                        className="pdf-notice-btn"
+                        onClick={() => setNoticeClosed(true)}
+                      >
+                        关闭
+                      </button>
+                      <button
+                        type="button"
+                        className="pdf-notice-btn pdf-notice-btn-tonal"
+                        onClick={dismissNoticeForever}
+                      >
+                        以后不再显示
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
             {error && (
               <div className="pdf-error-box" style={{ maxWidth: 640 }}>
                 {error}

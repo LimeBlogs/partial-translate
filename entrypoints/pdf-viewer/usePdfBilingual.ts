@@ -1,5 +1,6 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { splitIntoSentenceSpans } from '../../lib/llm-page-scanner';
 import type {
   LlmCacheLookupResponse,
   LlmTranslateBatchResponse,
@@ -62,10 +63,126 @@ export function usePdfBilingual({
   const activeJobIdRef = useRef<string | null>(null);
   const activeJobPageRef = useRef<number | null>(null);
   const recentTranslationsRef = useRef<LlmRecentTranslation[]>([]);
+  const extractedParasRef = useRef<Map<number, PdfPageParagraph[]>>(new Map());
   const autoRunningRef = useRef(false);
   const inFlightPagesRef = useRef<Set<number>>(new Set());
 
   const llmConfigured = Boolean(settings.llm.baseUrl.trim() && settings.llm.model.trim());
+
+  const hasTerminalPunctuation = (text: string): boolean =>
+    /[.!?。！？]["'”’)\]]*$/.test(text.trim());
+
+  const startsAsStructuralBlock = (text: string): boolean => {
+    const clean = text.trim();
+    if (!clean) return true;
+    if (/^[•·▪◦–—-]\s+/.test(clean)) return true;
+    if (
+      /^(?:\(\d{1,2}\)|\[\d{1,2}\]|\d{1,2}(?:\.\d{1,2})+\.?|\d{1,2}[.)]|[A-Z]\.\d+|[IVXLCDM]+\.)\s+/.test(
+        clean,
+      )
+    ) {
+      return true;
+    }
+    if (
+      clean.length <= 60 &&
+      !hasTerminalPunctuation(clean) &&
+      /^(?:Abstract|Introduction|Background|Related\s+Work|Methodology|Methods?|Experiments?|Results?|Discussion|Conclusions?|Limitations?|Ethics\s+Statement|Acknowledgm?ents?|References|Appendix)\b/i.test(
+        clean,
+      )
+    ) {
+      return true;
+    }
+    return false;
+  };
+
+  const findCrossPageMergeIndices = (
+    prevParas: PdfPageParagraph[],
+    nextParas: PdfPageParagraph[],
+  ): { prevIdx: number; nextIdx: number } | null => {
+    if (prevParas.length === 0 || nextParas.length === 0) return null;
+
+    let prevIdx = prevParas.length - 1;
+    while (prevIdx >= 0 && prevParas[prevIdx]!.isCaption) {
+      prevIdx -= 1;
+    }
+    if (prevIdx < 0) return null;
+    const prevPara = prevParas[prevIdx]!;
+    const prevText = prevPara.text.trim();
+    if (
+      !prevText ||
+      prevPara.isHeading ||
+      prevPara.isCaption ||
+      hasTerminalPunctuation(prevText)
+    ) {
+      return null;
+    }
+    if (!prevPara.wrapsToMargin && !/[A-Za-z]-$/.test(prevText)) {
+      return null;
+    }
+
+    let nextIdx = 0;
+    while (nextIdx < nextParas.length && nextParas[nextIdx]!.isCaption) {
+      nextIdx += 1;
+    }
+    if (nextIdx >= nextParas.length) return null;
+    const nextPara = nextParas[nextIdx]!;
+    const nextText = nextPara.text.trim();
+    if (
+      !nextText ||
+      nextPara.isHeading ||
+      nextPara.isCaption ||
+      startsAsStructuralBlock(nextText)
+    ) {
+      return null;
+    }
+    if (!hasTerminalPunctuation(nextText) && !nextPara.wrapsToMargin) {
+      return null;
+    }
+    if (/[:：]["'”’)\]]*$/.test(prevText) && !/^[a-z]/.test(nextText)) {
+      return null;
+    }
+
+    return { prevIdx, nextIdx };
+  };
+
+  const splitFirstSentenceCarry = (
+    text: string,
+  ): { carry: string; rest: string } => {
+    const clean = text.replace(/\s+/g, ' ').trim();
+    if (!clean) return { carry: '', rest: '' };
+    const spans = splitIntoSentenceSpans(clean);
+    if (spans.length === 0) return { carry: clean, rest: '' };
+    const first = spans[0]!;
+    const carry = first.text.trim();
+    const rest = clean.slice(first.end).trim();
+    return { carry, rest };
+  };
+
+  const joinSplitSentence = (head: string, tail: string): string => {
+    const cleanHead = head.trim();
+    const cleanTail = tail.trim();
+    if (!cleanTail) return cleanHead;
+    if (/[A-Za-z]-$/.test(cleanHead) && /^[a-z]/.test(cleanTail)) {
+      return `${cleanHead.slice(0, -1)}${cleanTail}`;
+    }
+    return `${cleanHead} ${cleanTail}`;
+  };
+
+  const getOrExtractPageParagraphs = useCallback(
+    async (pageNumber: number, force = false): Promise<PdfPageParagraph[]> => {
+      const currentDoc = docRef.current;
+      if (!currentDoc || pageNumber < 1 || pageNumber > currentDoc.numPages) return [];
+      if (!force) {
+        const cached = extractedParasRef.current.get(pageNumber);
+        if (cached) return cached;
+      }
+      const page = await currentDoc.getPage(pageNumber);
+      const paras = await extractPdfPageParagraphs(page, pageNumber);
+      extractedParasRef.current.set(pageNumber, paras);
+      return paras;
+    },
+    [],
+  );
 
   const cancelActiveJob = useCallback(() => {
     runSeqRef.current += 1;
@@ -86,6 +203,7 @@ export function usePdfBilingual({
   const resetAllTranslations = useCallback(() => {
     cancelActiveJob();
     recentTranslationsRef.current = [];
+    extractedParasRef.current.clear();
     setPagesMap({});
   }, [cancelActiveJob]);
 
@@ -172,8 +290,8 @@ export function usePdfBilingual({
       setActivePageTranslating(pageNumber);
 
       try {
-        let paragraphs = existing?.paragraphs;
-        if (!paragraphs || paragraphs.length === 0 || forceRetranslate) {
+        let rawParagraphs = existing?.paragraphs;
+        if (!rawParagraphs || rawParagraphs.length === 0 || forceRetranslate) {
           setPagesMap((prev) => ({
             ...prev,
             [pageNumber]: {
@@ -182,13 +300,14 @@ export function usePdfBilingual({
               translations: forceRetranslate ? {} : (prev[pageNumber]?.translations ?? {}),
             },
           }));
-          const page = await currentDoc.getPage(pageNumber);
+          rawParagraphs = await getOrExtractPageParagraphs(pageNumber, forceRetranslate);
           if (seq !== runSeqRef.current) return false;
-          paragraphs = await extractPdfPageParagraphs(page, pageNumber);
+        } else {
+          rawParagraphs = await getOrExtractPageParagraphs(pageNumber, false);
           if (seq !== runSeqRef.current) return false;
         }
 
-        if (paragraphs.length === 0) {
+        if (rawParagraphs.length === 0) {
           setPagesMap((prev) => ({
             ...prev,
             [pageNumber]: {
@@ -200,12 +319,53 @@ export function usePdfBilingual({
           return true;
         }
 
+        const [prevPageParas, nextPageParas] = await Promise.all([
+          pageNumber > 1 ? getOrExtractPageParagraphs(pageNumber - 1) : Promise.resolve([]),
+          pageNumber < currentDoc.numPages
+            ? getOrExtractPageParagraphs(pageNumber + 1)
+            : Promise.resolve([]),
+        ]);
+        if (seq !== runSeqRef.current) return false;
+
+        const prevPageLastPara =
+          prevPageParas.length > 0 ? prevPageParas[prevPageParas.length - 1] : undefined;
+        const nextPageFirstPara = nextPageParas.length > 0 ? nextPageParas[0] : undefined;
+
+        const paragraphs: PdfPageParagraph[] = rawParagraphs.map((p) => ({ ...p }));
+
+        const prevLink = findCrossPageMergeIndices(prevPageParas, rawParagraphs);
+        if (prevLink) {
+          const target = paragraphs[prevLink.nextIdx]!;
+          const { rest } = splitFirstSentenceCarry(target.text);
+          if (!rest) {
+            target.mergedIntoPrev = true;
+            target.text = '';
+          } else {
+            target.text = rest;
+          }
+        }
+
+        const nextLink = findCrossPageMergeIndices(rawParagraphs, nextPageParas);
+        if (nextLink) {
+          const target = paragraphs[nextLink.prevIdx]!;
+          if (!target.mergedIntoPrev) {
+            const { carry } = splitFirstSentenceCarry(nextPageParas[nextLink.nextIdx]!.text);
+            if (carry) {
+              target.text = joinSplitSentence(target.text, carry);
+            }
+          }
+        }
+
+        const firstParaId = paragraphs[0]?.id;
+        const lastParaId = paragraphs[paragraphs.length - 1]?.id;
+        const translatableParagraphs = paragraphs.filter((p) => !p.mergedIntoPrev && p.text.trim());
+
         const initialTranslations: Record<string, string> = forceRetranslate
           ? {}
           : { ...(pagesMapRef.current[pageNumber]?.translations ?? {}) };
 
         if (!forceRetranslate) {
-          const uncached = paragraphs.filter((p) => !initialTranslations[p.id]);
+          const uncached = translatableParagraphs.filter((p) => !initialTranslations[p.id]);
           if (uncached.length > 0) {
             try {
               const cacheRes = (await browser.runtime.sendMessage({
@@ -227,12 +387,12 @@ export function usePdfBilingual({
 
         if (seq !== runSeqRef.current) return false;
 
-        const remaining = paragraphs.filter((p) => !initialTranslations[p.id]);
+        const remaining = translatableParagraphs.filter((p) => !initialTranslations[p.id]);
         setPagesMap((prev) => ({
           ...prev,
           [pageNumber]: {
             status: remaining.length === 0 ? 'done' : 'translating',
-            paragraphs: paragraphs!,
+            paragraphs,
             translations: initialTranslations,
           },
         }));
@@ -258,13 +418,25 @@ export function usePdfBilingual({
           const contextMap: Record<string, LlmContextWindow> = {};
           for (const p of slice) {
             const pIdx = paragraphs.findIndex((item) => item.id === p.id);
-            const prevPara = pIdx > 0 ? paragraphs[pIdx - 1] : undefined;
-            const nextPara = pIdx >= 0 && pIdx < paragraphs.length - 1 ? paragraphs[pIdx + 1] : undefined;
+            const prevPara =
+              pIdx > 0
+                ? paragraphs[pIdx - 1]
+                : p.id === firstParaId
+                  ? prevPageLastPara
+                  : undefined;
+            const nextPara =
+              pIdx >= 0 && pIdx < paragraphs.length - 1
+                ? paragraphs[pIdx + 1]
+                : p.id === lastParaId
+                  ? nextPageFirstPara
+                  : undefined;
             contextMap[p.id] = {
               paragraphId: p.id,
               sentences: [{ id: p.id, paragraphId: p.id, text: p.text, order: pIdx }],
-              prevParagraph: prevPara ? { id: prevPara.id, text: prevPara.text } : undefined,
-              nextParagraph: nextPara ? { id: nextPara.id, text: nextPara.text } : undefined,
+              prevParagraph:
+                prevPara && prevPara.text ? { id: prevPara.id, text: prevPara.text } : undefined,
+              nextParagraph:
+                nextPara && nextPara.text ? { id: nextPara.id, text: nextPara.text } : undefined,
             };
           }
 
@@ -281,12 +453,12 @@ export function usePdfBilingual({
             type: 'LLM_TRANSLATE_BATCH',
             jobId,
             pageContext: {
-              title: `${titleRef.current} (Page ${pageNumber})`,
+              title: titleRef.current,
               hostname: hostRef.current,
               domain: domainRef.current,
               domainLabel: DOMAIN_LABELS[domainRef.current],
-              totalSentences: paragraphs.length,
-              totalParagraphs: paragraphs.length,
+              totalSentences: translatableParagraphs.length,
+              totalParagraphs: translatableParagraphs.length,
             },
             sentences,
             contextMap,

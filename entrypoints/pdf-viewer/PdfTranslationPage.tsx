@@ -40,7 +40,11 @@ export function PdfTranslationPage({
   const translations = state?.translations ?? EMPTY_TRANSLATIONS;
   const status = state?.status ?? 'idle';
 
-  const translatedCount = paragraphs.reduce((acc, p) => acc + (translations[p.id] ? 1 : 0), 0);
+  const translatableTotal = paragraphs.reduce((acc, p) => acc + (p.mergedIntoPrev ? 0 : 1), 0);
+  const translatedCount = paragraphs.reduce(
+    (acc, p) => acc + (!p.mergedIntoPrev && translations[p.id] ? 1 : 0),
+    0,
+  );
 
   useLayoutEffect(() => {
     if (paragraphs.length === 0) {
@@ -92,9 +96,9 @@ export function PdfTranslationPage({
         <span className="pdf-trans-page-tag">
           <TranslateIcon size={12} />
           <span>第 {pageNumber} 页译文</span>
-          {paragraphs.length > 0 && (
+          {translatableTotal > 0 && (
             <span className="pdf-trans-page-stat">
-              {translatedCount} / {paragraphs.length} 段
+              {translatedCount} / {translatableTotal} 段
             </span>
           )}
         </span>
@@ -184,7 +188,9 @@ export function PdfTranslationPage({
                 onMouseEnter={() => onHoverParagraph(para)}
                 onMouseLeave={() => onHoverParagraph(null)}
               >
-                {text ? (
+                {para.mergedIntoPrev ? (
+                  <span className="pdf-trans-merged-hint">↑ 承接上页末尾译文</span>
+                ) : text ? (
                   text
                 ) : status === 'translating' ? (
                   <span className="pdf-trans-skeleton" />
