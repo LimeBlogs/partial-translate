@@ -41,7 +41,7 @@
   overflow: hidden;
   transform-origin: top center;
   will-change: transform, opacity;
-  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+  font-family: 'Microsoft YaHei UI', 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -230,7 +230,7 @@
 
 .pt-qs-inflect-badge {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--md-sys-color-tertiary-container);
@@ -513,5 +513,5 @@
 .pt-qs-pos-word[data-common='true'] .pt-qs-pos-tag {
   background: transparent;
   color: var(--md-sys-color-on-surface-variant);
-  font-weight: 600;
+  font-weight: 500;
 }

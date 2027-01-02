@@ -100,7 +100,7 @@
   background: var(--md-sys-color-surface-container-lowest);
   color: var(--md-sys-color-on-surface);
   text-align: center;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   outline: none;
 }
@@ -110,7 +110,7 @@
 }
 
 .pdf-page-total {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--md-sys-color-on-surface-variant);
   padding-right: 4px;
@@ -119,14 +119,14 @@
 .pdf-scale-label {
   min-width: 46px;
   text-align: center;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--md-sys-color-on-surface-variant);
 }
 
 .pdf-open-btn {
   padding: 7px 14px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .pdf-stage {
@@ -244,7 +244,7 @@
 }
 
 .pdf-notice-lead {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--md-sys-color-on-surface);
 }
 
@@ -261,7 +261,7 @@
   color: var(--md-sys-color-primary);
   padding: 7px 12px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -454,8 +454,8 @@
 }
 
 .pdf-mode-btn {
-  padding: 5px 11px;
-  font-size: 12px;
+  padding: 5px 12px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -544,7 +544,7 @@
   color: var(--md-sys-color-on-surface);
   border-radius: 999px;
   padding: 3px 9px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
