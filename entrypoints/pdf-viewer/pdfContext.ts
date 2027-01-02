@@ -12,6 +12,7 @@ export interface PdfPageParagraph {
   rightRatio: number;
   isHeading: boolean;
   isCaption?: boolean;
+  isFootnote?: boolean;
   wrapsToMargin?: boolean;
   mergedIntoPrev?: boolean;
 }
@@ -474,6 +475,7 @@ interface RawPdfItem {
   top: number;
   bottom: number;
   fontSize: number;
+  isBold: boolean;
 }
 
 interface VisualLine {
@@ -483,7 +485,17 @@ interface VisualLine {
   top: number;
   bottom: number;
   fontSize: number;
+  isBold: boolean;
 }
+
+const BOLD_FONT_REGEX =
+  /(?:bold|black|heavy|demi|semibold|medi|cmbx|sfbx|lmbx|ptmb|phvb|nimbus.*medi|times.*bold)/i;
+
+const SECTION_HEADING_REGEX =
+  /^(?:\d{1,2}(?:\.\d{1,2})*\.?|[A-Z](?:\.\d{1,2})+|[IVXLCDM]{1,5}\.)\s+[A-Za-z][A-Za-z0-9\s\-:,/&'’()?]{1,120}$/;
+
+const COMMON_HEADING_REGEX =
+  /^(?:abstract|introduction|background|related\s+work|preliminaries|overview|methodology|methods?|approach|model|architecture|experiments?|experimental\s+setup|evaluation|results?|findings?|analysis|discussion|limitations?|future\s+work|broader\s+impact|ethical\s+considerations?|ethics\s+statement|conclusions?|summary|acknowledgm?ents?|references|bibliography|appendix(?:\s+[A-Z0-9]+)?)$/i;
 
 function mergeItemsToLines(items: RawPdfItem[]): VisualLine[] {
   if (items.length === 0) return [];
@@ -497,6 +509,8 @@ function mergeItemsToLines(items: RawPdfItem[]): VisualLine[] {
     let top = Infinity;
     let bottom = -Infinity;
     let maxFont = 0;
+    let boldChars = 0;
+    let totalChars = 0;
 
     for (let i = 0; i < group.length; i += 1) {
       const it = group[i]!;
@@ -508,6 +522,9 @@ function mergeItemsToLines(items: RawPdfItem[]): VisualLine[] {
         }
       }
       text += it.str;
+      const charLen = it.str.trim().length;
+      totalChars += charLen;
+      if (it.isBold) boldChars += charLen;
       if (it.left < left) left = it.left;
       if (it.right > right) right = it.right;
       if (it.top < top) top = it.top;
@@ -524,10 +541,37 @@ function mergeItemsToLines(items: RawPdfItem[]): VisualLine[] {
       top,
       bottom,
       fontSize: maxFont || 10,
+      isBold: totalChars > 0 && boldChars / totalChars >= 0.75,
     });
   }
 
   return lines;
+}
+
+export function endsWithTerminalPunctuation(text: string): boolean {
+  const clean = text.trim();
+  if (!clean) return false;
+  if (/[.!?。！？]["'”’)\]]*$/.test(clean)) return true;
+  if (/[.!?。！？]["'”’)\]]*(?:\s*\[\d+(?:\s*[-–—,]\s*\d+)*\])+$/.test(clean)) return true;
+  if (/[^\d][.!?。！？]["'”’)\]]*\s*\d{1,2}$/.test(clean)) return true;
+  return false;
+}
+
+function isLikelyHeadingLine(
+  line: VisualLine,
+  medianFont: number,
+  colLeft: number,
+  effectiveColWidth: number,
+  minMarginReach: number,
+): boolean {
+  const clean = line.text.trim();
+  if (!clean || clean.length > 100) return false;
+  if (line.fontSize < medianFont * 0.96) return false;
+  const wordCount = (clean.match(/[A-Za-z0-9]+/g) ?? []).length;
+  if (wordCount === 0 || wordCount > 12) return false;
+  const rightReach = (line.right - colLeft) / effectiveColWidth;
+  if (rightReach >= minMarginReach && line.fontSize < medianFont * 1.12) return false;
+  return SECTION_HEADING_REGEX.test(clean) || COMMON_HEADING_REGEX.test(clean);
 }
 
 function groupLinesIntoParagraphs(
@@ -535,6 +579,7 @@ function groupLinesIntoParagraphs(
   colWidth: number,
   minExpectedColWidth: number,
   minMarginReach: number,
+  medianFont: number,
 ): Array<{
   text: string;
   left: number;
@@ -542,12 +587,31 @@ function groupLinesIntoParagraphs(
   top: number;
   bottom: number;
   fontSize: number;
+  isBold: boolean;
+  lineCount: number;
   wrapsToMargin: boolean;
 }> {
   if (lines.length === 0) return [];
   const colLeft = Math.min(...lines.map((l) => l.left));
   const colRight = Math.max(...lines.map((l) => l.right));
   const effectiveColWidth = Math.max(colRight - colLeft, minExpectedColWidth, 1);
+
+  const positiveGaps: number[] = [];
+  for (let i = 1; i < lines.length; i += 1) {
+    const prev = lines[i - 1]!;
+    const cur = lines[i]!;
+    if (Math.abs(cur.fontSize - prev.fontSize) > 1.2) continue;
+    const g = cur.top - prev.bottom;
+    if (g >= 0 && g < Math.max(cur.fontSize, prev.fontSize) * 1.1) {
+      positiveGaps.push(g);
+    }
+  }
+  positiveGaps.sort((a, b) => a - b);
+  const normalLineGap =
+    positiveGaps.length >= 3
+      ? positiveGaps[Math.floor(positiveGaps.length * 0.35)]!
+      : null;
+
   const paras: Array<{
     text: string;
     left: number;
@@ -555,6 +619,8 @@ function groupLinesIntoParagraphs(
     top: number;
     bottom: number;
     fontSize: number;
+    isBold: boolean;
+    lineCount: number;
     lastLine: VisualLine;
   }> = [];
 
@@ -568,6 +634,8 @@ function groupLinesIntoParagraphs(
         top: line.top,
         bottom: line.bottom,
         fontSize: line.fontSize,
+        isBold: line.isBold,
+        lineCount: 1,
         lastLine: line,
       });
       continue;
@@ -576,18 +644,28 @@ function groupLinesIntoParagraphs(
     const prev = cur.lastLine;
     const avgHeight = Math.max(8, (prev.bottom - prev.top + (line.bottom - line.top)) / 2);
     const gap = line.top - prev.bottom;
-    const fontJump = Math.abs(line.fontSize - prev.fontSize) > Math.max(2, prev.fontSize * 0.18);
-    const bigGap = gap > avgHeight * 0.82 || gap < -avgHeight * 0.5;
+    const fontJump = Math.abs(line.fontSize - prev.fontSize) > Math.max(1.2, prev.fontSize * 0.12);
+    const dynamicParaGap =
+      normalLineGap !== null && gap > Math.max(normalLineGap * 1.65 + 1.5, avgHeight * 0.42);
+    const bigGap = dynamicParaGap || gap > avgHeight * 0.82 || gap < -avgHeight * 0.5;
+    const prevEndedSentence = endsWithTerminalPunctuation(prev.text);
     const indentedStart =
       line.left - colLeft > avgHeight * 0.85 &&
-      /[.!?:"'”’)\]]$/.test(prev.text);
+      (prevEndedSentence || /[:："'”’)\]]$/.test(prev.text.trim()));
     const prevShortEnd =
       colWidth > 80 &&
-      prev.right - prev.left < colWidth * 0.72 &&
-      /[.!?]["'”’)\]]*$/.test(prev.text);
-    const bulletStart = /^(?:[•·▪◦–—-]|\(?\d{1,2}[.)])\s+/.test(line.text);
+      prev.right - prev.left < effectiveColWidth * 0.88 &&
+      prevEndedSentence;
+    const bulletStart = /^(?:[•·▪◦–—-]|\(?\d{1,2}[.)]|\d{1,2}(?:\.\d{1,2})+\.?)\s+/.test(line.text);
+    const prevHeadingLine =
+      cur.lineCount === 1 &&
+      (isLikelyHeadingLine(prev, medianFont, colLeft, effectiveColWidth, minMarginReach) ||
+        (prev.isBold &&
+          !line.isBold &&
+          prev.fontSize >= medianFont * 0.96 &&
+          (prev.right - colLeft) / effectiveColWidth < minMarginReach));
 
-    if (fontJump || bigGap || indentedStart || prevShortEnd || bulletStart) {
+    if (fontJump || bigGap || indentedStart || prevShortEnd || bulletStart || prevHeadingLine) {
       paras.push({
         text: line.text,
         left: line.left,
@@ -595,6 +673,8 @@ function groupLinesIntoParagraphs(
         top: line.top,
         bottom: line.bottom,
         fontSize: line.fontSize,
+        isBold: line.isBold,
+        lineCount: 1,
         lastLine: line,
       });
       continue;
@@ -609,6 +689,8 @@ function groupLinesIntoParagraphs(
     cur.right = Math.max(cur.right, line.right);
     cur.top = Math.min(cur.top, line.top);
     cur.bottom = Math.max(cur.bottom, line.bottom);
+    cur.isBold = cur.isBold && line.isBold;
+    cur.lineCount += 1;
     cur.lastLine = line;
   }
 
@@ -675,12 +757,17 @@ export async function extractPdfPageParagraphs(
   const pageH = Math.max(1, viewport.height);
   const textContent = await page.getTextContent();
 
+  const styles = (textContent.styles ?? {}) as Record<string, { fontFamily?: string }>;
+  const vt = viewport.transform;
   const rawItems: RawPdfItem[] = [];
   for (const raw of textContent.items) {
     if (!('str' in raw) || typeof raw.str !== 'string') continue;
     if (!raw.str.trim()) continue;
     const tx = raw.transform;
     if (!Array.isArray(tx) || tx.length < 6) continue;
+    const m0 = (vt[0] ?? 1) * (tx[0] ?? 0) + (vt[2] ?? 0) * (tx[1] ?? 0);
+    const m1 = (vt[1] ?? 0) * (tx[0] ?? 0) + (vt[3] ?? 1) * (tx[1] ?? 0);
+    if (Math.abs(m1) > Math.abs(m0) * 0.45) continue;
     const fontSize = Math.max(6, Math.hypot(tx[2] ?? 0, tx[3] ?? 0) || raw.height || 10);
     const [vx, vy] = viewport.convertToViewportPoint(tx[4] ?? 0, tx[5] ?? 0);
     const w = Math.max(1, (raw.width || 0) * viewport.scale);
@@ -689,7 +776,10 @@ export async function extractPdfPageParagraphs(
     const left = Math.max(0, vx);
     const right = Math.min(pageW, vx + w);
     if (bottom <= top || right <= left) continue;
-    rawItems.push({ str: raw.str, left, right, top, bottom, fontSize });
+    const fontName = 'fontName' in raw && typeof raw.fontName === 'string' ? raw.fontName : '';
+    const fontFamily = fontName ? (styles[fontName]?.fontFamily ?? '') : '';
+    const isBold = BOLD_FONT_REGEX.test(`${fontName} ${fontFamily}`);
+    rawItems.push({ str: raw.str, left, right, top, bottom, fontSize, isBold });
   }
 
   if (rawItems.length === 0) return [];
@@ -724,6 +814,8 @@ export async function extractPdfPageParagraphs(
     top: number;
     bottom: number;
     fontSize: number;
+    isBold: boolean;
+    lineCount: number;
     wrapsToMargin: boolean;
   }>;
 
@@ -741,25 +833,28 @@ export async function extractPdfPageParagraphs(
       pageW * 0.85,
       pageW * 0.58,
       0.7,
+      medianFont,
     );
     const middleSpan = groupLinesIntoParagraphs(
       spanLines.filter((l) => l.bottom > colTop + 6 && l.top < colBottom - 6),
       pageW * 0.85,
       pageW * 0.58,
       0.7,
+      medianFont,
     );
     const bottomBanner = groupLinesIntoParagraphs(
       spanLines.filter((l) => l.top >= colBottom - 6),
       pageW * 0.85,
       pageW * 0.58,
       0.7,
+      medianFont,
     );
-    const leftParas = groupLinesIntoParagraphs(leftLines, pageW * 0.45, pageW * 0.36, 0.62);
-    const rightParas = groupLinesIntoParagraphs(rightLines, pageW * 0.45, pageW * 0.36, 0.62);
+    const leftParas = groupLinesIntoParagraphs(leftLines, pageW * 0.45, pageW * 0.36, 0.62, medianFont);
+    const rightParas = groupLinesIntoParagraphs(rightLines, pageW * 0.45, pageW * 0.36, 0.62, medianFont);
     rawParas = [...topBanner, ...leftParas, ...middleSpan, ...rightParas, ...bottomBanner];
   } else {
     const allLines = mergeItemsToLines(rawItems);
-    rawParas = groupLinesIntoParagraphs(allLines, pageW * 0.85, pageW * 0.58, 0.7);
+    rawParas = groupLinesIntoParagraphs(allLines, pageW * 0.85, pageW * 0.58, 0.7, medianFont);
   }
 
   const out: PdfPageParagraph[] = [];
@@ -767,26 +862,54 @@ export async function extractPdfPageParagraphs(
   for (const p of rawParas) {
     const clean = p.text.replace(/\s+/g, ' ').trim();
     if (!clean) continue;
-    if (isNonProsePdfParagraph(clean)) continue;
+    const topRatio = Math.max(0, Math.min(1, p.top / pageH));
     const isCaption = CAPTION_START_REGEX.test(clean);
-    const isHeading = !isCaption && p.fontSize >= medianFont * 1.18 && clean.length <= 160;
-    if (!isHeading && !isEligibleLlmText(clean, { nearProse: true })) {
-      continue;
-    }
-    if (isHeading && !/[A-Za-z]{2,}/.test(clean)) {
-      continue;
+    const isFootnote = !isCaption && topRatio >= 0.68 && p.fontSize <= medianFont * 0.92;
+    const looksLikeNoiseHeading =
+      /^\s*(?:arXiv:\d{4}\.\d{4,5}|(?:Table|Figure|Fig\.|Eq\.|Algorithm)\s+\d+[A-Za-z]?\.?)\s*$/i.test(
+        clean,
+      ) ||
+      /(?:https?|ftp):\/\/\S+|\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/i.test(clean) ||
+      (clean.match(MATH_SYMBOL_REGEX) ?? []).length >= 2;
+    const hasHeadingWord = /[A-Za-z]{2,}/.test(clean);
+    const endsLikeSentence = /[.,;]["'”’)\]]*$/.test(clean);
+    const wordCount = (clean.match(/[A-Za-z0-9]+/g) ?? []).length;
+    const isLargeHeading = p.fontSize >= medianFont * 1.12 && clean.length <= 160;
+    const isStructuredHeading =
+      !isFootnote &&
+      p.fontSize >= medianFont * 0.96 &&
+      !p.wrapsToMargin &&
+      p.lineCount <= 2 &&
+      !endsLikeSentence &&
+      wordCount <= 12 &&
+      (SECTION_HEADING_REGEX.test(clean) ||
+        COMMON_HEADING_REGEX.test(clean) ||
+        (p.isBold && clean.length <= 90 && wordCount <= 10));
+    const isHeading =
+      !isCaption &&
+      !isFootnote &&
+      !looksLikeNoiseHeading &&
+      hasHeadingWord &&
+      (isLargeHeading || isStructuredHeading);
+
+    if (!isHeading) {
+      if (isNonProsePdfParagraph(clean)) continue;
+      if (!isEligibleLlmText(clean, { nearProse: true })) {
+        continue;
+      }
     }
     seq += 1;
     out.push({
       id: `p${pageNumber}-${seq}`,
       pageNumber,
       text: clean,
-      topRatio: Math.max(0, Math.min(1, p.top / pageH)),
+      topRatio,
       bottomRatio: Math.max(0, Math.min(1, p.bottom / pageH)),
       leftRatio: Math.max(0, Math.min(1, p.left / pageW)),
       rightRatio: Math.max(0, Math.min(1, p.right / pageW)),
       isHeading,
       isCaption,
+      isFootnote,
       wrapsToMargin: p.wrapsToMargin,
     });
   }

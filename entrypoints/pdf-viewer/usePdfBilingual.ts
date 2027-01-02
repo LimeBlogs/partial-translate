@@ -14,7 +14,11 @@ import {
   type LlmSentencePayload,
   type UserSettings,
 } from '../../lib/types';
-import { extractPdfPageParagraphs, type PdfPageParagraph } from './pdfContext';
+import {
+  endsWithTerminalPunctuation,
+  extractPdfPageParagraphs,
+  type PdfPageParagraph,
+} from './pdfContext';
 
 export type PdfPageTransStatus = 'idle' | 'extracting' | 'translating' | 'done' | 'error';
 
@@ -69,8 +73,7 @@ export function usePdfBilingual({
 
   const llmConfigured = Boolean(settings.llm.baseUrl.trim() && settings.llm.model.trim());
 
-  const hasTerminalPunctuation = (text: string): boolean =>
-    /[.!?。！？]["'”’)\]]*$/.test(text.trim());
+  const hasTerminalPunctuation = (text: string): boolean => endsWithTerminalPunctuation(text);
 
   const startsAsStructuralBlock = (text: string): boolean => {
     const clean = text.trim();
@@ -102,7 +105,7 @@ export function usePdfBilingual({
     if (prevParas.length === 0 || nextParas.length === 0) return null;
 
     let prevIdx = prevParas.length - 1;
-    while (prevIdx >= 0 && prevParas[prevIdx]!.isCaption) {
+    while (prevIdx >= 0 && (prevParas[prevIdx]!.isCaption || prevParas[prevIdx]!.isFootnote)) {
       prevIdx -= 1;
     }
     if (prevIdx < 0) return null;
