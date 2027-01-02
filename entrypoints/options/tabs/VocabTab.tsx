@@ -266,7 +266,7 @@ export function VocabTab({ settings, counts, onPatchSettings }: VocabTabProps) {
             <div>
               <div className={layout.cardTitle}>离开单词立即收起词卡</div>
               <div className={layout.cardSub} style={{ marginBottom: 0 }}>
-                开启后仅在光标停留在单词上时显示词卡，移入词卡区域不会保持显示，也不遮挡下方点击。
+                开启后仅在光标停留在单词上时显示词卡。
               </div>
             </div>
             <M3Switch
@@ -311,7 +311,7 @@ export function VocabTab({ settings, counts, onPatchSettings }: VocabTabProps) {
 
         <div className="m3-card">
           <div className={layout.cardTitle}>快速方案</div>
-          <div className={layout.cardSub}>一键切换常用学习阶段</div>
+          <div className={layout.cardSub}>切换常用学习阶段</div>
           <div className={panels.presetRow}>
             <motion.button
               type="button"

@@ -209,7 +209,7 @@ export function AppearanceTab({ settings, primaryHex, onPatchSettings }: Appeara
         <div className="m3-card">
           <div className={layout.cardTitle}>词卡触发方式</div>
           <div className={layout.cardSub}>
-            选择如何唤出单词卡片
+            如何唤出单词卡片
           </div>
           <div
             className="m3-segmented"
@@ -256,7 +256,7 @@ export function AppearanceTab({ settings, primaryHex, onPatchSettings }: Appeara
             <div>
               <div className={layout.cardTitle}>快捷查词面板</div>
               <div className={layout.cardSub} style={{ marginBottom: 0 }}>
-                在任意网页按快捷键唤出搜索框
+                任意网页按何种快捷键唤出搜索框
               </div>
             </div>
             <M3Switch
@@ -302,7 +302,7 @@ export function AppearanceTab({ settings, primaryHex, onPatchSettings }: Appeara
         <div className="m3-card">
           <div className={layout.cardTitle}>词卡出场动效</div>
           <div className={layout.cardSub}>
-            选择词卡弹出和收起时的过渡风格
+            词卡弹出和收起时的过渡风格
           </div>
           <div
             className="m3-segmented"
@@ -340,7 +340,7 @@ export function AppearanceTab({ settings, primaryHex, onPatchSettings }: Appeara
           <div className="m3-card">
             <div className={layout.cardTitle}>词卡悬浮延迟</div>
             <div className={layout.cardSub}>
-              设置光标停留在目标单词或短语上多久后弹出词卡
+              光标停留在目标单词或短语上多久后弹出词卡
             </div>
             <div className={controls.sliderRow}>
               <input

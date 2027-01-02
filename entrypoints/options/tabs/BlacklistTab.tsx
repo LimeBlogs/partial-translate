@@ -65,7 +65,7 @@ export function BlacklistTab({ blacklist, onPatchSettings }: BlacklistTabProps) 
 
         {blacklist.length === 0 ? (
           <div className={controls.emptyState}>
-            黑名单目前是空的。
+            空空如也。
           </div>
         ) : (
           <div className={controls.listStack}>
