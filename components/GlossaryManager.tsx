@@ -417,7 +417,7 @@ export function GlossaryManager() {
               <div>
                 <h1 className={layout.heading}>自定义词表</h1>
                 <p className={`${layout.desc} ${styles.headerDesc}`}>
-                  越靠上的词表优先级越高，指定网站专属词表优先于全网通用。
+                  用于弥补单词和术语的不足
                 </p>
               </div>
               <div className={styles.headerActions}>

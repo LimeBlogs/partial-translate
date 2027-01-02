@@ -31,7 +31,7 @@ export function VocabTab({ settings, counts, onPatchSettings }: VocabTabProps) {
   return (
     <>
       <h1 className={layout.heading}>词库等级</h1>
-      <p className={layout.desc}>勾选你想在网页上自动高亮的词库范围，系统会自动匹配。</p>
+      <p className={layout.desc}>词库和一些功能的基础配置</p>
 
       <div className={layout.stack}>
         <div
@@ -90,7 +90,7 @@ export function VocabTab({ settings, counts, onPatchSettings }: VocabTabProps) {
             <div>
               <div className={layout.cardTitle}>悬浮标注模式</div>
               <div className={layout.cardSub} style={{ marginBottom: 0 }}>
-                开启后在可视区域内的目标词和短语正上方直接悬浮显示词性与简短中文，不破坏原网页布局。
+                开启后在可视区域内的目标词和短语正上方直接悬浮显示词性与简短中文。
               </div>
             </div>
             <M3Switch
@@ -240,7 +240,7 @@ export function VocabTab({ settings, counts, onPatchSettings }: VocabTabProps) {
                       大爆炸宽泛模式
                     </div>
                     <div className={layout.cardSub} style={{ marginBottom: 0 }}>
-                      开启后不再限制离线词典必须收录，冷门词、专有名词及 GPT-4、Web3 等也能一起炸开查义；关闭则只保留本地词典能查到的词。
+                      开启后，冷门、专有等非词典内的单词也可查询
                     </div>
                   </div>
                   <M3Switch
@@ -280,7 +280,7 @@ export function VocabTab({ settings, counts, onPatchSettings }: VocabTabProps) {
         <div className="m3-card">
           <div className={layout.cardTitle}>语境词性引擎</div>
           <div className={layout.cardSub}>
-            按需加载当前所选引擎，在后台单实例离线运行，切换后立即生效
+            按需加载当前所选引擎，切换后立即生效
           </div>
           <div className="m3-segmented" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
             {(

@@ -138,7 +138,7 @@ export function LlmSettingsPanel({ config, onChange }: LlmSettingsPanelProps) {
     <div>
       <h1 className={layout.heading}>大模型翻译</h1>
       <p className={layout.desc}>
-        配置 OpenAI 兼容接口后，可手动触发整页逐句悬浮翻译，过短的界面元素继续沿用本地词典。
+        整页翻译和大爆炸划词翻译的基础。
       </p>
 
       <div className={layout.stack}>
@@ -321,7 +321,7 @@ export function LlmSettingsPanel({ config, onChange }: LlmSettingsPanelProps) {
             <span className={styles.fieldHint}>{config.systemPrompt.length} 字</span>
           </div>
           <div className={layout.cardSub}>
-            可自定义，后续工具调用循环会直接把它作为指令发给模型。
+            后续工具调用循环会直接把它作为指令发给模型。
           </div>
           <textarea
             className={styles.promptArea}
@@ -332,7 +332,7 @@ export function LlmSettingsPanel({ config, onChange }: LlmSettingsPanelProps) {
         </div>
 
         <div className="m3-card">
-          <div className={layout.cardTitle}>运行参数</div>
+          <div className={layout.cardTitle}>参数</div>
           <div className={layout.cardSub}>
             控制每批送给模型的句子数量、工具循环上限和输出随机度。
           </div>

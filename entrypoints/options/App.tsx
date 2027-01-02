@@ -76,7 +76,7 @@ export default function App() {
       .then((res) => {
         if (res) setCounts(res as DictCountsResponse);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       unsub();
@@ -106,7 +106,7 @@ export default function App() {
     { id: 'glossaries', label: '自定义词表', icon: <ListAltIcon size={20} /> },
     { id: 'llm', label: '大模型翻译', icon: <SparklesIcon size={20} /> },
     { id: 'appearance', label: '外观与主题', icon: <PaletteIcon size={20} /> },
-    { id: 'blacklist', label: '网站黑名单', icon: <BlockIcon size={20} />, badge: settings.blacklist.length },
+    { id: 'blacklist', label: '黑名单', icon: <BlockIcon size={20} />, badge: settings.blacklist.length },
     { id: 'known', label: '已认识词库', icon: <CheckCircleIcon size={20} />, badge: totalKnownCount },
     { id: 'about', label: '关于与致谢', icon: <InfoIcon size={20} /> },
   ];

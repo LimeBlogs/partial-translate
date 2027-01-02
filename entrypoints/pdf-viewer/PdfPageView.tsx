@@ -142,31 +142,58 @@ export function PdfPageView({
         if (cancelled) return;
 
         const spans = Array.from(textContainer.querySelectorAll<HTMLSpanElement>('span'));
-        for (const span of spans) {
+        const isWhitespaceOnly = (el: HTMLSpanElement) => !/\S/.test(el.textContent ?? '');
+        const findNextVisibleSpan = (fromIdx: number): HTMLSpanElement | null => {
+          for (let j = fromIdx + 1; j < spans.length; j += 1) {
+            const candidate = spans[j]!;
+            if (!isWhitespaceOnly(candidate)) return candidate;
+          }
+          return null;
+        };
+
+        for (let i = 0; i < spans.length; i += 1) {
+          const span = spans[i]!;
           if (span.childNodes.length !== 1 || span.firstChild?.nodeType !== Node.TEXT_NODE) {
             continue;
           }
           const raw = span.firstChild.nodeValue ?? '';
           if (!raw) continue;
-          if (/^[ \t\u00a0]+$/.test(raw)) {
-            const next = span.nextSibling;
+
+          if (!/\S/.test(raw)) {
+            const rect = span.getBoundingClientRect();
+            const nextVisible = findNextVisibleSpan(i);
+            const nextRect = nextVisible?.getBoundingClientRect();
             const atLineEnd =
-              !next ||
-              (next.nodeType === Node.ELEMENT_NODE && (next as Element).tagName === 'BR');
-            if (raw.length >= 2 || atLineEnd) {
+              !nextRect ||
+              rect.height === 0 ||
+              Math.abs(nextRect.top - rect.top) > Math.max(rect.height, nextRect.height) * 0.55 ||
+              nextRect.left < rect.left - 4;
+            const isStretchedBlank = rect.height > 0 && rect.width > rect.height * 1.1;
+            if (atLineEnd || isStretchedBlank || raw.length >= 2) {
               span.classList.add('pdf-ws-noop');
             }
             continue;
           }
-          const trailMatch = raw.match(/([ \t\u00a0]{2,})$/);
+
+          const trailMatch = raw.match(/([ \t\u00a0]+)$/);
           if (trailMatch && trailMatch[1]) {
-            const head = raw.slice(0, raw.length - trailMatch[1].length);
-            span.textContent = '';
-            span.appendChild(document.createTextNode(head));
-            const tail = document.createElement('span');
-            tail.className = 'pdf-ws-noop-inline';
-            tail.textContent = trailMatch[1];
-            span.appendChild(tail);
+            const nextVisible = findNextVisibleSpan(i);
+            const rect = span.getBoundingClientRect();
+            const nextRect = nextVisible?.getBoundingClientRect();
+            const atLineEnd =
+              !nextRect ||
+              rect.height === 0 ||
+              Math.abs(nextRect.top - rect.top) > Math.max(rect.height, nextRect.height) * 0.55 ||
+              nextRect.left < rect.left - 4;
+            if (atLineEnd || trailMatch[1].length >= 2) {
+              const head = raw.slice(0, raw.length - trailMatch[1].length);
+              span.textContent = '';
+              span.appendChild(document.createTextNode(head));
+              const tail = document.createElement('span');
+              tail.className = 'pdf-ws-noop-inline';
+              tail.textContent = trailMatch[1];
+              span.appendChild(tail);
+            }
           }
         }
 

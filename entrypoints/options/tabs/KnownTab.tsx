@@ -47,7 +47,7 @@ export function KnownTab({ knownWords, knownPhrases, onPatchSettings }: KnownTab
     <>
       <h1 className={layout.heading}>已认识词库</h1>
       <p className={layout.desc}>
-        你在悬浮卡片上点过“已认识”的单词和短语会收在这里，不再于网页中标出。
+        你已经学习的词。
       </p>
 
       <div className="m3-card">

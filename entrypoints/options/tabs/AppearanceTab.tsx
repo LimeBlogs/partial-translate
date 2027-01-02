@@ -35,7 +35,7 @@ export function AppearanceTab({ settings, primaryHex, onPatchSettings }: Appeara
   return (
     <>
       <h1 className={layout.heading}>外观与主题</h1>
-      <p className={layout.desc}>支持自定义种子色或自动跟随当前网页的主色调。</p>
+      <p className={layout.desc}>你的局部翻译应该是什么样子的？</p>
 
       <div className={layout.stack}>
         <div className="m3-card">
@@ -73,7 +73,7 @@ export function AppearanceTab({ settings, primaryHex, onPatchSettings }: Appeara
         <div className="m3-card">
           <div className={layout.cardTitle}>取色来源</div>
           <div className={layout.cardSub}>
-            选择固定使用你喜欢的种子色，或者让悬浮卡片和下划线自动融入每个网页自身的配色
+            选择固定使用你喜欢的种子色
           </div>
           <div
             className="m3-segmented"
@@ -209,7 +209,7 @@ export function AppearanceTab({ settings, primaryHex, onPatchSettings }: Appeara
         <div className="m3-card">
           <div className={layout.cardTitle}>词卡触发方式</div>
           <div className={layout.cardSub}>
-            选择如何唤出单词卡片，改为快捷键或点击可彻底避免平时晃动鼠标误触
+            选择如何唤出单词卡片
           </div>
           <div
             className="m3-segmented"
@@ -256,7 +256,7 @@ export function AppearanceTab({ settings, primaryHex, onPatchSettings }: Appeara
             <div>
               <div className={layout.cardTitle}>快捷查词面板</div>
               <div className={layout.cardSub} style={{ marginBottom: 0 }}>
-                在任意网页按快捷键唤出搜索框，实时查英文单词、短语或用中文反查
+                在任意网页按快捷键唤出搜索框
               </div>
             </div>
             <M3Switch
@@ -302,7 +302,7 @@ export function AppearanceTab({ settings, primaryHex, onPatchSettings }: Appeara
         <div className="m3-card">
           <div className={layout.cardTitle}>词卡出场动效</div>
           <div className={layout.cardSub}>
-            选择词卡弹出和收起时的过渡风格，不喜欢动画可直接选瞬间直出
+            选择词卡弹出和收起时的过渡风格
           </div>
           <div
             className="m3-segmented"
@@ -340,7 +340,7 @@ export function AppearanceTab({ settings, primaryHex, onPatchSettings }: Appeara
           <div className="m3-card">
             <div className={layout.cardTitle}>词卡悬浮延迟</div>
             <div className={layout.cardSub}>
-              设置光标停留在目标单词或短语上多久后弹出词卡，调高可减少划过时误触
+              设置光标停留在目标单词或短语上多久后弹出词卡
             </div>
             <div className={controls.sliderRow}>
               <input
