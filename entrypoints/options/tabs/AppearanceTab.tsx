@@ -256,7 +256,7 @@ export function AppearanceTab({ settings, primaryHex, onPatchSettings }: Appeara
             <div>
               <div className={layout.cardTitle}>快捷查词面板</div>
               <div className={layout.cardSub} style={{ marginBottom: 0 }}>
-                任意网页按何种快捷键唤出搜索框
+                按何种快捷键唤出搜索框
               </div>
             </div>
             <M3Switch

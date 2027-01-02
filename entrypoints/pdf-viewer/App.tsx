@@ -1,12 +1,13 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { type ChangeEvent, type DragEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { BookIcon, TranslateIcon, UploadIcon } from '../../components/Icons';
+import { BookIcon, SparklesIcon, TranslateIcon, UploadIcon } from '../../components/Icons';
 import { M3LoadingIndicator } from '../../components/M3LoadingIndicator';
 import { applyM3TokensToElement } from '../../lib/material-you';
 import { getSettings, onSettingsChanged } from '../../lib/storage';
 import { DEFAULT_SETTINGS, type UserSettings } from '../../lib/types';
 import { PdfPageView } from './PdfPageView';
+import { usePdfTranslator } from './usePdfTranslator';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -33,6 +34,15 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
+  const [highlightEnabled, setHighlightEnabled] = useState(true);
+  const [sourceHostname, setSourceHostname] = useState('pdf-local');
+
+  const { highlightTextLayer, closeOverlay, overlay } = usePdfTranslator({
+    settings,
+    highlightEnabled,
+    docTitle,
+    sourceHostname,
+  });
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pageElementsRef = useRef<Map<number, HTMLDivElement>>(new Map());
@@ -90,6 +100,7 @@ export default function App() {
       setError(null);
 
       try {
+        closeOverlay();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes) });
         const loadedDoc = await loadingTask.promise;
         if (seq !== loadSeqRef.current) {
@@ -127,7 +138,7 @@ export default function App() {
         }
       }
     },
-    [computeFitScale],
+    [computeFitScale, closeOverlay],
   );
 
   const openPdfFromUrl = useCallback(
@@ -136,6 +147,11 @@ export default function App() {
       setLoading(true);
       setError(null);
       const title = extractFileNameFromUrl(url);
+      try {
+        setSourceHostname(new URL(url).hostname || 'pdf-online');
+      } catch {
+        setSourceHostname('pdf-online');
+      }
       try {
         const res = await fetch(url, { credentials: 'include' });
         if (!res.ok) {
@@ -176,6 +192,7 @@ export default function App() {
         return;
       }
       const bytes = await file.arrayBuffer();
+      setSourceHostname('pdf-local');
       await openPdfBytes(bytes, file.name);
     },
     [openPdfBytes],
@@ -248,6 +265,13 @@ export default function App() {
     setScale((prev) => Math.round(Math.max(0.5, Math.min(2.6, prev + delta)) * 20) / 20);
   }
 
+  const handleTextLayerReady = useCallback(
+    (_pageNumber: number, textLayer: HTMLElement) => {
+      highlightTextLayer(textLayer);
+    },
+    [highlightTextLayer],
+  );
+
   return (
     <div
       className="pdf-shell"
@@ -255,6 +279,7 @@ export default function App() {
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
+      {overlay}
       <header className="pdf-topbar">
         <div className="pdf-brand">
           <div className="pdf-brand-icon">
@@ -334,6 +359,15 @@ export default function App() {
                   适宽
                 </button>
               </div>
+
+              <button
+                type="button"
+                className={highlightEnabled ? 'm3-btn-tonal pdf-open-btn' : 'm3-btn-surface pdf-open-btn'}
+                onClick={() => setHighlightEnabled((v) => !v)}
+              >
+                <SparklesIcon size={14} />
+                <span>{highlightEnabled ? '生词高亮开' : '生词高亮关'}</span>
+              </button>
             </>
           )}
 
@@ -395,6 +429,7 @@ export default function App() {
               baseHeight={baseSize.h}
               onVisible={handlePageVisible}
               registerElement={registerElement}
+              onTextLayerReady={handleTextLayerReady}
             />
           ))}
         </main>

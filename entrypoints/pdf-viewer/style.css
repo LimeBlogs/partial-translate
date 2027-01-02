@@ -335,3 +335,15 @@
   user-select: none !important;
   pointer-events: none;
 }
+
+.textLayer span.pt-word-mark,
+.textLayer span.pt-phrase-mark {
+  position: static !important;
+  transform: none !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+  white-space: inherit !important;
+  color: transparent !important;
+  cursor: help;
+  pointer-events: auto;
+}

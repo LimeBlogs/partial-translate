@@ -138,7 +138,12 @@ function ensureGlobalListeners(): void {
         if (anchor.nodeType === Node.TEXT_NODE) {
           anchor = anchor.parentNode;
         }
-        if (anchor instanceof HTMLElement && anchor.classList.contains('highlight')) {
+        while (
+          anchor instanceof HTMLElement &&
+          (anchor.classList.contains('highlight') ||
+            anchor.classList.contains('pt-word-mark') ||
+            anchor.classList.contains('pt-phrase-mark'))
+        ) {
           anchor = anchor.parentNode;
         }
 

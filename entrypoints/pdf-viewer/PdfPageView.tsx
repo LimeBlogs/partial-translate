@@ -10,6 +10,7 @@ interface PdfPageViewProps {
   baseHeight: number;
   onVisible?: (pageNumber: number, ratio: number) => void;
   registerElement?: (pageNumber: number, el: HTMLDivElement | null) => void;
+  onTextLayerReady?: (pageNumber: number, textLayer: HTMLElement) => void;
 }
 
 export function PdfPageView({
@@ -20,6 +21,7 @@ export function PdfPageView({
   baseHeight,
   onVisible,
   registerElement,
+  onTextLayerReady,
 }: PdfPageViewProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -161,6 +163,7 @@ export function PdfPageView({
         endOfContent.className = 'endOfContent';
         textContainer.appendChild(endOfContent);
         unregisterSelection = registerPdfTextLayer(textContainer, endOfContent);
+        onTextLayerReady?.(pageNumber, textContainer);
       } catch {
       }
     })();
@@ -178,7 +181,7 @@ export function PdfPageView({
       } catch {
       }
     };
-  }, [doc, pageNumber, scale, inRange]);
+  }, [doc, pageNumber, scale, inRange, onTextLayerReady]);
 
   return (
     <div
