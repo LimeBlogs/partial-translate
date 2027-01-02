@@ -54,7 +54,7 @@ export function PdfTranslationPage({
     }
 
     const padTop = 36;
-    const gap = 8;
+    const gap = 4;
     const nextPos: Record<string, number> = {};
     let cursorY = padTop;
 

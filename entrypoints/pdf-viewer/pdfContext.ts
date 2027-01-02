@@ -44,21 +44,34 @@ function detectTwoColumnLayout(
   leftSegs: RowBox[],
   rightSegs: RowBox[],
   spanSegs: RowBox[],
+  pageW: number,
   pageH: number,
   unitSize: number,
 ): boolean {
-  if (leftSegs.length < 4 || rightSegs.length < 4) return false;
-  if (spanSegs.length >= (leftSegs.length + rightSegs.length) * 0.45) return false;
+  const minColWidth = pageW * 0.22;
+  const leftProse = leftSegs.filter((s) => s.right - s.left >= minColWidth);
+  const rightProse = rightSegs.filter((s) => s.right - s.left >= minColWidth);
+  if (leftProse.length < 5 || rightProse.length < 5) return false;
 
-  const leftTop = Math.min(...leftSegs.map((s) => s.top));
-  const leftBottom = Math.max(...leftSegs.map((s) => s.bottom));
-  const rightTop = Math.min(...rightSegs.map((s) => s.top));
-  const rightBottom = Math.max(...rightSegs.map((s) => s.bottom));
-  const overlap = Math.min(leftBottom, rightBottom) - Math.max(leftTop, rightTop);
-  if (overlap < Math.max(unitSize * 4, pageH * 0.06)) return false;
+  const spanProse = spanSegs.filter((s) => s.right - s.left >= pageW * 0.52);
+  if (spanProse.length >= Math.min(leftProse.length, rightProse.length) * 0.5) return false;
 
-  const leftRights = leftSegs.map((s) => s.right).sort((a, b) => a - b);
-  const rightLefts = rightSegs.map((s) => s.left).sort((a, b) => a - b);
+  const leftTop = Math.min(...leftProse.map((s) => s.top));
+  const leftBottom = Math.max(...leftProse.map((s) => s.bottom));
+  const rightTop = Math.min(...rightProse.map((s) => s.top));
+  const rightBottom = Math.max(...rightProse.map((s) => s.bottom));
+  const overlapTop = Math.max(leftTop, rightTop);
+  const overlapBottom = Math.min(leftBottom, rightBottom);
+  const overlap = overlapBottom - overlapTop;
+  if (overlap < Math.max(unitSize * 5, pageH * 0.08)) return false;
+
+  const interleavedSpans = spanProse.filter(
+    (s) => s.bottom > overlapTop + unitSize && s.top < overlapBottom - unitSize,
+  );
+  if (interleavedSpans.length >= 2) return false;
+
+  const leftRights = leftProse.map((s) => s.right).sort((a, b) => a - b);
+  const rightLefts = rightProse.map((s) => s.left).sort((a, b) => a - b);
   const leftEdge = leftRights[Math.min(leftRights.length - 1, Math.floor(leftRights.length * 0.85))]!;
   const rightEdge = rightLefts[Math.floor(rightLefts.length * 0.15)]!;
   return rightEdge - leftEdge >= Math.max(8, unitSize * 0.9);
@@ -204,7 +217,14 @@ function collectOrderedPageText(textLayer: HTMLElement): OrderedPageText {
     ).flat();
 
   let ordered: Array<Omit<LineItem, 'start' | 'end'>>;
-  const isTwoColumn = detectTwoColumnLayout(leftSegs, rightSegs, spanSegs, layerRect.height, medianH);
+  const isTwoColumn = detectTwoColumnLayout(
+    leftSegs,
+    rightSegs,
+    spanSegs,
+    layerRect.width,
+    layerRect.height,
+    medianH,
+  );
 
   if (isTwoColumn) {
     const colTop = Math.min(
@@ -486,6 +506,7 @@ interface VisualLine {
   bottom: number;
   fontSize: number;
   isBold: boolean;
+  cellCount: number;
 }
 
 const BOLD_FONT_REGEX =
@@ -511,12 +532,16 @@ function mergeItemsToLines(items: RawPdfItem[]): VisualLine[] {
     let maxFont = 0;
     let boldChars = 0;
     let totalChars = 0;
+    let cellCount = 1;
 
     for (let i = 0; i < group.length; i += 1) {
       const it = group[i]!;
       if (i > 0) {
         const prev = group[i - 1]!;
         const gap = it.left - prev.right;
+        if (gap > Math.max(10, Math.max(prev.fontSize, it.fontSize) * 1.1)) {
+          cellCount += 1;
+        }
         if (gap > Math.max(1.5, it.fontSize * 0.16) && !text.endsWith(' ') && !it.str.startsWith(' ')) {
           text += ' ';
         }
@@ -542,6 +567,7 @@ function mergeItemsToLines(items: RawPdfItem[]): VisualLine[] {
       bottom,
       fontSize: maxFont || 10,
       isBold: totalChars > 0 && boldChars / totalChars >= 0.75,
+      cellCount,
     });
   }
 
@@ -590,16 +616,18 @@ function groupLinesIntoParagraphs(
   isBold: boolean;
   lineCount: number;
   wrapsToMargin: boolean;
+  isCentered: boolean;
 }> {
-  if (lines.length === 0) return [];
-  const colLeft = Math.min(...lines.map((l) => l.left));
-  const colRight = Math.max(...lines.map((l) => l.right));
+  const proseLines = lines.filter((l) => l.cellCount < 3);
+  if (proseLines.length === 0) return [];
+  const colLeft = Math.min(...proseLines.map((l) => l.left));
+  const colRight = Math.max(...proseLines.map((l) => l.right));
   const effectiveColWidth = Math.max(colRight - colLeft, minExpectedColWidth, 1);
 
   const positiveGaps: number[] = [];
-  for (let i = 1; i < lines.length; i += 1) {
-    const prev = lines[i - 1]!;
-    const cur = lines[i]!;
+  for (let i = 1; i < proseLines.length; i += 1) {
+    const prev = proseLines[i - 1]!;
+    const cur = proseLines[i]!;
     if (Math.abs(cur.fontSize - prev.fontSize) > 1.2) continue;
     const g = cur.top - prev.bottom;
     if (g >= 0 && g < Math.max(cur.fontSize, prev.fontSize) * 1.1) {
@@ -624,7 +652,7 @@ function groupLinesIntoParagraphs(
     lastLine: VisualLine;
   }> = [];
 
-  for (const line of lines) {
+  for (const line of proseLines) {
     const cur = paras[paras.length - 1];
     if (!cur) {
       paras.push({
@@ -657,6 +685,10 @@ function groupLinesIntoParagraphs(
       prev.right - prev.left < effectiveColWidth * 0.88 &&
       prevEndedSentence;
     const bulletStart = /^(?:[•·▪◦–—-]|\(?\d{1,2}[.)]|\d{1,2}(?:\.\d{1,2})+\.?)\s+/.test(line.text);
+    const prevShortCaption =
+      cur.lineCount === 1 &&
+      CAPTION_START_REGEX.test(prev.text) &&
+      (prev.right - colLeft) / effectiveColWidth < minMarginReach;
     const prevHeadingLine =
       cur.lineCount === 1 &&
       (isLikelyHeadingLine(prev, medianFont, colLeft, effectiveColWidth, minMarginReach) ||
@@ -665,7 +697,15 @@ function groupLinesIntoParagraphs(
           prev.fontSize >= medianFont * 0.96 &&
           (prev.right - colLeft) / effectiveColWidth < minMarginReach));
 
-    if (fontJump || bigGap || indentedStart || prevShortEnd || bulletStart || prevHeadingLine) {
+    if (
+      fontJump ||
+      bigGap ||
+      indentedStart ||
+      prevShortEnd ||
+      bulletStart ||
+      prevShortCaption ||
+      prevHeadingLine
+    ) {
       paras.push({
         text: line.text,
         left: line.left,
@@ -698,7 +738,10 @@ function groupLinesIntoParagraphs(
     const rightReach = (lastLine.right - colLeft) / effectiveColWidth;
     const lastWidthRatio = (lastLine.right - lastLine.left) / effectiveColWidth;
     const wrapsToMargin = rightReach >= minMarginReach && lastWidthRatio >= 0.48;
-    return { ...rest, wrapsToMargin };
+    const isCentered =
+      rest.left - colLeft > effectiveColWidth * 0.08 &&
+      colRight - rest.right > effectiveColWidth * 0.08;
+    return { ...rest, wrapsToMargin, isCentered };
   });
 }
 
@@ -710,7 +753,10 @@ const PDF_STRIP_NOISE_REGEX =
 
 const MATH_SYMBOL_REGEX = /[=≠≈≤≥±×÷∑∏∫∂∇∞∈∉⊂⊃∪∩∀∃→←⇒⇔∧∨¬√∝∼≡⊕⊗^_|{}<>]|[\u0370-\u03ff]/g;
 
-function isNonProsePdfParagraph(text: string): boolean {
+function isNonProsePdfParagraph(
+  text: string,
+  options?: { isCentered?: boolean; lineCount?: number },
+): boolean {
   if (/^\s*(?:arXiv:\d{4}\.\d{4,5}|(?:Table|Figure|Fig\.|Eq\.|Algorithm)\s+\d+[A-Za-z]?\.?)\s*$/i.test(text)) {
     return true;
   }
@@ -724,6 +770,23 @@ function isNonProsePdfParagraph(text: string): boolean {
   const realWords = withoutNoise.match(/[A-Za-z]{3,}(?:['’-][A-Za-z]+)*/g) ?? [];
   if (realWords.length < 2) {
     return true;
+  }
+
+  const eqHits = (text.match(/=/g) ?? []).length;
+  if (eqHits >= 2 && realWords.length <= 8) {
+    return true;
+  }
+  if (eqHits >= 1 && realWords.length <= 5 && (options?.lineCount ?? 1) <= 2) {
+    return true;
+  }
+
+  if (options?.isCentered && (options.lineCount ?? 1) <= 2) {
+    if (/[=≠≈≤≥±×÷∑∏∫∂∇∞∈∉→←⇒⇔]/.test(text)) {
+      return true;
+    }
+    if (/\s[+−-]\s/.test(text) && /\b[a-zA-Z]\b/.test(text)) {
+      return true;
+    }
   }
 
   const allTokens = withoutNoise.split(/\s+/).filter(Boolean);
@@ -805,7 +868,7 @@ export async function extractPdfPageParagraphs(
     }
   }
 
-  const isTwoColumn = detectTwoColumnLayout(leftSegs, rightSegs, spanSegs, pageH, medianFont);
+  const isTwoColumn = detectTwoColumnLayout(leftSegs, rightSegs, spanSegs, pageW, pageH, medianFont);
 
   let rawParas: Array<{
     text: string;
@@ -817,6 +880,7 @@ export async function extractPdfPageParagraphs(
     isBold: boolean;
     lineCount: number;
     wrapsToMargin: boolean;
+    isCentered: boolean;
   }>;
 
   if (isTwoColumn) {
@@ -870,8 +934,9 @@ export async function extractPdfPageParagraphs(
         clean,
       ) ||
       /(?:https?|ftp):\/\/\S+|\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/i.test(clean) ||
+      /[=+≠≈≤≥∑∏∫]/.test(clean) ||
       (clean.match(MATH_SYMBOL_REGEX) ?? []).length >= 2;
-    const hasHeadingWord = /[A-Za-z]{2,}/.test(clean);
+    const hasHeadingWord = /[A-Za-z]{3,}/.test(clean);
     const endsLikeSentence = /[.,;]["'”’)\]]*$/.test(clean);
     const wordCount = (clean.match(/[A-Za-z0-9]+/g) ?? []).length;
     const isLargeHeading = p.fontSize >= medianFont * 1.12 && clean.length <= 160;
@@ -893,7 +958,9 @@ export async function extractPdfPageParagraphs(
       (isLargeHeading || isStructuredHeading);
 
     if (!isHeading) {
-      if (isNonProsePdfParagraph(clean)) continue;
+      if (isNonProsePdfParagraph(clean, { isCentered: p.isCentered, lineCount: p.lineCount })) {
+        continue;
+      }
       if (!isEligibleLlmText(clean, { nearProse: true })) {
         continue;
       }
