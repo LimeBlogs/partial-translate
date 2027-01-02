@@ -35,7 +35,7 @@ export function AppearanceTab({ settings, primaryHex, onPatchSettings }: Appeara
   return (
     <>
       <h1 className={layout.heading}>外观与主题</h1>
-      <p className={layout.desc}>你的局部翻译应该是什么样子的？</p>
+      <p className={layout.desc}>定义你的局部翻译</p>
 
       <div className={layout.stack}>
         <div className="m3-card">

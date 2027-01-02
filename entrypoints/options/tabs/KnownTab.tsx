@@ -47,7 +47,7 @@ export function KnownTab({ knownWords, knownPhrases, onPatchSettings }: KnownTab
     <>
       <h1 className={layout.heading}>已认识词库</h1>
       <p className={layout.desc}>
-        你已经学习的词。
+        你已经认识的词
       </p>
 
       <div className="m3-card">

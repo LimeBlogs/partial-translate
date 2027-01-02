@@ -204,7 +204,7 @@ export function AboutTab({
   return (
     <>
       <h1 className={layout.heading}>关于</h1>
-      <p className={layout.desc}>应用信息、数据备份与隐私声明。</p>
+      <p className={layout.desc}>应用信息、数据备份与隐私声明</p>
 
       <div className={layout.stack}>
         <div className="m3-card">
@@ -258,7 +258,7 @@ export function AboutTab({
               <div className={about.backupRowInfo}>
                 <div className={about.backupRowTitle}>导出完整备份</div>
                 <div className={about.backupRowSub}>
-                  将所有设置、词库与自定义词表打包为本地 JSON 文件
+                  将所有设置、词库与自定义词表打包并导出
                 </div>
               </div>
               <div className={about.backupRowControls}>
@@ -364,7 +364,7 @@ export function AboutTab({
             <div>
               <div className={about.foldTitle}>隐私政策</div>
               <div className={about.foldSummary}>
-                核心功能纯本地离线运行，不收集任何浏览记录或个人数据
+                点击展开详情
               </div>
             </div>
             <motion.span
@@ -475,7 +475,7 @@ export function AboutTab({
             <div>
               <div className={about.foldTitle}>开源致谢</div>
               <div className={about.foldSummary}>
-                基于 ECDICT、english-phrases、UD_English-EWT 等开源数据与工具构建
+                点击展开详情
               </div>
             </div>
             <motion.span

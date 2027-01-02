@@ -272,6 +272,8 @@
   transform-origin: 0 0;
   caret-color: CanvasText;
   z-index: 2;
+  -moz-user-select: none;
+  user-select: none;
   --min-font-size: 1;
   --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
   --min-font-size-inv: calc(1 / var(--min-font-size));
@@ -284,6 +286,7 @@
   white-space: pre;
   cursor: text;
   transform-origin: 0% 0%;
+  -moz-user-select: text;
   user-select: text;
 }
 
@@ -329,12 +332,6 @@
 }
 
 .textLayer .pdf-ws-noop {
-  user-select: none !important;
-  pointer-events: none;
-}
-
-.textLayer .pdf-ws-noop-inline {
-  position: static !important;
   user-select: none !important;
   pointer-events: none;
 }

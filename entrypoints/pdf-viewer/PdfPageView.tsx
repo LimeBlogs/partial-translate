@@ -1,5 +1,6 @@
 import { type PDFDocumentProxy, TextLayer } from 'pdfjs-dist';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { registerPdfTextLayer } from './pdfSelection';
 
 interface PdfPageViewProps {
   doc: PDFDocumentProxy;
@@ -90,6 +91,7 @@ export function PdfPageView({
     let cancelled = false;
     let renderTask: { cancel: () => void; promise: Promise<void> } | null = null;
     let textLayer: TextLayer | null = null;
+    let unregisterSelection: (() => void) | null = null;
 
     void (async () => {
       try {
@@ -142,57 +144,15 @@ export function PdfPageView({
         if (cancelled) return;
 
         const spans = Array.from(textContainer.querySelectorAll<HTMLSpanElement>('span'));
-        const isWhitespaceOnly = (el: HTMLSpanElement) => !/\S/.test(el.textContent ?? '');
-        const findNextVisibleSpan = (fromIdx: number): HTMLSpanElement | null => {
-          for (let j = fromIdx + 1; j < spans.length; j += 1) {
-            const candidate = spans[j]!;
-            if (!isWhitespaceOnly(candidate)) return candidate;
-          }
-          return null;
-        };
-
-        for (let i = 0; i < spans.length; i += 1) {
-          const span = spans[i]!;
+        for (const span of spans) {
           if (span.childNodes.length !== 1 || span.firstChild?.nodeType !== Node.TEXT_NODE) {
             continue;
           }
           const raw = span.firstChild.nodeValue ?? '';
-          if (!raw) continue;
-
-          if (!/\S/.test(raw)) {
+          if (raw && !/\S/.test(raw)) {
             const rect = span.getBoundingClientRect();
-            const nextVisible = findNextVisibleSpan(i);
-            const nextRect = nextVisible?.getBoundingClientRect();
-            const atLineEnd =
-              !nextRect ||
-              rect.height === 0 ||
-              Math.abs(nextRect.top - rect.top) > Math.max(rect.height, nextRect.height) * 0.55 ||
-              nextRect.left < rect.left - 4;
-            const isStretchedBlank = rect.height > 0 && rect.width > rect.height * 1.1;
-            if (atLineEnd || isStretchedBlank || raw.length >= 2) {
+            if (raw.length >= 2 || (rect.height > 0 && rect.width > rect.height * 1.1)) {
               span.classList.add('pdf-ws-noop');
-            }
-            continue;
-          }
-
-          const trailMatch = raw.match(/([ \t\u00a0]+)$/);
-          if (trailMatch && trailMatch[1]) {
-            const nextVisible = findNextVisibleSpan(i);
-            const rect = span.getBoundingClientRect();
-            const nextRect = nextVisible?.getBoundingClientRect();
-            const atLineEnd =
-              !nextRect ||
-              rect.height === 0 ||
-              Math.abs(nextRect.top - rect.top) > Math.max(rect.height, nextRect.height) * 0.55 ||
-              nextRect.left < rect.left - 4;
-            if (atLineEnd || trailMatch[1].length >= 2) {
-              const head = raw.slice(0, raw.length - trailMatch[1].length);
-              span.textContent = '';
-              span.appendChild(document.createTextNode(head));
-              const tail = document.createElement('span');
-              tail.className = 'pdf-ws-noop-inline';
-              tail.textContent = trailMatch[1];
-              span.appendChild(tail);
             }
           }
         }
@@ -200,12 +160,15 @@ export function PdfPageView({
         const endOfContent = document.createElement('div');
         endOfContent.className = 'endOfContent';
         textContainer.appendChild(endOfContent);
+        unregisterSelection = registerPdfTextLayer(textContainer, endOfContent);
       } catch {
       }
     })();
 
     return () => {
       cancelled = true;
+      unregisterSelection?.();
+      unregisterSelection = null;
       try {
         renderTask?.cancel();
       } catch {
@@ -217,18 +180,6 @@ export function PdfPageView({
     };
   }, [doc, pageNumber, scale, inRange]);
 
-  useEffect(() => {
-    const clearSelecting = () => {
-      textLayerRef.current?.classList.remove('selecting');
-    };
-    window.addEventListener('mouseup', clearSelecting);
-    window.addEventListener('blur', clearSelecting);
-    return () => {
-      window.removeEventListener('mouseup', clearSelecting);
-      window.removeEventListener('blur', clearSelecting);
-    };
-  }, []);
-
   return (
     <div
       ref={hostRef}
@@ -238,19 +189,16 @@ export function PdfPageView({
         {
           width: pageSize.w,
           height: pageSize.h,
-          '--total-scale-factor': scale,
+          '--user-unit': 1,
           '--scale-factor': scale,
+          '--total-scale-factor': scale,
+          '--scale-round-x': '1px',
+          '--scale-round-y': '1px',
         } as CSSProperties
       }
     >
       <canvas ref={canvasRef} className="pdf-page-canvas" />
-      <div
-        ref={textLayerRef}
-        className="textLayer"
-        onMouseDown={() => {
-          textLayerRef.current?.classList.add('selecting');
-        }}
-      />
+      <div ref={textLayerRef} className="textLayer" lang="en" />
       <span className="pdf-page-badge">{pageNumber}</span>
     </div>
   );

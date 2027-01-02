@@ -35,7 +35,7 @@ export function BlacklistTab({ blacklist, onPatchSettings }: BlacklistTabProps) 
   return (
     <>
       <h1 className={layout.heading}>黑名单</h1>
-      <p className={layout.desc}>加入黑名单的网站将禁用高亮和悬浮翻译。</p>
+      <p className={layout.desc}>加入黑名单的网站将禁用高亮和悬浮翻译</p>
 
       <div className="m3-card">
         <form

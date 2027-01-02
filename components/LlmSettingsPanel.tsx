@@ -138,7 +138,7 @@ export function LlmSettingsPanel({ config, onChange }: LlmSettingsPanelProps) {
     <div>
       <h1 className={layout.heading}>大模型翻译</h1>
       <p className={layout.desc}>
-        整页翻译和大爆炸划词翻译的基础。
+        整页翻译和划词翻译的基础
       </p>
 
       <div className={layout.stack}>
