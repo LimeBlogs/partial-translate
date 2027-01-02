@@ -1,15 +1,23 @@
+import { AnimatePresence, motion } from 'motion/react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { type ChangeEvent, type DragEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { BookIcon, SparklesIcon, TranslateIcon, UploadIcon } from '../../components/Icons';
 import { M3LoadingIndicator } from '../../components/M3LoadingIndicator';
 import { applyM3TokensToElement } from '../../lib/material-you';
+import { M3_EASE_DECELERATE, M3_SPRING_EXPRESSIVE } from '../../lib/motion';
 import { getSettings, onSettingsChanged } from '../../lib/storage';
 import { DEFAULT_SETTINGS, type UserSettings } from '../../lib/types';
+import type { PdfPageParagraph } from './pdfContext';
 import { PdfPageView } from './PdfPageView';
+import { PdfTranslationPage } from './PdfTranslationPage';
+import { PdfVocabSidebar } from './PdfVocabSidebar';
+import { usePdfBilingual } from './usePdfBilingual';
 import { usePdfTranslator } from './usePdfTranslator';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+
+type PdfViewMode = 'read' | 'vocab' | 'bilingual';
 
 function extractFileNameFromUrl(rawUrl: string): string {
   try {
@@ -31,17 +39,39 @@ export default function App() {
   const [pageInput, setPageInput] = useState('1');
   const [scale, setScale] = useState(1.25);
   const [baseSize, setBaseSize] = useState<{ w: number; h: number }>({ w: 612, h: 792 });
+  const [pageSizes, setPageSizes] = useState<Record<number, { w: number; h: number }>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [highlightEnabled, setHighlightEnabled] = useState(true);
+  const [viewMode, setViewMode] = useState<PdfViewMode>('read');
+  const viewModeRef = useRef<PdfViewMode>('read');
+  viewModeRef.current = viewMode;
+  const [hoveredParagraph, setHoveredParagraph] = useState<PdfPageParagraph | null>(null);
   const [sourceHostname, setSourceHostname] = useState('pdf-local');
 
-  const { highlightTextLayer, closeOverlay, overlay } = usePdfTranslator({
-    settings,
-    highlightEnabled,
+  const { highlightTextLayer, highlightVersion, markKnownItem, closeOverlay, overlay } =
+    usePdfTranslator({
+      settings,
+      highlightEnabled,
+      docTitle,
+      sourceHostname,
+    });
+
+  const {
+    pagesMap,
+    llmConfigured,
+    activePageTranslating,
+    autoRunning,
+    translateSinglePage,
+    startAutoTranslateFrom,
+    cancelActiveJob,
+  } = usePdfBilingual({
+    doc,
+    numPages,
     docTitle,
     sourceHostname,
+    settings,
   });
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -87,10 +117,18 @@ export default function App() {
     };
   }, []);
 
-  const computeFitScale = useCallback((pageWidth: number): number => {
-    const available = Math.max(320, Math.min(960, window.innerWidth - 64));
+  const computeFitScale = useCallback((pageWidth: number, mode: PdfViewMode): number => {
+    const vw = window.innerWidth || 1280;
+    let available: number;
+    if (mode === 'bilingual') {
+      available = Math.max(300, Math.min(720, (vw - 72) / 2));
+    } else if (mode === 'vocab') {
+      available = Math.max(320, Math.min(880, vw - 350));
+    } else {
+      available = Math.max(320, Math.min(960, vw - 64));
+    }
     const raw = available / pageWidth;
-    return Math.round(Math.max(0.6, Math.min(2.2, raw)) * 20) / 20;
+    return Math.round(Math.max(0.55, Math.min(2.2, raw)) * 20) / 20;
   }, []);
 
   const openPdfBytes = useCallback(
@@ -120,7 +158,9 @@ export default function App() {
         if (seq !== loadSeqRef.current) return;
 
         setBaseSize({ w: vp.width, h: vp.height });
-        setScale(computeFitScale(vp.width));
+        setPageSizes({});
+        setHoveredParagraph(null);
+        setScale(computeFitScale(vp.width, viewModeRef.current));
         setDoc(loadedDoc);
         setNumPages(loadedDoc.numPages);
         setCurrentPage(1);
@@ -170,11 +210,14 @@ export default function App() {
     [openPdfBytes],
   );
 
+  const openPdfFromUrlRef = useRef(openPdfFromUrl);
+  openPdfFromUrlRef.current = openPdfFromUrl;
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const src = params.get('src')?.trim();
     if (src && /^https?:\/\//i.test(src)) {
-      void openPdfFromUrl(src);
+      void openPdfFromUrlRef.current(src);
     }
     return () => {
       if (loadingTaskRef.current) {
@@ -182,7 +225,25 @@ export default function App() {
         loadingTaskRef.current = null;
       }
     };
-  }, [openPdfFromUrl]);
+  }, []);
+
+  useEffect(() => {
+    if (viewMode !== 'bilingual' || !doc || !llmConfigured) return;
+    if (autoRunning || activePageTranslating !== null) return;
+    const curState = pagesMap[currentPage];
+    if (!curState || curState.status === 'idle') {
+      void translateSinglePage(currentPage, false);
+    }
+  }, [
+    viewMode,
+    doc,
+    llmConfigured,
+    currentPage,
+    pagesMap,
+    autoRunning,
+    activePageTranslating,
+    translateSinglePage,
+  ]);
 
   const handleFileSelected = useCallback(
     async (file: File | undefined) => {
@@ -250,6 +311,14 @@ export default function App() {
     }
   }, []);
 
+  const handlePageSized = useCallback((pageNumber: number, size: { w: number; h: number }) => {
+    setPageSizes((prev) => {
+      const cur = prev[pageNumber];
+      if (cur && cur.w === size.w && cur.h === size.h) return prev;
+      return { ...prev, [pageNumber]: size };
+    });
+  }, []);
+
   function jumpToPage(target: number) {
     if (numPages <= 0) return;
     const clamped = Math.max(1, Math.min(numPages, Math.round(target)));
@@ -263,6 +332,18 @@ export default function App() {
 
   function adjustScale(delta: number) {
     setScale((prev) => Math.round(Math.max(0.5, Math.min(2.6, prev + delta)) * 20) / 20);
+  }
+
+  function switchViewMode(nextMode: PdfViewMode) {
+    if (nextMode === viewMode) return;
+    if (viewMode === 'bilingual' && nextMode !== 'bilingual') {
+      cancelActiveJob();
+      setHoveredParagraph(null);
+    }
+    setViewMode(nextMode);
+    if (doc) {
+      setScale(computeFitScale(baseSize.w, nextMode));
+    }
   }
 
   const handleTextLayerReady = useCallback(
@@ -293,6 +374,65 @@ export default function App() {
         <div className="pdf-controls">
           {numPages > 0 && (
             <>
+              <AnimatePresence initial={false}>
+                {viewMode === 'bilingual' && llmConfigured && (
+                  <motion.button
+                    key="pdf-auto-trans-btn"
+                    type="button"
+                    className={
+                      autoRunning ? 'm3-btn-surface pdf-open-btn' : 'm3-btn-filled pdf-open-btn'
+                    }
+                    initial={{ opacity: 0, scale: 0.92 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.92 }}
+                    transition={{ duration: 0.16, ease: M3_EASE_DECELERATE }}
+                    onClick={() => {
+                      if (autoRunning || activePageTranslating !== null) {
+                        cancelActiveJob();
+                      } else {
+                        void startAutoTranslateFrom(currentPage);
+                      }
+                    }}
+                  >
+                    <SparklesIcon size={14} />
+                    <span>
+                      {autoRunning
+                        ? `暂停 · 第 ${activePageTranslating ?? currentPage} 页`
+                        : activePageTranslating !== null
+                          ? `翻译第 ${activePageTranslating} 页中`
+                          : '连续翻全书'}
+                    </span>
+                  </motion.button>
+                )}
+              </AnimatePresence>
+
+              <div className="m3-segmented pdf-mode-segmented">
+                {(
+                  [
+                    { id: 'read', label: '纯阅读' },
+                    { id: 'vocab', label: '伴读' },
+                    { id: 'bilingual', label: '翻译' },
+                  ] as Array<{ id: PdfViewMode; label: string }>
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className="m3-segmented-btn pdf-mode-btn"
+                    data-active={viewMode === opt.id}
+                    onClick={() => switchViewMode(opt.id)}
+                  >
+                    {viewMode === opt.id && (
+                      <motion.span
+                        layoutId="pdf-view-mode-pill"
+                        className="m3-segmented-pill"
+                        transition={M3_SPRING_EXPRESSIVE}
+                      />
+                    )}
+                    <span>{opt.label}</span>
+                  </button>
+                ))}
+              </div>
+
               <div className="pdf-control-group">
                 <button
                   type="button"
@@ -354,7 +494,7 @@ export default function App() {
                 <button
                   type="button"
                   className="pdf-icon-btn"
-                  onClick={() => setScale(computeFitScale(baseSize.w))}
+                  onClick={() => setScale(computeFitScale(baseSize.w, viewMode))}
                 >
                   适宽
                 </button>
@@ -362,11 +502,13 @@ export default function App() {
 
               <button
                 type="button"
-                className={highlightEnabled ? 'm3-btn-tonal pdf-open-btn' : 'm3-btn-surface pdf-open-btn'}
+                className={
+                  highlightEnabled ? 'm3-btn-tonal pdf-open-btn' : 'm3-btn-surface pdf-open-btn'
+                }
                 onClick={() => setHighlightEnabled((v) => !v)}
               >
                 <SparklesIcon size={14} />
-                <span>{highlightEnabled ? '生词高亮开' : '生词高亮关'}</span>
+                <span>{highlightEnabled ? '高亮开' : '高亮关'}</span>
               </button>
             </>
           )}
@@ -417,22 +559,87 @@ export default function App() {
           </div>
         </div>
       ) : (
-        <main className="pdf-stage">
-          {error && <div className="pdf-error-box" style={{ maxWidth: 640 }}>{error}</div>}
-          {Array.from({ length: numPages }, (_, idx) => idx + 1).map((pageNum) => (
-            <PdfPageView
-              key={pageNum}
-              doc={doc}
-              pageNumber={pageNum}
-              scale={scale}
-              baseWidth={baseSize.w}
-              baseHeight={baseSize.h}
-              onVisible={handlePageVisible}
-              registerElement={registerElement}
-              onTextLayerReady={handleTextLayerReady}
+        <div className="pdf-workspace" data-mode={viewMode}>
+          <main className="pdf-stage">
+            {error && (
+              <div className="pdf-error-box" style={{ maxWidth: 640 }}>
+                {error}
+              </div>
+            )}
+            {Array.from({ length: numPages }, (_, idx) => idx + 1).map((pageNum) => {
+              const pSize = pageSizes[pageNum] ?? {
+                w: Math.round(baseSize.w * scale),
+                h: Math.round(baseSize.h * scale),
+              };
+              const pageTrans = pagesMap[pageNum];
+
+              if (viewMode === 'bilingual') {
+                return (
+                  <div key={pageNum} className="pdf-bilingual-row">
+                    <PdfPageView
+                      doc={doc}
+                      pageNumber={pageNum}
+                      scale={scale}
+                      baseWidth={baseSize.w}
+                      baseHeight={baseSize.h}
+                      paragraphs={pageTrans?.paragraphs}
+                      hoveredParagraph={hoveredParagraph}
+                      onHoverParagraph={setHoveredParagraph}
+                      onVisible={handlePageVisible}
+                      registerElement={registerElement}
+                      onTextLayerReady={handleTextLayerReady}
+                      onPageSized={handlePageSized}
+                    />
+                    <PdfTranslationPage
+                      pageNumber={pageNum}
+                      width={pSize.w}
+                      minHeight={pSize.h}
+                      state={pageTrans}
+                      llmConfigured={llmConfigured}
+                      hoveredParagraphId={hoveredParagraph?.id ?? null}
+                      onHoverParagraph={setHoveredParagraph}
+                      onTranslatePage={(p, force) => {
+                        void translateSinglePage(p, Boolean(force));
+                      }}
+                      onOpenLlmSettings={() => {
+                        void browser.runtime.sendMessage({
+                          type: 'OPEN_OPTIONS_PAGE',
+                          hash: 'llm',
+                        });
+                      }}
+                    />
+                  </div>
+                );
+              }
+
+              return (
+                <PdfPageView
+                  key={pageNum}
+                  doc={doc}
+                  pageNumber={pageNum}
+                  scale={scale}
+                  baseWidth={baseSize.w}
+                  baseHeight={baseSize.h}
+                  onVisible={handlePageVisible}
+                  registerElement={registerElement}
+                  onTextLayerReady={handleTextLayerReady}
+                  onPageSized={handlePageSized}
+                />
+              );
+            })}
+          </main>
+
+          {viewMode === 'vocab' && (
+            <PdfVocabSidebar
+              currentPage={currentPage}
+              refreshTick={highlightVersion}
+              highlightEnabled={highlightEnabled && settings.enabled}
+              hostname={sourceHostname}
+              domain="general"
+              onMarkKnown={markKnownItem}
             />
-          ))}
-        </main>
+          )}
+        </div>
       )}
     </div>
   );

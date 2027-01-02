@@ -1,5 +1,6 @@
 import { type PDFDocumentProxy, TextLayer } from 'pdfjs-dist';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type MouseEvent, useEffect, useRef, useState } from 'react';
+import type { PdfPageParagraph } from './pdfContext';
 import { registerPdfTextLayer } from './pdfSelection';
 
 interface PdfPageViewProps {
@@ -8,9 +9,13 @@ interface PdfPageViewProps {
   scale: number;
   baseWidth: number;
   baseHeight: number;
+  paragraphs?: PdfPageParagraph[];
+  hoveredParagraph?: PdfPageParagraph | null;
+  onHoverParagraph?: (paragraph: PdfPageParagraph | null) => void;
   onVisible?: (pageNumber: number, ratio: number) => void;
   registerElement?: (pageNumber: number, el: HTMLDivElement | null) => void;
   onTextLayerReady?: (pageNumber: number, textLayer: HTMLElement) => void;
+  onPageSized?: (pageNumber: number, size: { w: number; h: number }) => void;
 }
 
 export function PdfPageView({
@@ -19,13 +24,21 @@ export function PdfPageView({
   scale,
   baseWidth,
   baseHeight,
+  paragraphs,
+  hoveredParagraph,
+  onHoverParagraph,
   onVisible,
   registerElement,
   onTextLayerReady,
+  onPageSized,
 }: PdfPageViewProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const textLayerRef = useRef<HTMLDivElement | null>(null);
+  const onTextLayerReadyRef = useRef(onTextLayerReady);
+  onTextLayerReadyRef.current = onTextLayerReady;
+  const onPageSizedRef = useRef(onPageSized);
+  onPageSizedRef.current = onPageSized;
   const [inRange, setInRange] = useState(pageNumber <= 3);
   const [pageSize, setPageSize] = useState<{ w: number; h: number }>({
     w: Math.round(baseWidth * scale),
@@ -79,10 +92,8 @@ export function PdfPageView({
 
   useEffect(() => {
     if (!inRange) {
-      const canvas = canvasRef.current;
-      if (canvas) {
-        canvas.width = 0;
-        canvas.height = 0;
+      if (canvasWrapRef.current) {
+        canvasWrapRef.current.replaceChildren();
       }
       if (textLayerRef.current) {
         textLayerRef.current.replaceChildren();
@@ -104,9 +115,10 @@ export function PdfPageView({
         const cssW = Math.round(viewport.width);
         const cssH = Math.round(viewport.height);
         setPageSize((prev) => (prev.w === cssW && prev.h === cssH ? prev : { w: cssW, h: cssH }));
+        onPageSizedRef.current?.(pageNumber, { w: cssW, h: cssH });
 
-        const canvas = canvasRef.current;
-        if (!canvas || cancelled) return;
+        const wrap = canvasWrapRef.current;
+        if (!wrap || cancelled) return;
 
         const baseScale = Math.min(3, Math.max(window.devicePixelRatio || 1, 2));
         const maxPixels = 12_000_000;
@@ -116,19 +128,29 @@ export function PdfPageView({
             ? Math.max(1, Math.sqrt(maxPixels / pageArea))
             : baseScale;
 
-        canvas.width = Math.floor(viewport.width * outputScale);
-        canvas.height = Math.floor(viewport.height * outputScale);
-        canvas.style.width = `${viewport.width}px`;
-        canvas.style.height = `${viewport.height}px`;
+        const nextCanvas = document.createElement('canvas');
+        nextCanvas.className = 'pdf-page-canvas';
+        nextCanvas.width = Math.floor(viewport.width * outputScale);
+        nextCanvas.height = Math.floor(viewport.height * outputScale);
+        nextCanvas.style.width = `${viewport.width}px`;
+        nextCanvas.style.height = `${viewport.height}px`;
 
         const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : undefined;
         renderTask = page.render({
-          canvas,
+          canvas: nextCanvas,
           viewport,
           transform,
         });
         await renderTask.promise;
-        if (cancelled) return;
+        if (cancelled) {
+          nextCanvas.width = 0;
+          nextCanvas.height = 0;
+          return;
+        }
+
+        if (canvasWrapRef.current) {
+          canvasWrapRef.current.replaceChildren(nextCanvas);
+        }
 
         const textContainer = textLayerRef.current;
         if (!textContainer) return;
@@ -163,7 +185,7 @@ export function PdfPageView({
         endOfContent.className = 'endOfContent';
         textContainer.appendChild(endOfContent);
         unregisterSelection = registerPdfTextLayer(textContainer, endOfContent);
-        onTextLayerReady?.(pageNumber, textContainer);
+        onTextLayerReadyRef.current?.(pageNumber, textContainer);
       } catch {
       }
     })();
@@ -181,13 +203,43 @@ export function PdfPageView({
       } catch {
       }
     };
-  }, [doc, pageNumber, scale, inRange, onTextLayerReady]);
+  }, [doc, pageNumber, scale, inRange]);
+
+  function handlePointerMove(e: MouseEvent<HTMLDivElement>) {
+    if (!onHoverParagraph || !paragraphs || paragraphs.length === 0) return;
+    const host = hostRef.current;
+    if (!host) return;
+    const rect = host.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const xr = (e.clientX - rect.left) / rect.width;
+    const yr = (e.clientY - rect.top) / rect.height;
+    const hit =
+      paragraphs.find(
+        (p) =>
+          xr >= p.leftRatio - 0.015 &&
+          xr <= p.rightRatio + 0.015 &&
+          yr >= p.topRatio - 0.008 &&
+          yr <= p.bottomRatio + 0.008,
+      ) ?? null;
+    if (hit?.id !== hoveredParagraph?.id) {
+      onHoverParagraph(hit);
+    }
+  }
+
+  const activeHighlight =
+    hoveredParagraph && hoveredParagraph.pageNumber === pageNumber ? hoveredParagraph : null;
 
   return (
     <div
       ref={hostRef}
       className="pdf-page-shell"
       data-page-number={pageNumber}
+      onMouseMove={handlePointerMove}
+      onMouseLeave={() => {
+        if (hoveredParagraph?.pageNumber === pageNumber) {
+          onHoverParagraph?.(null);
+        }
+      }}
       style={
         {
           width: pageSize.w,
@@ -200,7 +252,18 @@ export function PdfPageView({
         } as CSSProperties
       }
     >
-      <canvas ref={canvasRef} className="pdf-page-canvas" />
+      <div ref={canvasWrapRef} className="pdf-canvas-wrap" />
+      {activeHighlight && (
+        <div
+          className="pdf-para-highlight"
+          style={{
+            left: `${Math.max(0, activeHighlight.leftRatio * 100 - 0.8)}%`,
+            top: `${Math.max(0, activeHighlight.topRatio * 100 - 0.5)}%`,
+            width: `${Math.min(100, (activeHighlight.rightRatio - activeHighlight.leftRatio) * 100 + 1.6)}%`,
+            height: `${Math.min(100, (activeHighlight.bottomRatio - activeHighlight.topRatio) * 100 + 1.0)}%`,
+          }}
+        />
+      )}
       <div ref={textLayerRef} className="textLayer" lang="en" />
       <span className="pdf-page-badge">{pageNumber}</span>
     </div>

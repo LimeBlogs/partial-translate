@@ -123,6 +123,7 @@ export function usePdfTranslator({
   hostnameRef.current = sourceHostname;
 
   const [themeVars, setThemeVars] = useState<Record<string, string>>({});
+  const [highlightVersion, setHighlightVersion] = useState(0);
   const [cardVisible, setCardVisible] = useState(false);
   const [cardLoading, setCardLoading] = useState(false);
   const [cardOpenSeq, setCardOpenSeq] = useState(0);
@@ -193,7 +194,9 @@ export function usePdfTranslator({
   const highlightTextLayer = useCallback((textLayer: HTMLElement) => {
     if (!settingsRef.current.enabled || !highlightEnabledRef.current) return;
     if (!textLayer.isConnected) return;
-    void highlighterRef.current.highlightRoots([textLayer]);
+    void highlighterRef.current.highlightRoots([textLayer]).then(() => {
+      setHighlightVersion((v) => v + 1);
+    });
   }, []);
 
   const hideHoverCardNow = useCallback(() => {
@@ -218,13 +221,29 @@ export function usePdfTranslator({
     hoverResultCacheRef.current = new WeakMap<HTMLElement, LookupResult>();
     if (!settingsRef.current.enabled || !highlightEnabledRef.current) {
       hideHoverCardNow();
+      setHighlightVersion((v) => v + 1);
       return;
     }
     const layers = Array.from(document.querySelectorAll<HTMLElement>('.textLayer'));
     if (layers.length > 0) {
-      void highlighterRef.current.highlightRoots(layers);
+      void highlighterRef.current.highlightRoots(layers).then(() => {
+        setHighlightVersion((v) => v + 1);
+      });
+    } else {
+      setHighlightVersion((v) => v + 1);
     }
   }, [hideHoverCardNow]);
+
+  const markKnownItem = useCallback((id: string, kind: 'word' | 'phrase') => {
+    if (kind === 'phrase') {
+      highlighterRef.current.unmarkPhrase(id);
+      void browser.runtime.sendMessage({ type: 'MARK_PHRASE_KNOWN', key: id });
+    } else {
+      highlighterRef.current.unmarkLemma(id);
+      void browser.runtime.sendMessage({ type: 'MARK_KNOWN', lemma: id });
+    }
+    setHighlightVersion((v) => v + 1);
+  }, []);
 
   const tagSignature = settings.selectedTags.join(',');
   useEffect(() => {
@@ -1047,9 +1066,11 @@ export function usePdfTranslator({
       if (msg.type === 'WORD_MARKED_KNOWN') {
         hoverResultCacheRef.current = new WeakMap<HTMLElement, LookupResult>();
         highlighterRef.current.unmarkLemma(msg.lemma);
+        setHighlightVersion((v) => v + 1);
       } else if (msg.type === 'PHRASE_MARKED_KNOWN') {
         hoverResultCacheRef.current = new WeakMap<HTMLElement, LookupResult>();
         highlighterRef.current.unmarkPhrase(msg.key);
+        setHighlightVersion((v) => v + 1);
       } else if (msg.type === 'SETTINGS_UPDATED') {
         hoverResultCacheRef.current = new WeakMap<HTMLElement, LookupResult>();
         sentenceHoverCacheRef.current.clear();
@@ -1166,13 +1187,7 @@ export function usePdfTranslator({
         onMarkKnown={(id, kind) => {
           setCardVisible(false);
           setFocusTarget(null);
-          if (kind === 'phrase') {
-            highlighterRef.current.unmarkPhrase(id);
-            void browser.runtime.sendMessage({ type: 'MARK_PHRASE_KNOWN', key: id });
-          } else {
-            highlighterRef.current.unmarkLemma(id);
-            void browser.runtime.sendMessage({ type: 'MARK_KNOWN', lemma: id });
-          }
+          markKnownItem(id, kind);
         }}
         onSaveCustomMeaning={async (payload) => {
           await browser.runtime.sendMessage({
@@ -1230,13 +1245,7 @@ export function usePdfTranslator({
           void loadBingWeb(word);
         }}
         onMarkKnown={(id, kind) => {
-          if (kind === 'phrase') {
-            highlighterRef.current.unmarkPhrase(id);
-            void browser.runtime.sendMessage({ type: 'MARK_PHRASE_KNOWN', key: id });
-          } else {
-            highlighterRef.current.unmarkLemma(id);
-            void browser.runtime.sendMessage({ type: 'MARK_KNOWN', lemma: id });
-          }
+          markKnownItem(id, kind);
           setBigBang((prev) => ({
             ...prev,
             chips: prev.chips.map((c) =>
@@ -1265,6 +1274,8 @@ export function usePdfTranslator({
 
   return {
     highlightTextLayer,
+    highlightVersion,
+    markKnownItem,
     closeOverlay,
     overlay,
   };

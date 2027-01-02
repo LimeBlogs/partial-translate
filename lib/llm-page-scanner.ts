@@ -147,6 +147,9 @@ function countCjkChars(text: string): number {
   return matches ? matches.length : 0;
 }
 
+const NON_PROSE_NOISE_REGEX =
+  /(?:https?|ftp):\/\/\S+|\bwww\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\S*|\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b|\b(?:doi:\s*10\.\d{4,9}\/\S+|10\.\d{4,9}\/\S+|arXiv:\d{4}\.\d{4,5}(?:v\d+)?)\b|\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\\(?:begin|end)\{[^}]+\}|\\[A-Za-z]+\*?(?:\[[^\]]*\])?(?:\{[^{}]*\})?/gi;
+
 export function isEligibleLlmText(
   raw: string,
   options?: { nearProse?: boolean },
@@ -155,14 +158,20 @@ export function isEligibleLlmText(
   if (text.length < 4) return false;
   if (/^https?:\/\/\S+$/i.test(text)) return false;
 
-  const proseOnly = text.replace(/[@#][A-Za-z0-9_.-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const englishWords = countEnglishWords(proseOnly);
+  const stripped = text
+    .replace(NON_PROSE_NOISE_REGEX, ' ')
+    .replace(/[@#][A-Za-z0-9_.-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (stripped.length < 4) return false;
+
+  const englishWords = countEnglishWords(stripped);
   const cjkChars = countCjkChars(text);
   if (cjkChars >= 4 && cjkChars > englishWords * 1.5) return false;
 
-  const hasTerminal = /[.!?]["'”’)\]]*$/.test(proseOnly);
-  const letters = (proseOnly.match(/[A-Za-z]/g) ?? []).length;
-  const nonSpace = text.replace(/\s+/g, '').length;
+  const hasTerminal = /[.!?]["'”’)\]]*$/.test(stripped);
+  const letters = (stripped.match(/[A-Za-z]/g) ?? []).length;
+  const nonSpace = stripped.replace(/\s+/g, '').length;
   if (nonSpace > 0 && letters / nonSpace < 0.35) return false;
 
   if (hasTerminal) {
@@ -171,7 +180,7 @@ export function isEligibleLlmText(
     return false;
   }
 
-  if (text.length < 12 || englishWords < 4 || letters < 10) return false;
+  if (stripped.length < 12 || englishWords < 4 || letters < 10) return false;
   return true;
 }
 

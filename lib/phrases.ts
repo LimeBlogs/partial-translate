@@ -49,6 +49,56 @@ const WORD_REGEX = /\b([A-Za-z0-9][A-Za-z0-9'-]{0,28})\b/g;
 const SENTENCE_BREAK_REGEX = /[.!?;:()[\]{}\n\r"“”]/;
 const MAX_GAP_TOKENS = 2;
 
+const EXCLUDED_TOKEN_PATTERNS: RegExp[] = [
+  /(?:https?|ftp):\/\/[^\s<>"')\]}]+/gi,
+  /\bwww\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?:\/[^\s<>"')\]}]*)?/gi,
+  /\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:com|org|net|edu|gov|io|ai|dev|app|co|cn|uk|de|jp|fr|me|info|pdf|html?|php|jsp|xml|json)(?:\/[^\s<>"')\]}]*)?/gi,
+  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+  /\b(?:doi:\s*10\.\d{4,9}\/[^\s,;"')\]}]+|10\.\d{4,9}\/[^\s,;"')\]}]+|arXiv:\d{4}\.\d{4,5}(?:v\d+)?)\b/gi,
+  /\$\$[\s\S]+?\$\$/g,
+  /\\\[[\s\S]+?\\\]/g,
+  /\\\([\s\S]+?\\\)/g,
+  /(?<!\$)\$(?!\s|\d+(?:[.,]\d+)?(?:\s|$))[^$\n]{1,120}(?<!\s)\$(?!\$)/g,
+  /\\(?:begin|end)\{[^}]+\}/g,
+  /\\[A-Za-z]+\*?(?:\[[^\]]*\])?(?:\{[^{}]*\})?/g,
+];
+
+function collectExcludedRanges(text: string): Array<[number, number]> {
+  const ranges: Array<[number, number]> = [];
+  for (const pattern of EXCLUDED_TOKEN_PATTERNS) {
+    pattern.lastIndex = 0;
+    let m = pattern.exec(text);
+    while (m) {
+      if (m[0].length > 0) {
+        ranges.push([m.index, m.index + m[0].length]);
+      }
+      m = pattern.exec(text);
+    }
+  }
+  if (ranges.length <= 1) return ranges;
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged: Array<[number, number]> = [ranges[0]!];
+  for (let i = 1; i < ranges.length; i += 1) {
+    const cur = ranges[i]!;
+    const last = merged[merged.length - 1]!;
+    if (cur[0] <= last[1]) {
+      if (cur[1] > last[1]) last[1] = cur[1];
+    } else {
+      merged.push(cur);
+    }
+  }
+  return merged;
+}
+
+function isRangeExcluded(start: number, end: number, excluded: Array<[number, number]>): boolean {
+  for (const [s, e] of excluded) {
+    if (e <= start) continue;
+    if (s >= end) break;
+    return true;
+  }
+  return false;
+}
+
 function normalizeToLemma(dict: DictData, token: string): string {
   if (token === '*' || token === '$') return token;
   return resolveLemma(dict, token) ?? token;
@@ -122,6 +172,7 @@ function getCandidateLemmas(dict: DictData, lower: string): string[] {
 
 function tokenizeText(text: string, dict: DictData): TextToken[] {
   const tokens: TextToken[] = [];
+  const excluded = collectExcludedRanges(text);
   WORD_REGEX.lastIndex = 0;
   let lastEnd = 0;
   let match = WORD_REGEX.exec(text);
@@ -131,17 +182,19 @@ function tokenizeText(text: string, dict: DictData): TextToken[] {
     if (raw) {
       const start = match.index;
       const end = start + raw.length;
-      const between = tokens.length > 0 ? text.slice(lastEnd, start) : '';
-      const lower = raw.toLowerCase();
-      tokens.push({
-        raw,
-        lower,
-        lemmas: getCandidateLemmas(dict, lower),
-        start,
-        end,
-        breakBefore: SENTENCE_BREAK_REGEX.test(between),
-      });
-      lastEnd = end;
+      if (!isRangeExcluded(start, end, excluded)) {
+        const between = tokens.length > 0 ? text.slice(lastEnd, start) : '';
+        const lower = raw.toLowerCase();
+        tokens.push({
+          raw,
+          lower,
+          lemmas: getCandidateLemmas(dict, lower),
+          start,
+          end,
+          breakBefore: SENTENCE_BREAK_REGEX.test(between),
+        });
+        lastEnd = end;
+      }
     }
     match = WORD_REGEX.exec(text);
   }
